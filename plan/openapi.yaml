@@ -1,0 +1,2571 @@
+openapi: 3.1.0
+info:
+  title: btai.work MVP API
+  version: 0.1.0
+  description: |
+    Platform `/v1/*` contract for btai.work MVP (GAP-26 minimal published-catalog patch).
+
+    Consumer catalog (`/workers`, `/crews`, bootstrap `crews`) is **published-only**,
+    **versioned** (`catalog_version` from the published catalog row), and **Role-forward**:
+    allowlisted display fields plus opaque `public_worker_id` / `worker_ref` (`wkr_…`).
+    Canonical worker IDs, model slugs, bindings, abilities, `config_schema`, `base_prompt`,
+    `rate_card_ids`, `price_profile_key`, and provider fields are **not** part of the
+    consumer surface.
+
+    Empty, corrupt, or non-projectable published catalog → `CATALOG_UNAVAILABLE` / HTTP 503
+    (never an empty 200). Catalog browse routes are **unauthenticated**; bootstrap and
+    mutating surfaces still require a consumer session.
+
+    Does NOT include Runware or other external provider APIs (all production AI routes via
+    Runware adapter). Chats／Assistant API is **in MVP scope** (platform-billed; see
+    `tasks/plan-assistant-crew.md`). My Crew CRUD is dedicated (`/my-crews` + POST/PATCH/DELETE
+    `/crews`). Full R-card Quote snapshot schema is Phase 2 — see Quote notes.
+servers:
+  - url: https://api.btai.work/v1
+    description: Production
+  - url: http://localhost:8787/v1
+    description: Local wrangler dev
+tags:
+  - name: health
+  - name: auth
+  - name: bootstrap
+  - name: sync
+  - name: catalog
+  - name: admin
+  - name: assets
+  - name: quotes
+  - name: tasks
+  - name: artifacts
+  - name: wallet
+  - name: billing
+  - name: my-crews
+  - name: chats
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Health check
+      parameters:
+        - name: db
+          in: query
+          schema:
+            type: string
+            enum: ['0', '1']
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessHealth'
+  /bootstrap:
+    get:
+      tags: [bootstrap]
+      summary: Full client snapshot on app start (published catalog crews + version)
+      description: |
+        Requires consumer session. `catalog_version` and `crews` come from the **same**
+        published catalog read as `GET /crews` (bootstrap crews omit `steps`). Fail-closed
+        with `CATALOG_UNAVAILABLE` when published catalog cannot be projected.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Bootstrap snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessBootstrap'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/CatalogUnavailable'
+  /auth/google/start:
+    get:
+      tags: [auth]
+      summary: Start Google OAuth (web)
+      parameters:
+        - name: redirect_uri
+          in: query
+          schema:
+            type: string
+            format: uri
+        - name: locale
+          in: query
+          schema:
+            $ref: '#/components/schemas/Locale'
+      responses:
+        '302':
+          description: Redirect to Google
+  /auth/google/callback:
+    get:
+      tags: [auth]
+      summary: Google OAuth callback (web)
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to app with session cookie
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /auth/desktop/start:
+    post:
+      tags: [auth]
+      summary: Start desktop OAuth (returns auth URL + PKCE verifier)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesktopAuthStartRequest'
+      responses:
+        '200':
+          description: Auth URL for system browser
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessDesktopAuthStart'
+  /auth/desktop/exchange:
+    post:
+      tags: [auth]
+      summary: Exchange desktop callback code for session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesktopAuthExchangeRequest'
+      responses:
+        '200':
+          description: Session established
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /auth/session:
+    get:
+      tags: [auth]
+      summary: Current session
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Active session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Log out
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: Logged out
+  /sync/status:
+    get:
+      tags: [sync]
+      summary: Server sync revision
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Sync status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessSyncStatus'
+  /sync/changes:
+    get:
+      tags: [sync]
+      summary: Pull incremental sync changes
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            description: Opaque cursor; omit for first pull after bootstrap
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 100
+      responses:
+        '200':
+          description: Change feed page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessSyncChangesPage'
+  /sync/mutations:
+    post:
+      tags: [sync]
+      summary: Apply client mutation batch (idempotent)
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncMutationsRequest'
+      responses:
+        '200':
+          description: Mutation results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessSyncMutationsResult'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /me/preferences:
+    patch:
+      tags: [sync]
+      summary: Direct preference patch (alternative to sync mutation)
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPreferencesPatch'
+      responses:
+        '200':
+          description: Updated preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessUserPreferences'
+  /workers:
+    get:
+      tags: [catalog]
+      summary: Published worker catalog (allowlist projection; opaque public_worker_id)
+      description: |
+        Reads the published catalog document only. Returns role-forward fields and opaque
+        `public_worker_id` / `worker_ref`. Never exposes canonical worker IDs, model slugs,
+        bindings, abilities, rate cards, or provider fields. Empty/corrupt published catalog → 503.
+      security: []
+      responses:
+        '200':
+          description: Worker list + published catalog_version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessWorkerList'
+        '503':
+          $ref: '#/components/responses/CatalogUnavailable'
+  /workers/{workerId}:
+    get:
+      tags: [catalog]
+      summary: Worker detail by opaque public_worker_id / worker_ref
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/WorkerId'
+      responses:
+        '200':
+          description: Worker detail + catalog_version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessWorker'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/CatalogUnavailable'
+  /my-crews:
+    get:
+      tags: [my-crews]
+      summary: List owner My Crews
+      description: Owner-scoped list. Not `/sync/mutations`. Default visibility is private.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: My Crews summaries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [crews]
+                    properties:
+                      crews:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/MyCrewSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [my-crews]
+      summary: Create My Crew
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMyCrewRequest'
+      responses:
+        '201':
+          description: Created crew (with steps)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MyCrew'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /my-crews/{crewId}:
+    get:
+      tags: [my-crews]
+      summary: Get own My Crew detail
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CrewId'
+      responses:
+        '200':
+          description: Crew detail with opaque worker_ref steps
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MyCrew'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [my-crews]
+      summary: Update own My Crew
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CrewId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMyCrewRequest'
+      responses:
+        '200':
+          description: Updated crew
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MyCrew'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [my-crews]
+      summary: Delete own My Crew
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CrewId'
+      responses:
+        '200':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /crews:
+    get:
+      tags: [catalog]
+      summary: Published crew catalog (allowlist projection)
+      description: |
+        Published executable crews only. Same publish version as `/workers` and `/bootstrap`.
+        List responses omit `steps` (use `/crews/{crewId}` for steps with opaque worker_ref).
+      security: []
+      responses:
+        '200':
+          description: Crew list + published catalog_version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCrewList'
+        '503':
+          $ref: '#/components/responses/CatalogUnavailable'
+    post:
+      tags: [my-crews]
+      summary: Create My Crew (alias of POST /my-crews)
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMyCrewRequest'
+      responses:
+        '201':
+          description: Created crew
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MyCrew'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /crews/{crewId}:
+    get:
+      tags: [catalog]
+      summary: Crew detail with steps (opaque worker_ref)
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CrewId'
+      responses:
+        '200':
+          description: Crew detail + catalog_version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCrew'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/CatalogUnavailable'
+    patch:
+      tags: [my-crews]
+      summary: Update My Crew (alias of PATCH /my-crews/{crewId})
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CrewId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMyCrewRequest'
+      responses:
+        '200':
+          description: Updated crew
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [my-crews]
+      summary: Delete My Crew (alias of DELETE /my-crews/{crewId})
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CrewId'
+      responses:
+        '200':
+          description: Deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /chats:
+    get:
+      tags: [chats]
+      summary: List own Assistant chat sessions
+      description: |
+        Owner-scoped. Platform-billed Assistant — never touches wallet/ledger.
+        C-hybrid: client may cache locally; focus refresh should re-list then pull session detail.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Session summaries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [sessions]
+                    properties:
+                      sessions:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ChatSessionSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [chats]
+      summary: Create chat session (optional first message → planner stub turn)
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChatSessionRequest'
+      responses:
+        '201':
+          description: Created session detail (with messages if initial message sent)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChatSessionDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /chats/{sessionId}:
+    get:
+      tags: [chats]
+      summary: Get session + messages (full or since_seq delta)
+      description: |
+        Focus sync: omit `since_seq` for full pull (server wins over local cache);
+        pass `since_seq` for incremental messages after the client cursor.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: since_seq
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: Session detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChatSessionDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [chats]
+      summary: Update session (title / pin / archive)
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateChatSessionRequest'
+      responses:
+        '200':
+          description: Updated summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChatSessionSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [chats]
+      summary: Delete own chat session
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /chats/{sessionId}/messages:
+    get:
+      tags: [chats]
+      summary: List messages (optional since_seq)
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: since_seq
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: Messages page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [messages, cursor_seq]
+                    properties:
+                      messages:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ChatMessage'
+                      cursor_seq:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [chats]
+      summary: Post user message → planner stub turn (no Credits)
+      description: |
+        Persists user + assistant messages. `planner_result` is structured
+        (`need_clarification` | `matches` | `no_match` with `build_crew_cta`).
+        Idempotent when `client_message_id` repeats. Does **not** reserve/capture Credits.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostChatMessageRequest'
+      responses:
+        '201':
+          description: User + assistant turn
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PostChatMessageResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /chats/{sessionId}/actions/build-crew:
+    post:
+      tags: [chats]
+      summary: B-draft — one-click My Crew from chat (platform-billed)
+      description: |
+        Runs Planner draft (same primary/fallback models as chat turns) against the
+        published worker allowlist (W-role+abilities → opaque `worker_ref`).
+        Persists a **private** draft via My Crew create. Does **not** touch wallet/ledger.
+        On capability gap or need clarification, returns 400 with Role-forward message
+        (`NEED_CLARIFICATION` | `CREW_DRAFT_UNAVAILABLE`) — never invents unknown workers.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                summary:
+                  type: string
+                  description: Optional requirement override; default = chat history + no_match summary
+      responses:
+        '201':
+          description: Draft My Crew created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BuildCrewFromChatResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Planner unavailable (missing OPENROUTER_API_KEY)
+  /chats/{sessionId}/flush:
+    post:
+      tags: [chats]
+      summary: Flush optimistic local user messages (no planner)
+      description: |
+        Idempotent by `client_message_id`. Use after offline optimistic writes;
+        follow with GET session for server-truth reconcile. Does not run Planner.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlushChatMessagesRequest'
+      responses:
+        '200':
+          description: Session detail after flush
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChatSessionDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/catalog/draft:
+    get:
+      tags: [admin]
+      summary: Get draft catalog document (Admin)
+      description: |
+        Full internal CatalogDocument (canonical IDs, bindings, rate cards). Requires
+        `btai_admin_session`. Not a consumer surface.
+      security:
+        - adminSessionCookie: []
+      responses:
+        '200':
+          description: Draft lane + catalog payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAdminCatalogLane'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [admin]
+      summary: Replace draft catalog document (Admin)
+      security:
+        - adminSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [catalog]
+              properties:
+                catalog:
+                  type: object
+                  description: Full CatalogDocument (internal; not consumer DTO)
+                  additionalProperties: true
+      responses:
+        '200':
+          description: Saved draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAdminCatalogLane'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /admin/catalog/published:
+    get:
+      tags: [admin]
+      summary: Get published catalog document (Admin)
+      security:
+        - adminSessionCookie: []
+      responses:
+        '200':
+          description: Published lane + catalog payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAdminCatalogLane'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /admin/catalog/publish:
+    post:
+      tags: [admin]
+      summary: Publish draft → published and bump catalog_version
+      description: |
+        Atomic publish (ADR-0009). Consumer Markets/bootstrap/quotes read the new published
+        version after this succeeds.
+      security:
+        - adminSessionCookie: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Publish result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAdminPublish'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /artifacts/{artifactId}/download:
+    get:
+      tags: [artifacts]
+      summary: Download task artifact (owner-checked stream)
+      description: |
+        Authenticated owner-only R2 stream of the latest artifact version.
+        Worker resolves `object_key` server-side — clients never supply R2 keys.
+        Missing artifact, wrong owner, or missing R2 object → unified 404.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: artifactId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Artifact binary stream
+          headers:
+            Content-Type:
+              schema:
+                type: string
+            Content-Disposition:
+              schema:
+                type: string
+              description: attachment; filename="…"
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /assets/upload-intents:
+    post:
+      tags: [assets]
+      summary: Create R2 presigned upload intent
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetUploadIntentRequest'
+      responses:
+        '201':
+          description: Upload intent created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAssetUploadIntent'
+  /assets/{assetId}/complete:
+    post:
+      tags: [assets]
+      summary: Confirm upload complete
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/AssetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetCompleteRequest'
+      responses:
+        '200':
+          description: Asset ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessAsset'
+  /quotes:
+    post:
+      tags: [quotes]
+      summary: Create quote for crew or worker execution
+      description: |
+        Consumer response is role-forward (`line_items`, credits ceilings). Full
+        `execution_snapshot` (catalog_version, steps, bindings, rate cards, snapshot_hash)
+        is **server-only** and not returned here. R-card sum pricing is Phase 2 — do not
+        treat legacy hardcoded credits as contract truth.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteCreateRequest'
+      responses:
+        '201':
+          description: Quote created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessQuote'
+        '402':
+          $ref: '#/components/responses/InsufficientCredits'
+  /quotes/{quoteId}:
+    get:
+      tags: [quotes]
+      summary: Get quote
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/QuoteId'
+      responses:
+        '200':
+          description: Quote
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessQuote'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tasks:
+    post:
+      tags: [tasks]
+      summary: Consume quote, reserve credits, enqueue task
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreateRequest'
+      responses:
+        '201':
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessTask'
+        '402':
+          $ref: '#/components/responses/InsufficientCredits'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /tasks/{taskId}:
+    get:
+      tags: [tasks]
+      summary: Task status (polling)
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: Task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessTask'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tasks/{taskId}/events:
+    get:
+      tags: [tasks]
+      summary: Task events since cursor (polling)
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - name: since
+          in: query
+          schema:
+            type: string
+            description: Event id or ISO timestamp cursor
+      responses:
+        '200':
+          description: Task events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessTaskEvents'
+  /wallet:
+    get:
+      tags: [wallet]
+      summary: Wallet balances
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Wallet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessWallet'
+  /wallet/ledger:
+    get:
+      tags: [wallet]
+      summary: Ledger entries
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Ledger page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessLedgerPage'
+  /billing/products:
+    get:
+      tags: [billing]
+      summary: List public billing products (no Stripe price IDs)
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Product catalog
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessBillingProducts'
+  /billing/subscription:
+    get:
+      tags: [billing]
+      summary: Current user subscription (null when none)
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Subscription snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessBillingSubscription'
+  /billing/checkout-sessions:
+    post:
+      tags: [billing]
+      summary: Create Stripe Checkout session (top-up or monthly subscription)
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutSessionRequest'
+      responses:
+        '201':
+          description: Checkout session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessCheckoutSession'
+  /billing/portal-sessions:
+    post:
+      tags: [billing]
+      summary: Create Stripe Customer Portal session
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PortalSessionRequest'
+      responses:
+        '201':
+          description: Portal session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessPortalSession'
+  /webhooks/stripe:
+    post:
+      tags: [billing]
+      summary: Stripe webhook (signature required outside test/development)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Acknowledged (processed or duplicate)
+        '400':
+          description: Invalid signature or payload
+        '503':
+          description: In-flight claim lease, handler failure, or webhook secret missing
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: btai_session
+    adminSessionCookie:
+      type: apiKey
+      in: cookie
+      name: btai_admin_session
+      description: Admin panel session (ADR-0009); separate from consumer btai_session
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    WorkerId:
+      name: workerId
+      in: path
+      required: true
+      description: Opaque public_worker_id / worker_ref (not canonical catalog worker id)
+      schema:
+        type: string
+        example: wkr_a1b2c3d4e5f678901234abcd
+    CrewId:
+      name: crewId
+      in: path
+      required: true
+      schema:
+        type: string
+        example: official.snow-scene-short
+    AssetId:
+      name: assetId
+      in: path
+      required: true
+      schema:
+        type: string
+    QuoteId:
+      name: quoteId
+      in: path
+      required: true
+      schema:
+        type: string
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: Not authenticated
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Conflict:
+      description: Conflict (e.g. stale sync revision)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    InsufficientCredits:
+      description: Wallet insufficient for reserve
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    CatalogUnavailable:
+      description: Published catalog missing, corrupt, or failed projection (code CATALOG_UNAVAILABLE)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    Locale:
+      type: string
+      enum: [en, zh-TW, zh-CN]
+      description: |
+        API-facing locale (ADR-0005). Authoritative store: D1 `studio_profiles.locale`
+        (grill 2026-07-26 Q1-B). Migration 0002 changes default from `zh-Hant-HK` to `en`
+        and normalizes legacy `zh-Hant-HK` → `zh-TW`.
+    ApiError:
+      type: object
+      required: [code, message, request_id, retryable]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          nullable: true
+        request_id:
+          type: string
+          format: uuid
+        retryable:
+          type: boolean
+    ApiEnvelope:
+      type: object
+      required: [data, request_id]
+      properties:
+        data: {}
+        request_id:
+          type: string
+          format: uuid
+    ApiSuccessHealth:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [ok, service, version, environment, api_base]
+              properties:
+                ok:
+                  type: boolean
+                service:
+                  type: string
+                version:
+                  type: string
+                environment:
+                  type: string
+                api_base:
+                  type: string
+                  format: uri
+                db:
+                  type: object
+                  properties:
+                    ok:
+                      type: boolean
+                    database:
+                      type: string
+    User:
+      type: object
+      required: [id, email, locale, created_at]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+          nullable: true
+        avatar_url:
+          type: string
+          format: uri
+          nullable: true
+        locale:
+          allOf:
+            - $ref: '#/components/schemas/Locale'
+          description: Mirrors `studio_profiles.locale` (authoritative; not `users` table).
+        created_at:
+          type: string
+          format: date-time
+    UserPreferences:
+      type: object
+      required: [locale, revision, updated_at]
+      properties:
+        locale:
+          $ref: '#/components/schemas/Locale'
+        revision:
+          type: integer
+          minimum: 1
+        updated_at:
+          type: string
+          format: date-time
+    UserPreferencesPatch:
+      type: object
+      properties:
+        locale:
+          $ref: '#/components/schemas/Locale'
+      minProperties: 1
+    Wallet:
+      type: object
+      required: [available_credits, reserved_credits, revision]
+      properties:
+        available_credits:
+          type: integer
+          minimum: 0
+        reserved_credits:
+          type: integer
+          minimum: 0
+        revision:
+          type: integer
+          minimum: 1
+    LedgerEntry:
+      type: object
+      required: [id, entry_type, amount_credits, created_at]
+      properties:
+        id:
+          type: string
+        entry_type:
+          type: string
+          enum: [trial_grant, topup, reserve, capture, release, adjustment]
+        amount_credits:
+          type: integer
+        balance_after_credits:
+          type: integer
+          nullable: true
+        reference_type:
+          type: string
+          nullable: true
+        reference_id:
+          type: string
+          nullable: true
+        task_id:
+          type: string
+          nullable: true
+          description: Present when reference_type is task (same as reference_id).
+        crew_id:
+          type: string
+          nullable: true
+          description: tasks.source_id when the ledger row references a task.
+        crew_title:
+          type: string
+          nullable: true
+          description: crews.title for the task crew when available.
+        crew_title_en:
+          type: string
+          nullable: true
+          description: crews.title_en when available (English display).
+        created_at:
+          type: string
+          format: date-time
+    WorkerSummary:
+      type: object
+      description: |
+        Consumer published-catalog projection (allowlist). Opaque ids only — never canonical
+        worker id, logical_model_id, bindings, abilities, config_schema, base_prompt,
+        rate_card_ids, price_profile_key, or provider fields.
+      required: [public_worker_id, worker_ref, display_name, executable]
+      properties:
+        public_worker_id:
+          type: string
+          description: Stable opaque worker reference (same value as worker_ref)
+          example: wkr_a1b2c3d4e5f678901234abcd
+        worker_ref:
+          type: string
+          description: Alias of public_worker_id for crew steps and client refs
+          example: wkr_a1b2c3d4e5f678901234abcd
+        display_name:
+          type: string
+          description: zh-TW / primary display name (role-forward)
+          example: 動畫師
+        display_name_en:
+          type: string
+          example: Animator
+        role_title:
+          type: string
+        tier:
+          type: string
+          description: Product tier label (e.g. mid); not a model id
+        modality:
+          type: string
+        input_modalities:
+          type: array
+          items:
+            type: string
+        output_modalities:
+          type: array
+          items:
+            type: string
+        specialties:
+          type: array
+          items:
+            type: string
+        avatar_url:
+          type: string
+          format: uri
+        executable:
+          type: boolean
+          description: Consumer projection only includes executable public workers (always true)
+    WorkerDetail:
+      allOf:
+        - $ref: '#/components/schemas/WorkerSummary'
+        - type: object
+          required: [catalog_version]
+          properties:
+            catalog_version:
+              type: string
+              description: Published catalog row version for this read
+    CrewStep:
+      type: object
+      required: [step_order, worker_ref, worker_title]
+      properties:
+        step_order:
+          type: integer
+          minimum: 1
+        worker_ref:
+          type: string
+          description: Opaque public_worker_id (never canonical catalog worker id)
+          example: wkr_a1b2c3d4e5f678901234abcd
+        worker_title:
+          type: string
+          example: 動畫師
+    CrewSummary:
+      type: object
+      description: |
+        Consumer published crew projection (allowlist). List/bootstrap omit steps; detail
+        includes steps with opaque worker_ref. No model/provider fields.
+      required: [id, title, executable, step_count]
+      properties:
+        id:
+          type: string
+          example: official.snow-scene-short
+        title:
+          type: string
+          example: 雪景短片
+        title_en:
+          type: string
+          example: Snow Scene Short
+        executable:
+          type: boolean
+          description: Consumer projection only includes executable crews (always true)
+        step_count:
+          type: integer
+        output_artifact_type:
+          type: string
+          enum: [video_mp4, pdf, report_md, image_set]
+        estimated_credits_min:
+          type: integer
+          description: Optional display hint from catalog; authoritative pricing is Quote
+    CrewDetail:
+      allOf:
+        - $ref: '#/components/schemas/CrewSummary'
+        - type: object
+          required: [catalog_version]
+          properties:
+            catalog_version:
+              type: string
+            steps:
+              type: array
+              items:
+                $ref: '#/components/schemas/CrewStep'
+    TaskStatus:
+      type: string
+      enum: [queued, running, succeeded, failed, cancelled]
+    TaskStepStatus:
+      type: string
+      enum: [pending, running, succeeded, failed, skipped]
+    TaskStep:
+      type: object
+      required: [id, step_order, worker_id, status]
+      properties:
+        id:
+          type: string
+        step_order:
+          type: integer
+        worker_id:
+          type: string
+          description: |
+            Task-step worker reference. Prefer opaque `wkr_…` when exposed to clients;
+            canonical catalog ids must not leak on consumer surfaces.
+        status:
+          $ref: '#/components/schemas/TaskStepStatus'
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        artifact_ids:
+          type: array
+          items:
+            type: string
+    Task:
+      type: object
+      required: [id, crew_id, status, created_at, updated_at, steps]
+      properties:
+        id:
+          type: string
+        crew_id:
+          type: string
+        crew_title:
+          type: string
+        quote_id:
+          type: string
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        progress_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        error_code:
+          type: string
+          nullable: true
+        error_message:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskStep'
+        output_artifact_ids:
+          type: array
+          items:
+            type: string
+    TaskEvent:
+      type: object
+      required: [id, event_type, created_at]
+      properties:
+        id:
+          type: string
+        task_step_id:
+          type: string
+          nullable: true
+        event_type:
+          type: string
+          enum:
+            - task.queued
+            - task.started
+            - step.started
+            - step.progress
+            - step.succeeded
+            - step.failed
+            - task.succeeded
+            - task.failed
+            - artifact.ready
+        payload:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+    Quote:
+      type: object
+      description: |
+        Public quote DTO. Role-forward `line_items` only. Server persists a full
+        `execution_snapshot` (catalog_version, steps, bindings, rate-card unit/block/
+        credits/max_units, ceiling, snapshot_hash) that is **never** returned to clients
+        (Phase 2 R-card). Do not require client-supplied price_profile_key or model ids.
+      required: [id, source_type, source_id, status, estimated_credits, max_reserved_credits, expires_at]
+      properties:
+        id:
+          type: string
+        source_type:
+          type: string
+          enum: [crew, worker]
+        source_id:
+          type: string
+          description: |
+            Crew id (e.g. official.snow-scene-short) or opaque worker_ref (`wkr_…`).
+            Never a model slug / canonical internal worker id in consumer requests.
+        status:
+          type: string
+          enum: [active, consumed, expired]
+        estimated_credits:
+          type: integer
+        max_reserved_credits:
+          type: integer
+        expires_at:
+          type: string
+          format: date-time
+        line_items:
+          type: array
+          items:
+            type: object
+            required: [label, credits]
+            properties:
+              label:
+                type: string
+              credits:
+                type: integer
+    Asset:
+      type: object
+      required: [id, status, mime_type]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [uploading, ready, deleted]
+        mime_type:
+          type: string
+        byte_size:
+          type: integer
+          nullable: true
+        download_url:
+          type: string
+          format: uri
+          nullable: true
+    SyncEntityType:
+      type: string
+      enum:
+        - user.preferences.locale
+    SyncChange:
+      type: object
+      required: [cursor, entity_type, entity_id, operation, revision, payload, updated_at]
+      properties:
+        cursor:
+          type: string
+          description: Opaque monotonic cursor for this change
+        entity_type:
+          $ref: '#/components/schemas/SyncEntityType'
+        entity_id:
+          type: string
+          description: Stable entity id; for preferences use user id
+        operation:
+          type: string
+          enum: [upsert, delete]
+        revision:
+          type: integer
+          minimum: 1
+        payload:
+          type: object
+          additionalProperties: true
+        updated_at:
+          type: string
+          format: date-time
+    SyncMutation:
+      type: object
+      required: [client_mutation_id, entity_type, payload]
+      properties:
+        client_mutation_id:
+          type: string
+          minLength: 8
+          maxLength: 128
+        entity_type:
+          $ref: '#/components/schemas/SyncEntityType'
+        payload:
+          type: object
+          properties:
+            locale:
+              $ref: '#/components/schemas/Locale'
+          required: [locale]
+        base_revision:
+          type: integer
+          description: Optional client-known revision; server uses LWW if omitted
+    SyncMutationsRequest:
+      type: object
+      required: [mutations]
+      properties:
+        mutations:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/SyncMutation'
+    SyncMutationResult:
+      type: object
+      required: [client_mutation_id, status]
+      properties:
+        client_mutation_id:
+          type: string
+        status:
+          type: string
+          enum: [applied, duplicate, rejected]
+        change:
+          $ref: '#/components/schemas/SyncChange'
+        error_code:
+          type: string
+          nullable: true
+    BootstrapSnapshot:
+      type: object
+      required: [user, wallet, preferences, catalog_version, sync_cursor, active_tasks, crews, my_crews]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        wallet:
+          $ref: '#/components/schemas/Wallet'
+        preferences:
+          $ref: '#/components/schemas/UserPreferences'
+        catalog_version:
+          type: string
+          description: Published catalog row version (same source as GET /crews)
+        sync_cursor:
+          type: string
+        feature_flags:
+          type: object
+          additionalProperties:
+            type: boolean
+        active_tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        crews:
+          type: array
+          description: Published crew summaries without steps (same publish version)
+          items:
+            $ref: '#/components/schemas/CrewSummary'
+        my_crews:
+          type: array
+          description: Owner My Crews list snapshot (dedicated CRUD; visibility private|public)
+          items:
+            $ref: '#/components/schemas/MyCrewSummary'
+    MyCrewStep:
+      type: object
+      required: [id, step_order, worker_ref]
+      properties:
+        id:
+          type: string
+        step_order:
+          type: integer
+        worker_ref:
+          type: string
+          description: Opaque worker ref (no model IDs)
+        role_label:
+          type: string
+        prompt:
+          type: string
+        config:
+          type: object
+          additionalProperties: true
+    MyCrewSummary:
+      type: object
+      required: [id, slug, title, description, icon, visibility, status, step_count, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        visibility:
+          type: string
+          enum: [private, public]
+        status:
+          type: string
+          enum: [draft, published, archived]
+        step_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    MyCrew:
+      allOf:
+        - $ref: '#/components/schemas/MyCrewSummary'
+        - type: object
+          required: [steps]
+          properties:
+            steps:
+              type: array
+              items:
+                $ref: '#/components/schemas/MyCrewStep'
+    CreateMyCrewRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        visibility:
+          type: string
+          enum: [private, public]
+          default: private
+        status:
+          type: string
+          enum: [draft, published, archived]
+        steps:
+          type: array
+          items:
+            type: object
+            required: [worker_ref]
+            properties:
+              worker_ref:
+                type: string
+              role_label:
+                type: string
+              prompt:
+                type: string
+              config:
+                type: object
+                additionalProperties: true
+    UpdateMyCrewRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        visibility:
+          type: string
+          enum: [private, public]
+        status:
+          type: string
+          enum: [draft, published, archived]
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyCrewStep'
+    PlannerResult:
+      description: Structured Assistant planner output (Role-forward; no model IDs)
+      oneOf:
+        - type: object
+          required: [kind, questions, build_crew_cta]
+          properties:
+            kind:
+              type: string
+              enum: [need_clarification]
+            questions:
+              type: array
+              items:
+                type: string
+            build_crew_cta:
+              type: boolean
+              enum: [false]
+        - type: object
+          required: [kind, crews, build_crew_cta]
+          properties:
+            kind:
+              type: string
+              enum: [matches]
+            crews:
+              type: array
+              items:
+                type: object
+                required: [id, title, description]
+                properties:
+                  id:
+                    type: string
+                  title:
+                    type: string
+                  description:
+                    type: string
+            build_crew_cta:
+              type: boolean
+              enum: [false]
+        - type: object
+          required: [kind, summary, build_crew_cta]
+          properties:
+            kind:
+              type: string
+              enum: [no_match]
+            summary:
+              type: string
+            build_crew_cta:
+              type: boolean
+              enum: [true]
+    ChatSessionSummary:
+      type: object
+      required: [id, title, status, pinned, crew_ref, last_message_at, message_count, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+          enum: [active, archived]
+        pinned:
+          type: boolean
+        crew_ref:
+          type: string
+          nullable: true
+        last_message_at:
+          type: string
+          format: date-time
+          nullable: true
+        message_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ChatMessage:
+      type: object
+      required: [id, session_id, role, content, client_message_id, planner_result, seq, created_at]
+      properties:
+        id:
+          type: string
+        session_id:
+          type: string
+        role:
+          type: string
+          enum: [user, assistant, system]
+        content:
+          type: string
+        client_message_id:
+          type: string
+          nullable: true
+        planner_result:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/PlannerResult'
+        seq:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+    ChatSessionDetail:
+      allOf:
+        - $ref: '#/components/schemas/ChatSessionSummary'
+        - type: object
+          required: [messages, cursor_seq]
+          properties:
+            messages:
+              type: array
+              items:
+                $ref: '#/components/schemas/ChatMessage'
+            cursor_seq:
+              type: integer
+    CreateChatSessionRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        crew_ref:
+          type: string
+          nullable: true
+        message:
+          type: string
+          description: Optional first user message (triggers planner stub)
+        client_message_id:
+          type: string
+    UpdateChatSessionRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        pinned:
+          type: boolean
+        status:
+          type: string
+          enum: [active, archived]
+        crew_ref:
+          type: string
+          nullable: true
+    PostChatMessageRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+        client_message_id:
+          type: string
+    PostChatMessageResult:
+      type: object
+      required: [session, user_message, assistant_message, planner_result]
+      properties:
+        session:
+          $ref: '#/components/schemas/ChatSessionSummary'
+        user_message:
+          $ref: '#/components/schemas/ChatMessage'
+        assistant_message:
+          $ref: '#/components/schemas/ChatMessage'
+        planner_result:
+          $ref: '#/components/schemas/PlannerResult'
+    BuildCrewFromChatResult:
+      type: object
+      required: [crew_id, crew, session, assistant_message]
+      properties:
+        crew_id:
+          type: string
+          description: New private My Crew id
+        crew:
+          $ref: '#/components/schemas/MyCrew'
+        session:
+          $ref: '#/components/schemas/ChatSessionSummary'
+        assistant_message:
+          $ref: '#/components/schemas/ChatMessage'
+          description: Role-forward follow-up (no model IDs)
+    FlushChatMessagesRequest:
+      type: object
+      required: [messages]
+      properties:
+        messages:
+          type: array
+          items:
+            type: object
+            required: [content, client_message_id]
+            properties:
+              content:
+                type: string
+              client_message_id:
+                type: string
+              created_at:
+                type: string
+                format: date-time
+    DesktopAuthStartRequest:
+      type: object
+      required: [device_label, platform]
+      properties:
+        device_label:
+          type: string
+        platform:
+          type: string
+          enum: [desktop]
+        locale:
+          $ref: '#/components/schemas/Locale'
+    DesktopAuthExchangeRequest:
+      type: object
+      required: [code, state, code_verifier]
+      properties:
+        code:
+          type: string
+        state:
+          type: string
+        code_verifier:
+          type: string
+    Session:
+      type: object
+      required: [user, expires_at]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        expires_at:
+          type: string
+          format: date-time
+    AssetUploadIntentRequest:
+      type: object
+      required: [purpose, mime_type, byte_size]
+      properties:
+        purpose:
+          type: string
+          enum: [snow_photo, pdf_markdown, generic]
+        mime_type:
+          type: string
+        byte_size:
+          type: integer
+          minimum: 1
+          maximum: 20971520
+        filename:
+          type: string
+    AssetCompleteRequest:
+      type: object
+      properties:
+        etag:
+          type: string
+    QuoteCreateRequest:
+      type: object
+      required: [source_type, source_id]
+      properties:
+        source_type:
+          type: string
+          enum: [crew, worker]
+        source_id:
+          type: string
+          description: Crew id or opaque `wkr_…` worker_ref (not model slug / price_profile_key)
+          example: official.snow-scene-short
+        input:
+          type: object
+          properties:
+            asset_ids:
+              type: array
+              items:
+                type: string
+            text:
+              type: string
+            locale:
+              $ref: '#/components/schemas/Locale'
+    TaskCreateRequest:
+      type: object
+      required: [quote_id]
+      properties:
+        quote_id:
+          type: string
+        input:
+          type: object
+          properties:
+            asset_ids:
+              type: array
+              items:
+                type: string
+            text:
+              type: string
+    CheckoutSessionRequest:
+      type: object
+      required: [product_key]
+      properties:
+        product_key:
+          type: string
+          enum: [starter, pro, expert, topup_1m]
+        return_path:
+          type: string
+          description: >
+            Preferred same-origin relative path (e.g. /app/profile/subscription).
+            Server appends checkout=1 / checkout=cancel. Prefer over success_url/cancel_url.
+        success_url:
+          type: string
+          description: Absolute PUBLIC_APP_URL URL or same-origin relative path (legacy Wallet top-up)
+        cancel_url:
+          type: string
+          description: Absolute PUBLIC_APP_URL URL or same-origin relative path (legacy Wallet top-up)
+    PortalSessionRequest:
+      type: object
+      properties:
+        return_path:
+          type: string
+          description: Preferred same-origin relative path after Portal
+        return_url:
+          type: string
+          description: Absolute PUBLIC_APP_URL URL or same-origin relative path (legacy)
+    BillingProduct:
+      type: object
+      required: [key, currency, amount_minor, credits_per_period, interval, enabled]
+      properties:
+        key:
+          type: string
+          enum: [starter, pro, expert, topup_1m]
+        currency:
+          type: string
+          enum: [usd]
+        amount_minor:
+          type: integer
+        credits_per_period:
+          type: integer
+        interval:
+          type: string
+          enum: [month, one_time]
+        enabled:
+          type: boolean
+          description: >
+            Monthly plans are enabled only when SUBSCRIPTIONS_ENABLED=on;
+            topup_1m remains enabled regardless.
+    BillingSubscription:
+      type: object
+      nullable: true
+      required:
+        - plan_key
+        - status
+        - current_period_start
+        - current_period_end
+        - cancel_at_period_end
+        - credits_per_period
+        - monthly_credits
+        - remaining_period_credits
+        - portal_available
+      properties:
+        plan_key:
+          type: string
+          enum: [starter, pro, expert]
+        pending_plan_key:
+          type: string
+          enum: [starter, pro, expert]
+          nullable: true
+        status:
+          type: string
+          enum: [incomplete, trialing, active, past_due, paused, canceled, unpaid]
+        current_period_start:
+          type: string
+          format: date-time
+        current_period_end:
+          type: string
+          format: date-time
+        cancel_at_period_end:
+          type: boolean
+        canceled_at:
+          type: string
+          format: date-time
+          nullable: true
+        credits_per_period:
+          type: integer
+        monthly_credits:
+          type: integer
+          description: Alias of credits_per_period for Profile UI
+        remaining_period_credits:
+          type: integer
+          description: Sum of available+reserved on subscription credit_buckets
+        portal_available:
+          type: boolean
+          description: True when subscriptions flag on and Stripe customer linked
+    ApiSuccessBillingProducts:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [products]
+              properties:
+                products:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/BillingProduct'
+    ApiSuccessBillingSubscription:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [subscription]
+              properties:
+                subscription:
+                  $ref: '#/components/schemas/BillingSubscription'
+    ApiSuccessPortalSession:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [portal_url]
+              properties:
+                portal_url:
+                  type: string
+                  format: uri
+    ApiSuccessBootstrap:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/BootstrapSnapshot'
+    ApiSuccessSession:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/Session'
+    ApiSuccessDesktopAuthStart:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [auth_url, state, expires_at]
+              properties:
+                auth_url:
+                  type: string
+                  format: uri
+                state:
+                  type: string
+                expires_at:
+                  type: string
+                  format: date-time
+    ApiSuccessSyncStatus:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [server_revision, sync_cursor]
+              properties:
+                server_revision:
+                  type: integer
+                sync_cursor:
+                  type: string
+    ApiSuccessSyncChangesPage:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [changes, next_cursor, has_more]
+              properties:
+                changes:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SyncChange'
+                next_cursor:
+                  type: string
+                  nullable: true
+                has_more:
+                  type: boolean
+    ApiSuccessSyncMutationsResult:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [results, server_revision]
+              properties:
+                results:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SyncMutationResult'
+                server_revision:
+                  type: integer
+    ApiSuccessUserPreferences:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/UserPreferences'
+    ApiSuccessWorkerList:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [workers, catalog_version]
+              properties:
+                workers:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/WorkerSummary'
+                catalog_version:
+                  type: string
+    ApiSuccessWorker:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/WorkerDetail'
+    ApiSuccessCrewList:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [crews, catalog_version]
+              properties:
+                crews:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/CrewSummary'
+                catalog_version:
+                  type: string
+    ApiSuccessCrew:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/CrewDetail'
+    ApiSuccessAssetUploadIntent:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [asset_id, upload_url, expires_at]
+              properties:
+                asset_id:
+                  type: string
+                upload_url:
+                  type: string
+                  format: uri
+                expires_at:
+                  type: string
+                  format: date-time
+                headers:
+                  type: object
+                  additionalProperties:
+                    type: string
+    ApiSuccessAsset:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/Asset'
+    ApiSuccessQuote:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/Quote'
+    ApiSuccessTask:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/Task'
+    ApiSuccessTaskEvents:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [events]
+              properties:
+                events:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/TaskEvent'
+    ApiSuccessWallet:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/Wallet'
+    ApiSuccessLedgerPage:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [entries]
+              properties:
+                entries:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/LedgerEntry'
+                next_cursor:
+                  type: string
+                  nullable: true
+    ApiSuccessCheckoutSession:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [checkout_url, checkout_session_id]
+              properties:
+                checkout_url:
+                  type: string
+                  format: uri
+                checkout_session_id:
+                  type: string
+                payment_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Present for top-up; null for subscription Checkout
+    ApiSuccessAdminCatalogLane:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [lane, catalog_version, catalog]
+              properties:
+                lane:
+                  type: string
+                  enum: [draft, published]
+                catalog_version:
+                  type: string
+                updated_at:
+                  type: string
+                  format: date-time
+                catalog:
+                  type: object
+                  description: Full internal CatalogDocument (not consumer projection)
+                  additionalProperties: true
+    ApiSuccessAdminPublish:
+      allOf:
+        - $ref: '#/components/schemas/ApiEnvelope'
+        - properties:
+            data:
+              type: object
+              required: [catalog_version, published_at]
+              properties:
+                catalog_version:
+                  type: string
+                  description: Bumped published catalog_version after publish
+                published_at:
+                  type: string
+                  format: date-time
+                published_by:
+                  type: string

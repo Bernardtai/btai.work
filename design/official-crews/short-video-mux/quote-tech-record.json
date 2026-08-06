@@ -1,0 +1,23 @@
+{
+  "at": "2026-08-02T05:39:57.752Z",
+  "crew": "official.short-video-mux",
+  "quote_credits": 5,
+  "estimated_credits": 5,
+  "est_platform_usd": 0.00006,
+  "hard_cap_usd": 0.01,
+  "samples": 1,
+  "prior_spent_usd": 1.654127,
+  "projected_total_if_hard_cap": 1.664127,
+  "within_batch_if_hard_cap": true,
+  "line_items": [
+    {
+      "label": "短片 mux（本地 ffmpeg）",
+      "credits": 5
+    }
+  ],
+  "fixture_video": "design/official-crews/idea-to-video-concept/concept.mp4",
+  "fixture_audio": "design/snow/music.mp3",
+  "local_ffmpeg_mux_only": true,
+  "not_idea_to_video": true,
+  "note": "TECH RECORD; local ffmpeg mux; reuse Idea silent MP4 + platform BGM; hard_cap >= est"
+}

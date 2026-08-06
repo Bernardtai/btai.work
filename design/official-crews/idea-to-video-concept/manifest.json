@@ -1,0 +1,49 @@
+{
+  "crew_id": "official.idea-to-video-concept",
+  "crew_version": "v1.0",
+  "generated_at": "2026-08-01T16:53:24.408Z",
+  "input_rights_note": "Original fictional origami crane idea — no third-party IP.",
+  "prompt_summary": "A tiny origami paper crane slowly unfolds itself on a sunlit wooden desk at golden hour, then lifts gently into a soft breeze through an open window. Single continuous shot, warm cinematic light, no p",
+  "quote_id": "ab694e2f-df97-4d10-8301-e0e4ef186573",
+  "task_id": "a9231e9d-b1fa-47eb-94b3-d564dc031436",
+  "max_reserved_credits": 69000,
+  "quote_math_estimated": 55000,
+  "actual_provider_cost_usd": 0.33900495999999997,
+  "mock_or_live": "live",
+  "silent": true,
+  "artifact_hash": {
+    "creative-brief.md": "5ad9692fb90b9b160d72385e95f398a815d5aee5d6210cb855c10cbb7300dae1",
+    "shot-plan.md": "9881d132df14e015b0d8da728be12f4a2b6dc439641519fe7815cc8ec2e5bb99",
+    "style-frame.png": "d83eae0b0c0c5b9c75e9dc0fb743280c15b21975777a795e04538535c5146f22",
+    "concept.mp4": "0ce50262414156eed0484616a44960b301df7491a196a7224bf49f67dd4af513"
+  },
+  "quality_verdict": "PASS",
+  "limitations": [
+    "Silent MP4 (no BGM)",
+    "Single shot concept only",
+    "Not pure T2V",
+    "Poster = ffmpeg frame extract from downloadable MP4"
+  ],
+  "ui_replaced": true,
+  "preview_lineage": {
+    "source_artifact_sha256": "0ce50262414156eed0484616a44960b301df7491a196a7224bf49f67dd4af513",
+    "preview_sha256": "0498436a49779d30cf979375b167d02cf31dd4de6bab7bcb2743e4437a0aec25",
+    "renderer": "video_frame_extract",
+    "renderer_version": "ffmpeg@frame-0.5s",
+    "rendered_at": "2026-08-02T04:28:23.880733Z",
+    "page_or_frame": 1,
+    "honesty_note_en": "Poster frame extracted from the exact downloadable concept.mp4; Markets <video> src is the same MP4."
+  },
+  "quality": {
+    "independent_review": {
+      "independent": true,
+      "avg": 4.0,
+      "min": 4,
+      "has_one": false,
+      "pass": true,
+      "evidence": "design/official-crews/idea-to-video-concept/manifest.json#quality_verdict=PASS"
+    },
+    "automated_pass": true,
+    "verdict": "PASS"
+  }
+}

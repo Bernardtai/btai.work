@@ -1,0 +1,147 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "btai-work-v2-api",
+  "main": "worker/src/index.ts",
+  "account_id": "8ec7208ef26a3ff5ef460895910c3a3f",
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "ENVIRONMENT": "development",
+    "PUBLIC_APP_URL": "http://localhost:5173",
+    "PUBLIC_API_URL": "http://localhost:8787",
+    "PUBLIC_ADMIN_URL": "http://localhost:5174",
+    "GOOGLE_REDIRECT_URI": "http://localhost:8787/v1/auth/google/callback",
+    "TASK_QUEUE_MODE": "inline",
+    "GENERATION_ORCHESTRATOR": "off",
+    "SUBSCRIPTIONS_ENABLED": "off",
+    "GEO_ROUTING_MODE": "shadow",
+    "ATTACHMENT_TO_MARKDOWN": "off"
+  },
+  "workflows": [
+    {
+      "binding": "GENERATION_WORKFLOW",
+      "name": "btai-generation-workflow",
+      "class_name": "GenerationWorkflow"
+    }
+  ],
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "queues": {
+    "producers": [
+      {
+        "binding": "TASK_QUEUE",
+        "queue": "btai-task-queue"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "btai-task-queue",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 5,
+        "dead_letter_queue": "btai-task-queue-dlq",
+        "retry_delay": 30
+      }
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "btai-work-v2",
+      "database_id": "local-dev-placeholder",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV",
+      "id": "local-dev-kv-placeholder"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "ASSETS",
+      "bucket_name": "btai-work-v2-assets"
+    }
+  ],
+  // video_processor Container — NOT enabled here (local uses VIDEO_PROCESSOR_HTTP_URL).
+  // Production enable steps: containers/video-processor/README.md
+  // When enabling: export VideoProcessorContainer from worker/src/index.ts + add:
+  // "containers": [{ "class_name": "VideoProcessorContainer", "image": "./containers/video-processor/Dockerfile", "instance_type": "basic", "max_instances": 3 }],
+  // "durable_objects": { "bindings": [{ "name": "VIDEO_PROCESSOR", "class_name": "VideoProcessorContainer" }] },
+  // "migrations": [{ "tag": "video-processor-v1", "new_sqlite_classes": ["VideoProcessorContainer"] }]
+  "env": {
+    "production": {
+      "name": "btai-work-v2-api",
+      "vars": {
+        "ENVIRONMENT": "production",
+        "PUBLIC_APP_URL": "https://btai.work",
+        "PUBLIC_API_URL": "https://api.btai.work",
+        "PUBLIC_ADMIN_URL": "https://admin.btai.work",
+        "TASK_QUEUE_MODE": "cloudflare",
+        "GENERATION_ORCHESTRATOR": "off",
+        "SUBSCRIPTIONS_ENABLED": "off",
+        "GEO_ROUTING_MODE": "shadow",
+    "ATTACHMENT_TO_MARKDOWN": "off"
+      },
+      "workflows": [
+        {
+          "binding": "GENERATION_WORKFLOW",
+          "name": "btai-generation-workflow",
+          "class_name": "GenerationWorkflow"
+        }
+      ],
+      "triggers": {
+        "crons": ["*/5 * * * *"]
+      },
+      "queues": {
+        "producers": [
+          {
+            "binding": "TASK_QUEUE",
+            "queue": "btai-task-queue"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "btai-task-queue",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 5,
+            "dead_letter_queue": "btai-task-queue-dlq",
+            "retry_delay": 30
+          }
+        ]
+      },
+      "routes": [
+        {
+          "pattern": "api.btai.work/*",
+          "zone_name": "btai.work"
+        }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "btai-work-v2",
+          "database_id": "71714f05-2903-4f47-9580-26e6c259f963",
+          "migrations_dir": "worker/migrations"
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "KV",
+          "id": "7571011f83a645e5996f553e56ab61a5"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "ASSETS",
+          "bucket_name": "btai-work-v2-assets"
+        }
+      ]
+    }
+  }
+}

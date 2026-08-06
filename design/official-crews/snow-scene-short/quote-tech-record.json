@@ -1,0 +1,38 @@
+{
+  "at": "2026-08-02T06:04:17.893Z",
+  "crew": "official.snow-scene-short",
+  "slice": "aurora-infra-fixed-2026-08-02",
+  "not_retry_of_prior_fail": true,
+  "quote_credits": 64639,
+  "estimated_credits": 64639,
+  "est_platform_usd": 0.775668,
+  "hard_cap_usd": 0.9,
+  "samples": 1,
+  "resolution": "480p",
+  "duration_target_sec": "4-6",
+  "prior_spent_usd": 1.654127,
+  "projected_total_if_hard_cap": 2.554127,
+  "projected_total_if_est": 2.429795,
+  "within_batch_if_hard_cap": true,
+  "line_items": [
+    {
+      "label": "視覺分析",
+      "credits": 2634
+    },
+    {
+      "label": "終場景圖",
+      "credits": 12000
+    },
+    {
+      "label": "首尾幀 I2V",
+      "credits": 50000
+    },
+    {
+      "label": "靜音 + BGM mux",
+      "credits": 5
+    }
+  ],
+  "source": "design/official-crews/snow-scene-short/source-aurora-1080x1920.jpg",
+  "source_provenance": "design/official-crews/snow-scene-short/source-provenance.json",
+  "note": "TECH RECORD; new aurora source; 1 sample; no model swap; no multi-seed; no retry"
+}

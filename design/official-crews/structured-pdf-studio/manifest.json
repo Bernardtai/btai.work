@@ -1,0 +1,54 @@
+{
+  "crew_id": "official.structured-pdf-studio",
+  "crew_version": "v2.0-docx",
+  "generated_at": "2026-08-01T16:49:45.205Z",
+  "input_rights_note": "Fictional Northwind Analytics brief — no third-party IP.",
+  "prompt_summary": "Fictional brand: Northwind Analytics (not a real company).\nQ3 product launch proposal for a mid-market SMB SaaS CRM add-on called \"Pulse Desk\".\nAudience: ops leaders at 50–500 employee companies.\nSect",
+  "quote_id": "99e30822-6d56-4cbe-87ff-f14d508a1e49",
+  "task_id": "19424548-c92a-4bfe-bcea-eea307abf9eb",
+  "max_reserved_credits": 32510,
+  "quote_math_estimated": 4510,
+  "actual_provider_cost_usd": 0.00013,
+  "mock_or_live": "live",
+  "pdf_reference_emitted": false,
+  "artifact_hash": {
+    "sample_docx": "3d43f20ce762db3d6baa10529b834a4a53fe7ec7520b67a71dc675fb317e6224"
+  },
+  "quality_verdict": "PASS_CONDITIONAL_NO_PDF_REF",
+  "limitations": [
+    "No PDF reference in this download",
+    "No native DOCX tables",
+    "No illustrations (Seedream soft-fail); text-only DOCX",
+    "Markets preview = honest OOXML text extract card (not Word/LibreOffice page raster; no LibreOffice in env)",
+    "Cross-app Word/LO/GDocs smoke not run in this batch"
+  ],
+  "succeeded_event": {
+    "sections": 6,
+    "primary_artifact_type": "docx",
+    "provider_cost_usd": 0.00012779,
+    "pdf_reference_emitted": false
+  },
+  "illustration_embedded": false,
+  "ui_replaced": true,
+  "preview_lineage": {
+    "source_artifact_sha256": "3d43f20ce762db3d6baa10529b834a4a53fe7ec7520b67a71dc675fb317e6224",
+    "preview_sha256": "6af8256ad1b30febce65dff583d79297c33e865f88b65240352be2b492ba3fc5",
+    "renderer": "honest_text_extract",
+    "renderer_version": "render-proposal-preview@honest-extract-1",
+    "rendered_at": "2026-08-02T04:25:30.874Z",
+    "page_or_frame": 1,
+    "honesty_note_en": "Text extract from the exact downloadable DOCX — not a Word/LibreOffice page raster; download DOCX to view layout."
+  },
+  "quality": {
+    "independent_review": {
+      "independent": true,
+      "avg": 4.0,
+      "min": 4,
+      "has_one": false,
+      "pass": true,
+      "evidence": "design/official-crews/structured-pdf-studio/manifest.json#quality_verdict=PASS_CONDITIONAL_NO_PDF_REF"
+    },
+    "automated_pass": true,
+    "verdict": "PASS_CONDITIONAL_NO_PDF_REF"
+  }
+}

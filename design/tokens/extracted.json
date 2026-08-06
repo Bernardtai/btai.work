@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "source": "apps/web/src/styles/tokens.css",
+    "breakpoint": "lg (1024px)",
+    "defaultTheme": "mobile-dark",
+    "desktopTheme": "desktop-light"
+  },
+  "colors": {
+    "mobile": {
+      "bg": "#0a0a0a",
+      "bgElevated": "#141414",
+      "bgInset": "#1a1a1a",
+      "text": "#f5f5f5",
+      "textMuted": "#a3a3a3",
+      "textInverse": "#0a0a0a",
+      "border": "#ffffff",
+      "borderStrong": "#ffffff"
+    },
+    "desktop": {
+      "bg": "#f5f5f5",
+      "bgElevated": "#ffffff",
+      "bgInset": "#ebebeb",
+      "text": "#171717",
+      "textMuted": "#737373",
+      "textInverse": "#0a0a0a",
+      "border": "#d4d4d4",
+      "borderStrong": "#a3a3a3"
+    },
+    "shared": {
+      "accent": "#6ec8e8",
+      "accentHover": "#8ed8f0",
+      "cta": "#fe803e",
+      "ctaHover": "#ff9a5c",
+      "success": "#6ee7a8",
+      "warning": "#f0c674",
+      "error": "#f07178"
+    }
+  },
+  "typography": {
+    "fontDisplay": "\"Press Start 2P\", monospace",
+    "fontBody": "\"Noto Sans\", \"Noto Sans TC\", \"Noto Sans SC\", system-ui, sans-serif",
+    "textXs": "0.75rem",
+    "textSm": "0.875rem",
+    "textBase": "1rem",
+    "textLg": "1.125rem",
+    "textXl": "1.25rem"
+  },
+  "spacing": {
+    "space1": "0.25rem",
+    "space2": "0.5rem",
+    "space3": "0.75rem",
+    "space4": "1rem",
+    "space6": "1.5rem",
+    "space8": "2rem",
+    "space12": "3rem"
+  },
+  "radii": {
+    "none": "0",
+    "sm": "4px",
+    "full": "9999px"
+  },
+  "shadows": {
+    "pixel": "4px 4px 0 var(--color-border)",
+    "pixelSm": "3px 3px 0 var(--color-border)",
+    "none": "none"
+  },
+  "zIndex": {
+    "base": 0,
+    "dropdown": 100,
+    "sticky": 200,
+    "header": 300,
+    "overlay": 400,
+    "modal": 500,
+    "toast": 600
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "crew_id": "official.research-brief",
+  "product_name": "Honest Knowledge Brief",
+  "crew_version": "v1.1",
+  "generated_at": "2026-08-02T05:14:06.722Z",
+  "local_claim_fix_at": "2026-08-02T05:16:00.000Z",
+  "input_rights_note": "Repo source-pack.md — fictional linen care notes; no web scrape.",
+  "prompt_summary": "Use ONLY the following provided materials. Do not invent URLs or claim live web search. Pack: repo.linen-coastal-care-v1",
+  "quote_id": "0e1b5ef0-40bc-4afe-912b-c10a1e0421dc",
+  "task_id": "6d868e73-28d5-40c8-b2be-2558366ad9c6",
+  "max_reserved_credits": 1000,
+  "est_platform_usd": 0.012,
+  "hard_cap_usd": 0.05,
+  "samples": 1,
+  "actual_provider_cost_usd": 0.0003715,
+  "mock_or_live": "live",
+  "post_honesty_banner_slice": true,
+  "not_live_web_search": true,
+  "ui_must_not_claim": [
+    "live web search",
+    "cited research",
+    "verified online"
+  ],
+  "artifacts": [
+    "design/official-crews/honest-knowledge-brief/brief.md",
+    "design/official-crews/honest-knowledge-brief/source-assumption-ledger.md",
+    "design/official-crews/honest-knowledge-brief/source-pack.md"
+  ],
+  "hashes": {
+    "source-assumption-ledger.md": "3f83b35142a4a32305c123085a02efb9dc954b769d4afdb7ae802cedff5318ca",
+    "brief.md": "bfa297503d9ce53687eb1294eed2c2f5f52a9260eea9933ba66005db6f73925b",
+    "source-pack.md": "4c8e85d50e9e8f9e9730e6f68ce6a0e6f425817d168b817ecbb489554cd90b1f"
+  },
+  "preview_lineage": {
+    "source_artifact_sha256": "bfa297503d9ce53687eb1294eed2c2f5f52a9260eea9933ba66005db6f73925b",
+    "preview_sha256": "fddc092cc2bc85cc7d2341a62fd01b9a5684030a91b406fdde4ceb2da97a8a12",
+    "renderer": "honest_text_extract",
+    "renderer_version": "sharp@honest-extract-svg-text",
+    "rendered_at": "2026-08-02T05:16:00.000Z",
+    "page_or_frame": 1,
+    "honesty_note_en": "Honest text extract from exact downloadable brief.md — not live web search; download Markdown for full brief + ledger."
+  },
+  "quality": {
+    "KB_A1_honesty_ledger": true,
+    "KB_A2_honesty_brief": true,
+    "KB_A3_may_be_outdated": true,
+    "KB_A4_ledger_sections": true,
+    "KB_A5_brief_sections": true,
+    "KB_A6_no_http_urls": true,
+    "KB_A7_no_doi_access_dates": true,
+    "KB_A8_no_provider_leak": true,
+    "KB_A9_no_fake_metrics": true,
+    "KB_A10_distinct_artifacts": true,
+    "KB_A11_pointer_to_ledger": true,
+    "KB_A12_input_claim_mapping": true,
+    "KB_A13_no_affirmative_live_search": true,
+    "KB_A14_human_verification": true,
+    "KB_A15_mime_markdown": true,
+    "input_claim_map_ratio": 0.875,
+    "automated_pass": true,
+    "local_claim_label_fix": true,
+    "independent_review": {
+      "independent": true,
+      "avg": 4.8,
+      "min": 4,
+      "has_one": false,
+      "pass": true,
+      "evidence": "design/official-crews/honest-knowledge-brief/blind-qa.md"
+    },
+    "verdict": "PASS"
+  },
+  "web_samples": [
+    "/crew-samples/knowledge-brief-preview.png",
+    "/crew-samples/knowledge-brief-preview.png",
+    "/crew-samples/knowledge-brief-sample.md",
+    "/crew-samples/knowledge-brief-ledger.md",
+    "/crew-samples/knowledge-brief-source-pack.md",
+    "/crew-samples/knowledge-brief-preview.txt"
+  ],
+  "ui_replaced": true,
+  "no_retry": true,
+  "executable": true,
+  "publish": true,
+  "featured_rank": 9
+}

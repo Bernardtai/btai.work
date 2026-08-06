@@ -1,0 +1,52 @@
+{
+  "at": "2026-08-02T04:56:02.734Z",
+  "crew": "official.mobile-wallpaper-outpaint",
+  "quote_credits": 37337,
+  "estimated_credits": 37337,
+  "est_platform_usd": 0.448,
+  "hard_cap_usd": 0.55,
+  "samples": 1,
+  "prior_spent_usd": 1.49165,
+  "projected_total_if_hard_cap": 2.0416,
+  "within_batch_if_hard_cap": true,
+  "line_items": [
+    {
+      "label": "平面設計（壁紙主題）",
+      "credits": 4000
+    },
+    {
+      "label": "影像外擴（手機直式）",
+      "credits": 33333
+    },
+    {
+      "label": "尺寸包轉檔（2 個尺寸）",
+      "credits": 4
+    }
+  ],
+  "outpaint_target": {
+    "write_id": "outpaint.png",
+    "width": 1080,
+    "height": 1920
+  },
+  "t2i_size_seedream": {
+    "width": 2048,
+    "height": 2048
+  },
+  "base_size_after_local_downscale": {
+    "width": 1024,
+    "height": 1024
+  },
+  "expected_positive_extents": {
+    "top": 448,
+    "bottom": 448,
+    "left": 64,
+    "right": 64,
+    "width": 1152,
+    "height": 1920
+  },
+  "size_pack": [
+    "size-1080x1920.png",
+    "size-720x1280.png"
+  ],
+  "note": "TECH RECORD before paid call; 2048 Seedream → local 1024 → FLUX outpaint (not silent retry); hard_cap >= est"
+}

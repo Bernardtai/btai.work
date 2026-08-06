@@ -1,0 +1,60 @@
+{
+  "at": "2026-08-02T07:59:21.456Z",
+  "batch_ceiling_usd": 4.5,
+  "total_provider_cost_usd": 2.3533,
+  "within_ceiling": true,
+  "results": {
+    "snow": {
+      "ok": false,
+      "spent_usd": 0.3424626,
+      "quote_id": "11bebeb2-10e2-41f9-a15d-62902916c010",
+      "task_id": "1a4f78df-84ea-4332-b8a5-1e4773c45da8",
+      "max_reserved_credits": 64639,
+      "provider_cost_usd": 0.3424626,
+      "mux_deferred": false,
+      "artifact_paths": [
+        "/Users/bernard/Desktop/btai_v2/design/official-crews/snow-scene-short/sample.mp4",
+        "/Users/bernard/Desktop/btai_v2/design/official-crews/snow-scene-short/poster.jpg",
+        "/Users/bernard/Desktop/btai_v2/design/official-crews/snow-scene-short/end-scene.png"
+      ],
+      "hashes": {
+        "sample_mp4": "c1a48e57c91ea19cb85ca1ee1a7f672dedc9ddd60ac72abb0d7c75f064778d32",
+        "source_image": "33992907d50755ca027f52a74e520803e1c9520fe5fa632c5bb2c7a281dde522",
+        "source_rel": "design/official-crews/mobile-wallpaper-outpaint/wallpaper.png",
+        "poster_jpg": "7dc1dcc7335ea6408ac6b0dfbb1793ccb882549cd91c30a4cf32f6439314cf2e",
+        "end_scene_png": "778d76fc5e1b3ce44427b71d8c2aa95d4c1291c8a9a817cc1b22ba4fee8475b3",
+        "first_frame_jpg": "dc9febd6175d34831ead5111d73dfc78b5571472d029ab3a9e407ee7756c0c46",
+        "last_frame_jpg": "cc89ac948044f5db62474aaa4ba19d651b9943c98ea5b983a9b01e14f6b86f27"
+      },
+      "quality": {
+        "S_A1_mp4_ftyp": true,
+        "S_A2_duration_4_6": true,
+        "S_A3_480p_preset": false,
+        "S_A4_audio": "has_audio",
+        "S_A6_source_vs_first_psnr": 30.451458,
+        "S_A6_pass": true,
+        "S_A7_end_vs_last_psnr": 27.309479,
+        "S_A7_pass": true,
+        "mux_deferred": false,
+        "probe": {
+          "duration": 5,
+          "width": 640,
+          "height": 640,
+          "hasAudio": true,
+          "hasVideo": true
+        },
+        "human_rubric": {
+          "snow_motion": null,
+          "people_or_env_motion": null,
+          "identity_observation": null,
+          "artifacts": null,
+          "audio_experience": null,
+          "note": "Human rubric filled after visual review of sample.mp4; face_lock never claimed"
+        },
+        "face_lock_claimed": false,
+        "verdict": "FAIL_TECHNICAL"
+      },
+      "mock_live": "live"
+    }
+  }
+}

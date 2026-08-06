@@ -1,0 +1,13 @@
+{
+  "id": "inc-preview-download-not-homologous",
+  "class": "preview",
+  "failure_class": "preview",
+  "crew_id": "official.social-post-pack",
+  "summary": "executable missing lineage previously WARN/PASS",
+  "red_test": "worker/src/crew-lifecycle/review-gaps.red.test.ts",
+  "fixed": true,
+  "reproducer": "missing_lineage_on_executable",
+  "expected_pre_fix_failure": "overall PASS with WARN lineage",
+  "historical_red_to_green": "force_missing_preview_lineage → FAIL",
+  "safe_redacted_inputs": { "note": "no payloads" }
+}

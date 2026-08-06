@@ -1,0 +1,5 @@
+{
+  "note": "Prior FAIL artifact archived; new live must produce a different PDF hash",
+  "archived_sha256": "63441902f816d50850c844addec9cea663e63c92c98a561dc413efe2d66b3280",
+  "archived_as": "archive-fail-independent-qa-output.pdf"
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <path d="M22,8 H60 L74,22 V84 A4,4 0 0 1 70,88 H22 A4,4 0 0 1 18,84 V12 A4,4 0 0 1 22,8 Z" fill="#f2f0ea"/>
+  <path d="M60,8 L74,22 H62 A2,2 0 0 1 60,20 Z" fill="#dcd8ce"/>
+  <circle cx="41" cy="26" r="4" fill="#e8c33d"/><path d="M52,31 L66,48 H40 Z" fill="#7cc47c"/><path d="M30,48 L41,32 L49,42 L55,48 Z" fill="#4c9e4c"/>
+  <path d="M18,62 H74 V84 A4,4 0 0 1 70,88 H22 A4,4 0 0 1 18,84 Z" fill="#5fae5f"/>
+  <text x="46" y="80.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif"
+        font-size="16" font-weight="700" fill="#ffffff" letter-spacing="1">PNG</text>
+</svg>

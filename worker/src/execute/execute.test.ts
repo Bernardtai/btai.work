@@ -1,0 +1,737 @@
+import { describe, expect, it, beforeEach } from 'vitest';
+import { loadSeedCatalog } from '../catalog/seed';
+import {
+  creditsForTokenUsage,
+  executeCatalogWorker,
+  executeLaneC,
+  resolveWorkerStep,
+} from './index';
+import {
+  clearProviderRegistryOverride,
+  createLiveProviderRegistry,
+  createMockProviderRegistry,
+  resetProviderRegistry,
+  setProviderRegistry,
+} from '../providers/registry';
+
+describe('execute glue · resolve', () => {
+  const catalog = loadSeedCatalog();
+
+  it('resolves researcher.junior as Lane B', () => {
+    const resolved = resolveWorkerStep(
+      catalog,
+      'researcher.junior.deepseek-v4-flash',
+    );
+    expect(resolved.lane).toBe('B');
+    expect(resolved.model_route).toBe('lm.deepseek-v4-flash');
+    expect(resolved.bindings[0]?.provider).toBe('openrouter');
+    expect(resolved.rate_card_ids).toContain('text.junior.input');
+  });
+
+  it('resolves researcher.senior as Lane B with senior rates', () => {
+    const resolved = resolveWorkerStep(
+      catalog,
+      'researcher.senior.gemini-3.1-pro-preview',
+    );
+    expect(resolved.lane).toBe('B');
+    expect(resolved.rate_card_ids).toContain('text.senior.output');
+    expect(resolved.abilities?.thinking).toBe(true);
+  });
+
+  it('resolves text_normalizer as Lane A', () => {
+    const resolved = resolveWorkerStep(catalog, 'text_normalizer.utility.local');
+    expect(resolved.lane).toBe('A');
+    expect(resolved.skill_id).toBe('skill.text.normalize');
+  });
+});
+
+describe('execute glue · credits', () => {
+  const catalog = loadSeedCatalog();
+
+  it('computes junior token credits without ceil on partial blocks', () => {
+    const credits = creditsForTokenUsage(
+      catalog.rate_cards,
+      ['text.junior.input', 'text.junior.output'],
+      500,
+      500,
+    );
+    // 0.5 * 23.33 + 0.5 * 46.67 = 11.665 + 23.335 = 35
+    expect(credits).toBeCloseTo(35, 1);
+  });
+});
+
+describe('execute glue · Lane B dispatch', () => {
+  const catalog = loadSeedCatalog();
+
+  beforeEach(() => {
+    resetProviderRegistry();
+    setProviderRegistry(createMockProviderRegistry());
+  });
+
+  it('runs junior researcher via ProviderRegistry and returns markdown', async () => {
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        return value ? { body: value } : null;
+      },
+    };
+
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'researcher.junior.deepseek-v4-flash',
+      input: {
+        text: 'Summarize in 3 bullets: why Cloudflare Workers suit AI glue layers.',
+      },
+      assets: assets as unknown as R2Bucket,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.lane).toBe('B');
+    expect(result.artifact_text).toContain('Mock research brief');
+    expect(result.usage.credits).toBeGreaterThan(0);
+    expect(assets.storage.has(result.artifact_key)).toBe(true);
+  });
+
+  it('runs senior researcher on Lane B with higher-tier rate cards', async () => {
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'researcher.senior.gemini-3.1-pro-preview',
+      input: { text: 'Give two caveats about Workers CPU limits for research jobs.' },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.lane).toBe('B');
+    expect(result.usage.credits).toBeGreaterThan(0);
+    // Senior rates ≫ junior for similar token counts
+    const junior = await executeCatalogWorker({
+      catalog,
+      workerId: 'researcher.junior.deepseek-v4-flash',
+      input: { text: 'Give two caveats about Workers CPU limits for research jobs.' },
+    });
+    expect(junior.ok).toBe(true);
+    if (!junior.ok) return;
+    expect(result.usage.credits).toBeGreaterThan(junior.usage.credits);
+  });
+
+  it('returns mid-fail surface when input empty', async () => {
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'researcher.junior.deepseek-v4-flash',
+      input: { text: '   ' },
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('INPUT_REQUIRED');
+    expect(result.rerun_hint).toBe('edit_input');
+  });
+
+  it('region-403 does NOT cross-logical-model fallback; returns WORKER_GEO_UNAVAILABLE', async () => {
+    const attempted: string[] = [];
+    const base = createMockProviderRegistry();
+    setProviderRegistry({
+      ...base,
+      async executeText(req) {
+        attempted.push(req.provider_model_id);
+        if (req.provider_model_id.includes('gemini')) {
+          throw new Error(
+            'OpenRouter HTTP 403: {"error":{"message":"This model is not available in your region.","code":403}}',
+          );
+        }
+        return {
+          text: 'Should never reach cross-model fallback.',
+          usage: {
+            provider: 'openrouter',
+            model_route: req.model_route,
+            input_tokens: 40,
+            output_tokens: 80,
+          },
+        };
+      },
+    });
+
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'writer.mid.gemini-3.5-flash-lite',
+      input: { text: 'Write a short cafe promo.' },
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('WORKER_GEO_UNAVAILABLE');
+    expect(result.details?.failure_kind).toBe('NEEDS_REQUOTE');
+    expect(attempted.every((id) => id.includes('gemini'))).toBe(true);
+    expect(attempted).not.toContain('deepseek/deepseek-v4-flash-0731');
+    expect(attempted).not.toContain('moonshotai/kimi-k2.6');
+  });
+
+  it('same-logical-model binding fallback still works after primary region-403', async () => {
+    const attempted: string[] = [];
+    const base = createMockProviderRegistry();
+    // Mutate catalog copy: dual OpenRouter bindings, same logical gemini model.
+    const dualCatalog = structuredClone(catalog);
+    const worker = dualCatalog.workers.find((w) => w.id === 'writer.mid.gemini-3.5-flash-lite');
+    expect(worker).toBeTruthy();
+    worker!.bindings = [
+      {
+        provider: 'openrouter',
+        provider_model_id: 'google/gemini-3.5-flash-lite',
+        priority: 1,
+      },
+      {
+        provider: 'openrouter',
+        provider_model_id: 'google/gemini-3.5-flash-lite-alt',
+        priority: 2,
+      },
+    ];
+
+    setProviderRegistry({
+      ...base,
+      async executeText(req) {
+        attempted.push(req.provider_model_id);
+        if (req.provider_model_id === 'google/gemini-3.5-flash-lite') {
+          throw new Error('OpenRouter HTTP 403: not available in your region');
+        }
+        return {
+          text: 'Same-model alt binding brief.',
+          usage: {
+            provider: 'openrouter',
+            model_route: req.model_route,
+            input_tokens: 20,
+            output_tokens: 40,
+          },
+        };
+      },
+    });
+
+    const result = await executeCatalogWorker({
+      catalog: dualCatalog,
+      workerId: 'writer.mid.gemini-3.5-flash-lite',
+      input: { text: 'Write a short cafe promo.' },
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(attempted).toEqual([
+      'google/gemini-3.5-flash-lite',
+      'google/gemini-3.5-flash-lite-alt',
+    ]);
+    expect(result.artifact_text).toContain('Same-model alt binding');
+  });
+
+  it('Lane A text_normalizer still works through glue', async () => {
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'text_normalizer.utility.local',
+      input: { markdown: '#Hi\n\n\nworld\n' },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.lane).toBe('A');
+    expect(result.usage.credits).toBeGreaterThanOrEqual(1);
+  });
+
+  it('P0-A: Lane A needs_container does not succeed or Capture', async () => {
+    let captured = 0;
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'audio_converter.utility.local',
+      input: { asset_id: 'a1' },
+      credits: {
+        onCaptureStep: async (credits) => {
+          captured += credits;
+        },
+      },
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('RUNTIME_UNAVAILABLE');
+    expect(result.details?.runtime_status).toBe('needs_container');
+    expect(captured).toBe(0);
+  });
+
+  it('P0-A: Lane A needs_stt_provider does not succeed or Capture', async () => {
+    let captured = 0;
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'media_transcriber.utility.local',
+      input: { asset_id: 'a1', duration_seconds: 30 },
+      credits: {
+        onCaptureStep: async (credits) => {
+          captured += credits;
+        },
+      },
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('RUNTIME_UNAVAILABLE');
+    expect(result.details?.runtime_status).toBe('needs_stt_provider');
+    expect(captured).toBe(0);
+  });
+
+  it('P0-A: Lane A video_processor unbound needs_container does not Capture', async () => {
+    let captured = 0;
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'video_processor.utility.local',
+      input: {
+        video_bytes: new Uint8Array([1, 2, 3, 4]),
+        config: { operation: 'mux_audio' },
+      },
+      credits: {
+        onCaptureStep: async (credits) => {
+          captured += credits;
+        },
+      },
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('RUNTIME_UNAVAILABLE');
+    expect(result.details?.runtime_status).toBe('needs_container');
+    expect(captured).toBe(0);
+  });
+
+  it.skipIf(!process.env.OPENROUTER_API_KEY)(
+    'Lane B live region: gemini writer fails closed without cross-model swap (or succeeds on primary)',
+    async () => {
+      clearProviderRegistryOverride();
+      setProviderRegistry(
+        createLiveProviderRegistry({
+          openRouterApiKey: process.env.OPENROUTER_API_KEY,
+          allowMockTextFallback: false,
+          allowMockSnowFallback: false,
+        }),
+      );
+
+      const result = await executeCatalogWorker({
+        catalog,
+        workerId: 'writer.mid.gemini-3.5-flash-lite',
+        input: { text: 'Write one short sentence for a Taipei cafe promo.' },
+      });
+
+      // May succeed if geo allows Gemini, or fail closed with WORKER_GEO_UNAVAILABLE.
+      if (result.ok) {
+        expect((result.artifact_text ?? '').length).toBeGreaterThan(10);
+      } else {
+        expect(result.error_code).toBe('WORKER_GEO_UNAVAILABLE');
+      }
+    },
+    60_000,
+  );
+
+  it('Lane A document_assembler persists PDF bytes (not text placeholder)', async () => {
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        return value ? { body: value } : null;
+      },
+    };
+
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'document_assembler.utility.local',
+      input: { markdown: '# Promo\n\nHello cafe.' },
+      assets: assets as unknown as R2Bucket,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.mime).toMatch(/pdf/i);
+    expect(result.artifact_key).toMatch(/\.pdf$/);
+    const stored = assets.storage.get(result.artifact_key);
+    expect(stored).toBeTruthy();
+    const head = String.fromCharCode(stored![0]!, stored![1]!, stored![2]!, stored![3]!);
+    expect(head).toBe('%PDF');
+  });
+});
+
+describe('execute glue · thin I2V (animator)', () => {
+  const catalog = loadSeedCatalog();
+
+  it('routes animator through thin Runware I2V when image_bytes present', async () => {
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        return value ? { body: value } : null;
+      },
+    };
+
+    const fakeMp4 = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70]);
+    const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('api.runware.ai')) {
+        const body = JSON.parse(String(init?.body ?? '[]')) as Array<Record<string, unknown>>;
+        const task = body[0] ?? {};
+        if (task.taskType === 'videoInference') {
+          return new Response(
+            JSON.stringify({
+              data: [
+                {
+                  taskUUID: task.taskUUID,
+                  videoURL: 'https://cdn.example/test.mp4',
+                  cost: 0.12,
+                },
+              ],
+            }),
+            { status: 200 },
+          );
+        }
+      }
+      if (url.includes('cdn.example/test.mp4')) {
+        return new Response(fakeMp4, { status: 200 });
+      }
+      return new Response('not found', { status: 404 });
+    };
+
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'animator.mid.seedance-2.0-fast',
+      input: {
+        text: 'Shark attacks the boat; people happy to fear',
+        image_bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+        image_mime: 'image/jpeg',
+      },
+      assets: assets as unknown as R2Bucket,
+      runwareApiKey: 'test-runware-key',
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.mime).toBe('video/mp4');
+    expect(result.artifact_key).toMatch(/\.mp4$/);
+    expect(assets.storage.has(result.artifact_key)).toBe(true);
+  });
+
+  it('fails thin I2V without image', async () => {
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'animator.mid.seedance-2.0-fast',
+      input: { text: 'animate this' },
+      runwareApiKey: 'test-runware-key',
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('INPUT_REQUIRED');
+  });
+});
+
+describe('execute glue · thin T2I (graphic designer)', () => {
+  const catalog = loadSeedCatalog();
+
+  it('routes graphic_designer through thin Runware T2I', async () => {
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        return value ? { body: value } : null;
+      },
+    };
+
+    const fakePng = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+    const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('api.runware.ai')) {
+        const body = JSON.parse(String(init?.body ?? '[]')) as Array<Record<string, unknown>>;
+        const task = body[0] ?? {};
+        expect(task.taskType).toBe('imageInference');
+        expect(task.inputs).toBeUndefined();
+        const width = Number(task.width);
+        const height = Number(task.height);
+        expect(width * height).toBeGreaterThanOrEqual(3_686_400);
+        expect(width * height).toBeLessThanOrEqual(10_404_496);
+        // 9:16 / wallpaper brief → portrait
+        expect(height).toBeGreaterThan(width);
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                taskUUID: task.taskUUID,
+                imageURL: 'https://cdn.example/test.png',
+                cost: 0.024,
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('cdn.example/test.png')) {
+        return new Response(fakePng, { status: 200 });
+      }
+      return new Response('not found', { status: 404 });
+    };
+
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'graphic_designer.junior.seedream-5.0-lite',
+      input: {
+        text: '水墨武侠风关羽张飞打斗壁纸 9:16 手机wallpaper',
+      },
+      assets: assets as unknown as R2Bucket,
+      runwareApiKey: 'test-runware-key',
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.mime).toBe('image/png');
+    expect(result.artifact_key).toMatch(/\.png$/);
+    expect(assets.storage.has(result.artifact_key)).toBe(true);
+  });
+
+  it('size reject fails without silent paid recovery loop', async () => {
+    let inferenceCalls = 0;
+    const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('api.runware.ai')) {
+        inferenceCalls += 1;
+        return new Response(
+          JSON.stringify({
+            errors: [
+              {
+                code: 'invalidParameterValue',
+                message: 'total pixels below 3686400 minimum band',
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response('not found', { status: 404 });
+    };
+
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'graphic_designer.junior.seedream-5.0-lite',
+      input: { text: 'a red apple' },
+      runwareApiKey: 'test-runware-key',
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('PROVIDER_EXECUTE_FAILED');
+    expect(result.details?.recovery_reason).toBe('size_reject');
+    // HITL: one attempt only — no silent re-submit loop.
+    expect(inferenceCalls).toBe(1);
+  });
+});
+
+describe('execute glue · thin I2I (image editor)', () => {
+  const catalog = loadSeedCatalog();
+
+  it('marks image_editor runtime_ready with io_contract', () => {
+    const worker = catalog.workers.find((w) => w.id === 'image_editor.mid.riverflow-2.0-fast');
+    expect(worker?.runtime_ready).toBe(true);
+    expect(worker?.io_contract?.input_mimes).toContain('image/jpeg');
+    expect(worker?.io_contract?.output_mimes?.some((m) => m.startsWith('image/'))).toBe(true);
+  });
+
+  it('routes image_editor through thin I2I with mock providers', async () => {
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        return value ? { body: value } : null;
+      },
+    };
+
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'image_editor.mid.riverflow-2.0-fast',
+      input: {
+        text: '轉成水彩風格',
+        image_bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+        image_mime: 'image/jpeg',
+      },
+      assets: assets as unknown as R2Bucket,
+      mockAiProviders: true,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.mime).toBe('image/png');
+    expect(result.artifact_key).toMatch(/\.png$/);
+    const stored = assets.storage.get(result.artifact_key);
+    expect(stored).toBeTruthy();
+    expect(stored![0]).toBe(0x89);
+    expect(stored![1]).toBe(0x50);
+    // Must not be the legacy solid-blue mockPngBytes placeholder
+    const { isLegacySolidBlueMockPng } = await import('../providers/mock-ai');
+    expect(isLegacySolidBlueMockPng(stored!)).toBe(false);
+    expect(result.usage.credits).toBeGreaterThan(0);
+  });
+
+  it('fails I2I without image (never silent T2I)', async () => {
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'image_editor.mid.riverflow-2.0-fast',
+      input: { text: '轉成水彩風格' },
+      mockAiProviders: true,
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('INPUT_REQUIRED');
+  });
+
+  it('live I2I uses referenceImages contract (fetch mocked)', async () => {
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        return value ? { body: value } : null;
+      },
+    };
+
+    const fakePng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('api.runware.ai')) {
+        const body = JSON.parse(String(init?.body ?? '[]')) as Array<Record<string, unknown>>;
+        const task = body[0] ?? {};
+        expect(task.taskType).toBe('imageInference');
+        expect((task.inputs as { referenceImages?: unknown[] })?.referenceImages?.length).toBe(1);
+        return new Response(
+          JSON.stringify({
+            data: [{ taskUUID: task.taskUUID, imageURL: 'https://cdn.example/i2i.png', cost: 0.02 }],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('cdn.example/i2i.png')) {
+        return new Response(fakePng, { status: 200 });
+      }
+      return new Response('not found', { status: 404 });
+    };
+
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'image_editor.mid.riverflow-2.0-fast',
+      input: {
+        text: 'anime style',
+        image_bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+        image_mime: 'image/jpeg',
+      },
+      assets: assets as unknown as R2Bucket,
+      runwareApiKey: 'test-runware-key',
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.mime).toBe('image/png');
+    expect(result.usage.credits).toBeGreaterThan(3000);
+  });
+});
+
+describe('execute glue · thin outpaint (image extender)', () => {
+  const catalog = loadSeedCatalog();
+
+  it('routes image_extender through Runware FLUX outpaint (mocked)', async () => {
+    const { encodePngRgba } = await import('../skills/handlers/png-fit');
+    const rgba = new Uint8Array(64 * 64 * 4);
+    rgba.fill(180);
+    const seedPng = await encodePngRgba({ width: 64, height: 64, rgba });
+
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        return value ? { body: value } : null;
+      },
+    };
+
+    const fakeOut = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('api.runware.ai')) {
+        const body = JSON.parse(String(init?.body ?? '[]')) as Array<Record<string, unknown>>;
+        const task = body[0] ?? {};
+        expect(task.taskType).toBe('imageInference');
+        expect(task.model).toBe('bfl:flux@outpainting');
+        expect(task.inputs).toBeTruthy();
+        expect((task.inputs as { image?: string }).image).toMatch(/^data:image\//);
+        expect(task.outpaint).toMatchObject({
+          top: expect.any(Number),
+          bottom: expect.any(Number),
+          left: expect.any(Number),
+          right: expect.any(Number),
+        });
+        expect(task.width).toBeUndefined();
+        expect(task.positivePrompt).toBeUndefined();
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                taskUUID: task.taskUUID,
+                imageURL: 'https://cdn.example/outpaint.png',
+                cost: 0.2,
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('cdn.example/outpaint.png')) {
+        return new Response(fakeOut, { status: 200 });
+      }
+      return new Response('not found', { status: 404 });
+    };
+
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'image_extender.utility.runware',
+      input: {
+        image_bytes: seedPng,
+        image_mime: 'image/png',
+        config: { target_size: '256x512' },
+      },
+      assets: assets as unknown as R2Bucket,
+      runwareApiKey: 'test-runware-key',
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.mime).toBe('image/png');
+    expect(result.artifact_key).toMatch(/outpaint/);
+    expect(assets.storage.has(result.artifact_key)).toBe(true);
+  });
+
+  it('fails without API key (no crash)', async () => {
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'image_extender.utility.runware',
+      input: {
+        image_bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
+        config: { target_size: '256x512' },
+      },
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('RUNWARE_API_KEY_MISSING');
+  });
+});

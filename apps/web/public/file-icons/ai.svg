@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <path d="M22,8 H60 L74,22 V84 A4,4 0 0 1 70,88 H22 A4,4 0 0 1 18,84 V12 A4,4 0 0 1 22,8 Z" fill="#f2f0ea"/>
+  <path d="M60,8 L74,22 H62 A2,2 0 0 1 60,20 Z" fill="#dcd8ce"/>
+  <path d="M32,46 C40,22 56,22 64,46" fill="none" stroke="#d98a2b" stroke-width="3"/><line x1="32" y1="46" x2="40" y2="24" stroke="#d98a2b" stroke-width="1.6"/><line x1="64" y1="46" x2="56" y2="24" stroke="#d98a2b" stroke-width="1.6"/><rect x="29" y="43" width="6" height="6" fill="none" stroke="#d98a2b" stroke-width="2.4"/><rect x="61" y="43" width="6" height="6" fill="none" stroke="#d98a2b" stroke-width="2.4"/><circle cx="40" cy="24" r="3" fill="#d98a2b"/><circle cx="56" cy="24" r="3" fill="#d98a2b"/>
+  <path d="M18,62 H74 V84 A4,4 0 0 1 70,88 H22 A4,4 0 0 1 18,84 Z" fill="#e8a33d"/>
+  <text x="46" y="80.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif"
+        font-size="16" font-weight="700" fill="#ffffff" letter-spacing="1">AI</text>
+</svg>

@@ -1,0 +1,27 @@
+{
+  "at": "2026-08-01T19:08:22.123Z",
+  "crew": "official.qa-polished-brief-pack",
+  "quote_credits": 810,
+  "estimated_credits": 810,
+  "est_platform_usd": 0.0097,
+  "hard_cap_usd": 0.05,
+  "samples": 1,
+  "prior_spent_usd": 1.424316,
+  "projected_total_if_hard_cap": 1.4743,
+  "within_batch_if_hard_cap": true,
+  "line_items": [
+    {
+      "label": "作家（Brief 草稿）",
+      "credits": 500
+    },
+    {
+      "label": "質檢（Checklist 審查）",
+      "credits": 300
+    },
+    {
+      "label": "文件組裝（DOCX 包）",
+      "credits": 10
+    }
+  ],
+  "note": "TECH RECORD before any paid provider call; no retry; QI is separate review step"
+}

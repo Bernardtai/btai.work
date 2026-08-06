@@ -1,0 +1,246 @@
+{
+  "prompt_version": "v3-work-dramatic-think",
+  "version": "v3",
+  "model": "bytedance:seedream@5.0-pro",
+  "generated_at": "2026-07-30T05:54:40.459Z",
+  "layout": {
+    "grid": "4x4",
+    "rows": [
+      {
+        "index": 1,
+        "emotion": "idle",
+        "note": "subtle micro-motion (v2-equivalent)"
+      },
+      {
+        "index": 2,
+        "emotion": "work",
+        "note": "enhanced hard-working process"
+      },
+      {
+        "index": 3,
+        "emotion": "relax",
+        "note": "creative complete/relax (v2-equivalent)"
+      },
+      {
+        "index": 4,
+        "emotion": "thinking",
+        "note": "enhanced dramatic worry/thinking"
+      }
+    ],
+    "sheet_size": 1080,
+    "cell_size": 270
+  },
+  "prompt_deltas": {
+    "idle": "keep v2 subtle",
+    "work": "clearer hard-working process / effort-strain-focus progression; laptop OK",
+    "relax": "keep v2 creative",
+    "thinking": "more Dramatic emotional beats (head clutch, pen bite, stressed frown)"
+  },
+  "characters": [
+    {
+      "id": 1,
+      "slug": "char01",
+      "description": "Boy: dark gray/black wavy hair up, muted green/gray zip hoodie",
+      "status": "success",
+      "cost_usd": 0.04815,
+      "seed": 242355490,
+      "public_path": "apps/web/public/avatars/3d/char01.png",
+      "error": null,
+      "gifs": {
+        "idle": "apps/web/public/avatars/3d/char01/idle.gif",
+        "work": "apps/web/public/avatars/3d/char01/work.gif",
+        "relax": "apps/web/public/avatars/3d/char01/relax.gif",
+        "thinking": "apps/web/public/avatars/3d/char01/thinking.gif"
+      },
+      "folder": "apps/web/public/avatars/3d/char01",
+      "sheet_in_folder": "apps/web/public/avatars/3d/char01/sheet.png"
+    },
+    {
+      "id": 2,
+      "slug": "char02",
+      "description": "Boy: messy reddish-brown hair, black sweater over white collared shirt",
+      "status": "success",
+      "cost_usd": 0.04815,
+      "seed": 450343255,
+      "public_path": "apps/web/public/avatars/3d/char02.png",
+      "error": null,
+      "gifs": {
+        "idle": "apps/web/public/avatars/3d/char02/idle.gif",
+        "work": "apps/web/public/avatars/3d/char02/work.gif",
+        "relax": "apps/web/public/avatars/3d/char02/relax.gif",
+        "thinking": "apps/web/public/avatars/3d/char02/thinking.gif"
+      },
+      "folder": "apps/web/public/avatars/3d/char02",
+      "sheet_in_folder": "apps/web/public/avatars/3d/char02/sheet.png"
+    },
+    {
+      "id": 3,
+      "slug": "char03",
+      "description": "Boy: bright messy yellow-blonde hair, light blue denim jacket over white tee",
+      "status": "success",
+      "cost_usd": 0.04815,
+      "seed": 445207553,
+      "public_path": "apps/web/public/avatars/3d/char03.png",
+      "error": null,
+      "gifs": {
+        "idle": "apps/web/public/avatars/3d/char03/idle.gif",
+        "work": "apps/web/public/avatars/3d/char03/work.gif",
+        "relax": "apps/web/public/avatars/3d/char03/relax.gif",
+        "thinking": "apps/web/public/avatars/3d/char03/thinking.gif"
+      },
+      "folder": "apps/web/public/avatars/3d/char03",
+      "sheet_in_folder": "apps/web/public/avatars/3d/char03/sheet.png"
+    },
+    {
+      "id": 4,
+      "slug": "char04",
+      "description": "Boy: voluminous brown hair swept aside, thick round black glasses, light gray hoodie",
+      "status": "success",
+      "cost_usd": 0.04815,
+      "seed": 1749021427,
+      "public_path": "apps/web/public/avatars/3d/char04.png",
+      "error": null,
+      "gifs": {
+        "idle": "apps/web/public/avatars/3d/char04/idle.gif",
+        "work": "apps/web/public/avatars/3d/char04/work.gif",
+        "relax": "apps/web/public/avatars/3d/char04/relax.gif",
+        "thinking": "apps/web/public/avatars/3d/char04/thinking.gif"
+      },
+      "folder": "apps/web/public/avatars/3d/char04",
+      "sheet_in_folder": "apps/web/public/avatars/3d/char04/sheet.png"
+    },
+    {
+      "id": 5,
+      "slug": "char05",
+      "description": "Boy: thick dark gray hair swept back, peach/coral hoodie",
+      "status": "success",
+      "cost_usd": 0.04815,
+      "seed": 1982916313,
+      "public_path": "apps/web/public/avatars/3d/char05.png",
+      "error": null,
+      "gifs": {
+        "idle": "apps/web/public/avatars/3d/char05/idle.gif",
+        "work": "apps/web/public/avatars/3d/char05/work.gif",
+        "relax": "apps/web/public/avatars/3d/char05/relax.gif",
+        "thinking": "apps/web/public/avatars/3d/char05/thinking.gif"
+      },
+      "folder": "apps/web/public/avatars/3d/char05",
+      "sheet_in_folder": "apps/web/public/avatars/3d/char05/sheet.png"
+    },
+    {
+      "id": 6,
+      "slug": "char06",
+      "description": "Girl: shoulder-length lavender hair, chunky orange glasses, dusty blue hoodie",
+      "status": "success",
+      "cost_usd": 0.04815,
+      "seed": 305174084,
+      "public_path": "apps/web/public/avatars/3d/char06.png",
+      "error": null,
+      "gifs": {
+        "idle": "apps/web/public/avatars/3d/char06/idle.gif",
+        "work": "apps/web/public/avatars/3d/char06/work.gif",
+        "relax": "apps/web/public/avatars/3d/char06/relax.gif",
+        "thinking": "apps/web/public/avatars/3d/char06/thinking.gif"
+      },
+      "folder": "apps/web/public/avatars/3d/char06",
+      "sheet_in_folder": "apps/web/public/avatars/3d/char06/sheet.png"
+    },
+    {
+      "id": 7,
+      "slug": "char07",
+      "description": "Girl: long vibrant pink hair, large blue eyes, simple white top",
+      "status": "success",
+      "cost_usd": 0.04815,
+      "seed": 1511141961,
+      "public_path": "apps/web/public/avatars/3d/char07.png",
+      "error": null,
+      "gifs": {
+        "idle": "apps/web/public/avatars/3d/char07/idle.gif",
+        "work": "apps/web/public/avatars/3d/char07/work.gif",
+        "relax": "apps/web/public/avatars/3d/char07/relax.gif",
+        "thinking": "apps/web/public/avatars/3d/char07/thinking.gif"
+      },
+      "folder": "apps/web/public/avatars/3d/char07",
+      "sheet_in_folder": "apps/web/public/avatars/3d/char07/sheet.png"
+    },
+    {
+      "id": 8,
+      "slug": "char08",
+      "description": "Girl: bright pink hair messy high bun, thin rose-gold/wire glasses, white tee",
+      "status": "success",
+      "cost_usd": 0.04815,
+      "seed": 909009217,
+      "public_path": "apps/web/public/avatars/3d/char08.png",
+      "error": null,
+      "gifs": {
+        "idle": "apps/web/public/avatars/3d/char08/idle.gif",
+        "work": "apps/web/public/avatars/3d/char08/work.gif",
+        "relax": "apps/web/public/avatars/3d/char08/relax.gif",
+        "thinking": "apps/web/public/avatars/3d/char08/thinking.gif"
+      },
+      "folder": "apps/web/public/avatars/3d/char08",
+      "sheet_in_folder": "apps/web/public/avatars/3d/char08/sheet.png"
+    },
+    {
+      "id": 9,
+      "slug": "char09",
+      "description": "Boy: dark skin, dark blue/black twists/dreads, round black glasses, forest green hoodie",
+      "status": "success",
+      "cost_usd": 0.04815,
+      "seed": 749852437,
+      "public_path": "apps/web/public/avatars/3d/char09.png",
+      "error": null,
+      "gifs": {
+        "idle": "apps/web/public/avatars/3d/char09/idle.gif",
+        "work": "apps/web/public/avatars/3d/char09/work.gif",
+        "relax": "apps/web/public/avatars/3d/char09/relax.gif",
+        "thinking": "apps/web/public/avatars/3d/char09/thinking.gif"
+      },
+      "folder": "apps/web/public/avatars/3d/char09",
+      "sheet_in_folder": "apps/web/public/avatars/3d/char09/sheet.png"
+    },
+    {
+      "id": 10,
+      "slug": "char10",
+      "description": "Girl: wavy shoulder-length bright orange hair, pale yellow/off-white hoodie",
+      "status": "success",
+      "cost_usd": 0.04815,
+      "seed": 529592684,
+      "public_path": "apps/web/public/avatars/3d/char10.png",
+      "error": null,
+      "gifs": {
+        "idle": "apps/web/public/avatars/3d/char10/idle.gif",
+        "work": "apps/web/public/avatars/3d/char10/work.gif",
+        "relax": "apps/web/public/avatars/3d/char10/relax.gif",
+        "thinking": "apps/web/public/avatars/3d/char10/thinking.gif"
+      },
+      "folder": "apps/web/public/avatars/3d/char10",
+      "sheet_in_folder": "apps/web/public/avatars/3d/char10/sheet.png"
+    }
+  ],
+  "total_cost_usd": 0.4815,
+  "success_count": 10,
+  "fail_count": 0,
+  "prompt_version_notes": {
+    "from": "v2",
+    "to": "v3-work-dramatic-think",
+    "idle": "unchanged — subtle breathe/blink/head sway",
+    "work": "enhanced — 4-beat hard-working process (screen→type→peak strain→micro-reset); laptop encouraged; face hero",
+    "relax": "unchanged — creative mug/wine/smoke-style OK",
+    "thinking": "enhanced — Dramatic beats (worried frown, head clutch, pen bite, chin-hand)"
+  },
+  "gif_export": {
+    "exported_at": "2026-07-30T06:08:25.719Z",
+    "fps": 4,
+    "frame_delay_ms": 250,
+    "cell_size": 270,
+    "loop": "infinite",
+    "emotions": [
+      "idle",
+      "work",
+      "relax",
+      "thinking"
+    ],
+    "failures": []
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-08-01T09:42:38.648Z",
+  "api": "http://localhost:8799/v1",
+  "environment_probe": "development",
+  "mock_dev_vars_value": "1",
+  "keys_present": {
+    "openrouter": true,
+    "runware": true
+  },
+  "auth_status": 200,
+  "auth_ok": true,
+  "cookie_ok": true,
+  "case": {
+    "id": "live-text-planner-turn",
+    "prompt": "一句繁中說明文件產出能力（低成本）",
+    "create_status": 201,
+    "session_id": "chat_467041c4017a44e6",
+    "first_planner_kind": "need_clarification",
+    "fixture_probe_status": 201,
+    "fixture_looks_scripted": false,
+    "mock_suspected": false,
+    "confirm_status": 400,
+    "confirm_kind": "need_clarification",
+    "crew_ref": null
+  },
+  "verdict": "PASS",
+  "notes": [
+    "Live planner turn returned a typed PlannerResult without scripted fixture match. No paid task started (cost-limited smoke).",
+    "Optional I2I: upload+typed asset_ids+planner only; no Quote/Task (cost limit)."
+  ],
+  "i2i_optional": {
+    "case": "live-i2i-plan-only-no-task",
+    "create_status": 201,
+    "upload_ok": false,
+    "asset_id_present": false,
+    "session_asset_ids_len": 0,
+    "planner_kind": "need_clarification",
+    "crew_ref": null,
+    "paid_task_started": false
+  },
+  "i2i_verdict": "BLOCKED"
+}

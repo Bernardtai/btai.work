@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <path d="M22,8 H60 L74,22 V84 A4,4 0 0 1 70,88 H22 A4,4 0 0 1 18,84 V12 A4,4 0 0 1 22,8 Z" fill="#f2f0ea"/>
+  <path d="M60,8 L74,22 H62 A2,2 0 0 1 60,20 Z" fill="#dcd8ce"/>
+  <rect x="32" y="23" width="32" height="26" rx="3" fill="none" stroke="#b3aea2" stroke-width="3"/><rect x="35" y="25.5" width="3" height="3" rx="0.8" fill="#b3aea2"/><rect x="42" y="25.5" width="3" height="3" rx="0.8" fill="#b3aea2"/><rect x="49" y="25.5" width="3" height="3" rx="0.8" fill="#b3aea2"/><rect x="56" y="25.5" width="3" height="3" rx="0.8" fill="#b3aea2"/><rect x="35" y="43.5" width="3" height="3" rx="0.8" fill="#b3aea2"/><rect x="42" y="43.5" width="3" height="3" rx="0.8" fill="#b3aea2"/><rect x="49" y="43.5" width="3" height="3" rx="0.8" fill="#b3aea2"/><rect x="56" y="43.5" width="3" height="3" rx="0.8" fill="#b3aea2"/><path d="M45,31.5 L54,36 L45,40.5 Z" fill="#b3aea2"/>
+  <path d="M18,62 H74 V84 A4,4 0 0 1 70,88 H22 A4,4 0 0 1 18,84 Z" fill="#6b6b7d"/>
+  <text x="46" y="80.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif"
+        font-size="16" font-weight="700" fill="#ffffff" letter-spacing="1">MOV</text>
+</svg>

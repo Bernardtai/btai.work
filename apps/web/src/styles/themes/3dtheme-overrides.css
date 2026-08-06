@@ -1,0 +1,96 @@
+/* 3dtheme — clay toy surface treatments + catalog utilities */
+
+[data-theme="3dtheme"] .ref-panel {
+  border-color: rgb(var(--ref-accent-rgb) / 0.1);
+  box-shadow: var(--ref-card-shadow);
+}
+
+[data-theme="3dtheme"] .ref-hero h1 span {
+  color: var(--ref-purple-light);
+}
+
+[data-theme="3dtheme"] .ref-class-purple,
+[data-theme="3dtheme"] .ref-chip-purple {
+  color: white;
+}
+
+[data-theme="3dtheme"] .ref-white-button.ref-inline {
+  background: var(--ref-sem-white-btn);
+  color: white;
+  box-shadow: var(--ref-sem-credit-btn-shadow);
+}
+
+[data-theme="3dtheme"] .ref-worker-result-inline {
+  background: linear-gradient(145deg, rgb(45 212 160 / 0.12), rgb(var(--ref-accent-rgb) / 0.08));
+}
+
+[data-theme="3dtheme"] .ref-workflow-grid .ref-panel:first-child .ref-panel-section-head::before {
+  background: var(--ref-sem-panel-accent-bar);
+}
+
+/* 3D GIF avatar frame */
+.ref-3d-avatar-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--ref-surface-soft);
+  box-shadow:
+    inset 0 2px 6px rgb(255 255 255 / 0.08),
+    var(--ref-soft-shadow);
+}
+
+[data-theme="3dtheme"] .ref-3d-avatar-frame {
+  background: linear-gradient(145deg, #fffaf6, var(--ref-surface-soft));
+  box-shadow:
+    inset 0 2px 8px rgb(255 255 255 / 0.5),
+    0 8px 24px rgb(var(--ref-accent-rgb) / 0.14);
+}
+
+[data-theme="3dtheme"][data-mode="light"] .ref-3d-avatar-frame {
+  background: linear-gradient(145deg, #ffffff, #f5ebe3);
+  box-shadow:
+    inset 0 2px 6px rgb(255 255 255 / 0.9),
+    0 8px 24px rgb(var(--ref-accent-rgb) / 0.12);
+}
+
+.ref-3d-avatar-gif {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.ref-hero-3d-anchor {
+  flex-shrink: 0;
+  width: 9rem;
+  height: 9rem;
+}
+
+.ref-hero-3d-anchor .ref-3d-avatar-frame {
+  width: 9rem;
+  height: 9rem;
+}
+
+.ref-catalog-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 1rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ref-line);
+  border-radius: var(--radius-full);
+  background: var(--ref-surface-raised);
+  color: var(--ref-purple-light);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.ref-catalog-switch:hover {
+  border-color: rgb(var(--ref-accent-rgb) / 0.45);
+  transform: translateY(-2px);
+}

@@ -1,0 +1,22 @@
+{
+  "at": "2026-08-02T05:28:18.379Z",
+  "crew": "official.document-intelligence",
+  "quote_credits": 1,
+  "estimated_credits": 1,
+  "est_platform_usd": 0.000012,
+  "hard_cap_usd": 0.01,
+  "samples": 1,
+  "prior_spent_usd": 1.654127,
+  "projected_total_if_hard_cap": 1.664127,
+  "within_batch_if_hard_cap": true,
+  "line_items": [
+    {
+      "label": "文件抽取（本地／非 OCR）",
+      "credits": 1
+    }
+  ],
+  "fixture": "design/official-crews/document-intelligence/fixture-intake.docx",
+  "local_extract_only": true,
+  "not_ocr": true,
+  "note": "TECH RECORD; born-digital local extract; no paid LLM/OCR; hard_cap >= est"
+}

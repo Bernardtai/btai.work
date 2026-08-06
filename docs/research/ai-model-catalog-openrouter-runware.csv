@@ -1,0 +1,473 @@
+group,model_name,provider,input_cost,output_cost,cost_category,recommended,tier_role,release_date,good_at,notes
+ocr_to_text,(none),openrouter,nil,nil,,false,,,"document OCR, text extraction, vision LLM fallback",無專用 OCR 端點；可用 vision LLM 或 SiliconFlow DeepSeek-OCR 替代
+ocr_to_text,(none),runware,nil,nil,,false,,,"document OCR, text extraction",無專用 OCR 端點；建議用 SiliconFlow DeepSeek-OCR 或 OpenRouter vision LLM
+search_internet_to_text,(none),openrouter,nil,nil,,false,,,"web search, grounded answers, citations, research synthesis",無專用搜尋端點；可放寬日期納入 Perplexity Sonar 或 OpenRouter web 插件
+search_internet_to_text,(none),runware,nil,nil,,false,,,"web search, grounded answers",無專用搜尋端點；Runware 無原生 grounding 模型
+text_image_to_image,Black Forest Labs: FLUX.2 Klein 4B,openrouter,見 endpoint,—,mid,true,中級,2026-01-14,"image editing, visual design, text-to-image, image generation, reference editing, marketing visuals",black-forest-labs/flux.2-klein-4b
+text_image_to_image,Google: Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image),openrouter,見 endpoint,—,mid,true,初級文員,2026-06-30,"image editing, visual design, text-to-image, image generation, fast inference, low latency, cost efficient, reference editing",google/gemini-3.1-flash-lite-image
+text_image_to_image,Google: Nano Banana Pro (Gemini 3 Pro Image),openrouter,見 endpoint,—,mid,true,中級,2026-06-18,"image editing, visual design, text-to-image, image generation, frontier reasoning, long context, fast inference, low latency",google/gemini-3-pro-image
+text_image_to_image,Kandinsky 5.0 Image Lite (runware:kandinsky-5.0-image-lite@1),runware,Playground,—,cheap,true,實習生,2025-01,"kandinsky, image-generation, text-to-image, image-to-image, image generation, fast inference, low latency, cost efficient",
+text_image_to_image,Krea: Krea 2 Large,openrouter,見 endpoint,—,mid,true,高級,2026-07-20,"image editing, visual design, text-to-image, image generation",krea/krea-2-large
+text_image_to_image,Krea: Krea 2 Medium Turbo,openrouter,見 endpoint,—,mid,true,初級文員,2026-07-20,"image editing, visual design, text-to-image, image generation, fast inference, low latency, cost efficient",krea/krea-2-medium-turbo
+text_image_to_image,OpenAI: GPT Image 1 Mini,openrouter,見 endpoint,—,mid,true,初級文員,2026-06-24,"image editing, visual design, text-to-image, image generation, fast inference, low latency, cost efficient",openai/gpt-image-1-mini
+text_image_to_image,OpenAI: GPT Image 2,openrouter,見 endpoint,—,mid,true,高級,2026-06-24,"image editing, visual design, text-to-image, image generation",openai/gpt-image-2
+text_image_to_image,OpenAI: GPT-5.4 Image 2,openrouter,見 endpoint,—,mid,true,高級,2026-04-21,"image editing, visual design, text-to-image, image generation, frontier reasoning, long context",openai/gpt-5.4-image-2
+text_image_to_image,Recraft: Recraft V4.1 Pro,openrouter,見 endpoint,—,mid,true,中級,2026-05-13,"image editing, visual design, text-to-image, image generation, reference editing, marketing visuals",recraft/recraft-v4.1-pro
+text_image_to_image,Recraft: Recraft V4.1 Pro Vector,openrouter,見 endpoint,—,mid,true,高級,2026-05-13,"image editing, visual design, text-to-image, image generation, reference editing, marketing visuals",recraft/recraft-v4.1-pro-vector
+text_image_to_image,Riverflow 2.0 Fast (sourceful:riverflow-2.0@fast),runware,Playground,—,cheap,true,實習生,2025-06,"riverflow, riverflow-2.0, fast, image-generation, text-to-image, image generation, fast inference, low latency",
+text_image_to_image,Riverflow 2.5 Fast (sourceful:riverflow-2.5@fast),runware,Playground,—,cheap,true,實習生,2025-01,"text-to-image, image-to-image, image generation, fast inference, low latency, cost efficient",
+text_image_to_image,Seedream 5.0 Lite (bytedance:seedream@5.0-lite),runware,$0.024/image est.,—,cheap,true,實習生,2025-06,"seedream-5.0-lite, text-to-image, image-to-image, real-time-search, image generation, fast inference, low latency, cost efficient",
+text_image_to_image,Seedream 5.0 Pro (bytedance:seedream@5.0-pro),runware,$0.048–0.096/image,—,mid,true,中級,2026-03,"Bytedance, Seedream, Seedream 5.0 Pro, Partner, text-to-image, image generation, reference editing, marketing visuals",btai_v2 雪景 prototype 終場景圖
+text_image_to_image,Sourceful: Riverflow V2 Fast,openrouter,見 endpoint,—,mid,true,初級文員,2026-02-02,"image editing, visual design, text-to-image, image generation, fast inference, low latency, cost efficient",sourceful/riverflow-v2-fast
+text_image_to_image,Sourceful: Riverflow V2.5 Fast,openrouter,見 endpoint,—,mid,true,初級文員,2026-06-04,"image editing, visual design, text-to-image, image generation, fast inference, low latency, cost efficient",sourceful/riverflow-v2.5-fast
+text_image_to_image,Sourceful: Riverflow V2.5 Pro,openrouter,見 endpoint,—,mid,true,中級,2026-06-04,"image editing, visual design, text-to-image, image generation",sourceful/riverflow-v2.5-pro
+text_image_to_image,xAI: Grok Imagine Image Quality,openrouter,見 endpoint,—,mid,true,高級,2026-05-18,"image editing, visual design, text-to-image, image generation",x-ai/grok-imagine-image-quality
+text_image_to_image,Z-Image-Turbo (runware:z-image@turbo),runware,Playground,—,cheap,true,實習生,2025-01,"z-image, turbo, photorealistic, bilingual-text, text-to-image, image generation, fast inference, low latency",
+text_image_to_image,Bria 3.2 (bria:10@1),runware,Playground,—,mid,false,,2025-01,"BRIA, text-to-image, T2V, Bria 3.2, image generation",
+text_image_to_image,Bria FIBO (bria:20@1),runware,Playground,—,mid,false,,2025-01,"bria, image-generation, json-native, controlled, text-to-image, image generation",
+text_image_to_image,Bria FIBO Edit (bria:21@1),runware,Playground,—,mid,false,,2025-01,"bria, fibo-edit, image-to-image, image-editing, text-to-image, image generation",
+text_image_to_image,Bria Fibo Edit Tools (bria:21@2),runware,Playground,—,mid,false,,2025-01,"bria, fibo-edit-tools, image-to-image, image-editing, text-to-image, image generation",
+text_image_to_image,Bria FIBO Lite (bria:20@3),runware,Playground,—,mid,false,,2025-06,"bria, fibo-lite, text-to-image, image-generation, image generation, fast inference, low latency, cost efficient",
+text_image_to_image,Bria Image Replace Background (bria:11@1),runware,Playground,—,mid,false,,2025-01,"bria, image-editing, background-replace, image-to-image, text-to-image, image generation",
+text_image_to_image,CCSR (runware:501@1),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,Clarity (runware:500@1),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,ControlNet Preprocess Canny (runware:controlnet-preprocess@canny),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,ControlNet Preprocess Depth (runware:controlnet-preprocess@depth),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,ControlNet Preprocess Lineart (runware:controlnet-preprocess@lineart),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,ControlNet Preprocess Lineart Anime (runware:controlnet-preprocess@lineart-anime),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,ControlNet Preprocess MLSD (runware:controlnet-preprocess@mlsd),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,ControlNet Preprocess NormalBae (runware:controlnet-preprocess@normalbae),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,ControlNet Preprocess OpenPose (runware:controlnet-preprocess@openpose),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,ControlNet Preprocess Scribble (runware:controlnet-preprocess@scribble),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,ControlNet Preprocess Seg (runware:controlnet-preprocess@seg),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,ControlNet Preprocess Shuffle (runware:controlnet-preprocess@shuffle),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,ControlNet Preprocess SoftEdge (runware:controlnet-preprocess@softedge),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,ControlNet Preprocess Tile (runware:controlnet-preprocess@tile),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,Exactly Bold Chromatics (exactly:illustrative@bold-chromatics),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Bright Pulse (exactly:photo@bright-pulse),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Dark Comics (exactly:illustrative@dark-comics),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Distant Reality (exactly:photo@distant-reality),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Earthy Elegance (exactly:illustrative@earthy-elegance),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Editorial Line (exactly:illustrative@editorial-line),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Extreme Contrast (exactly:photo@extreme-contrast),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Grain Film Look (exactly:photo@grain-film-look),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Graphic Harmony (exactly:illustrative@graphic-harmony),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Graphic Novel (exactly:illustrative@graphic-novel),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Graphite Creature (exactly:illustrative@graphite-creature),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Journey (exactly:photo@journey),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Monochrome Café (exactly:illustrative@monochrome-cafe),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Muted Modern (exactly:illustrative@muted-modern),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Playful Line Adventures (exactly:illustrative@playful-line-adventures),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Exactly Warm Light (exactly:photo@warm-light),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Flex.1-alpha (runware:160@1),runware,Playground,—,mid,false,,2025-01,"flex, cfg-free, 8b, open-weight, text-to-image, image generation",
+text_image_to_image,FLUX Erase (bfl:flux@erase),runware,Playground,—,mid,false,,2025-01,"bfl, flux, flux-erase, object-removal, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX Outpainting (bfl:flux@outpainting),runware,Playground,—,mid,false,,2025-01,"image-to-image, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX Virtual Try-On (bfl:flux@vto),runware,Playground,—,mid,false,,2025-01,"bfl, flux, flux-vto, virtual-try-on, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 [dev] (runware:101@1),runware,Playground,—,mid,false,,2025-01,"Fantasy, High Contrast, Environment, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 [dev] SRPO (runware:111@1),runware,Playground,—,mid,false,,2025-01,"text-to-image, flux, srpo, high-realism, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 [schnell] (runware:100@1),runware,Playground,—,mid,false,,2025-01,"Fantasy, High Contrast, Environment, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 Canny [dev] (runware:104@1),runware,Playground,—,mid,false,,2025-01,"Base model, Flux, canny2img, controlnet, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 Depth [dev] (runware:103@1),runware,Playground,—,mid,false,,2025-01,"Base model, Flux, depth2img, controlnet, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 Expand [pro] (bfl:1@3),runware,Playground,—,mid,false,,2025-06,"Black Forest Labs, BFL, FLUX.1 Expand [pro], text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 Fill [dev] (runware:102@1),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 Fill [dev] OneReward (runware:121@1),runware,Playground,—,mid,false,,2025-01,"flux, bytedance, fill, inpainting, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 Fill [pro] (bfl:1@2),runware,Playground,—,mid,false,,2025-01,"Black Forest Labs, BFL, FLUX.1 Fill [pro], text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 Kontext [dev] (runware:106@1),runware,Playground,—,mid,false,,2025-01,"Black Forest Labs, BFL, Kontext, Flux Kontext, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 Kontext [max] (bfl:4@1),runware,Playground,—,mid,false,,2025-01,"Black Forest Labs, BFL, Kontext, Flux Kontext, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 Kontext [pro] (bfl:3@1),runware,Playground,—,mid,false,,2025-01,"Black Forest Labs, BFL, Flux Kontext, Flux Kontext Pro, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1 Krea [dev] (runware:107@1),runware,Playground,—,mid,false,,2025-01,"Krea, Flux, BFL, Black Forest Labs, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1.1 [pro] (bfl:2@1),runware,Playground,—,mid,false,,2025-01,"Black Forest Labs, BFL, FLUX1.1 [pro], text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.1.1 [pro] Ultra (bfl:2@2),runware,Playground,—,mid,false,,2025-01,"Black Forest Labs, BFL, FLUX1.1 [pro] Ultra, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.2 [dev] (runware:400@1),runware,Playground,—,mid,false,,2025-01,"flux2, dev, research, multi-conditioning, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.2 [flex] (bfl:6@1),runware,Playground,—,mid,false,,2025-01,"flux2, image-generation, image-editing, text-rendering, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.2 [klein] 4B (runware:400@4),runware,Playground,—,mid,false,,2025-06,"flux, flux-2, klein, 4b, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.2 [klein] 4B Base (runware:400@5),runware,Playground,—,mid,false,,2025-06,"flux, flux-2, klein, 4b, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.2 [klein] 9B (runware:400@2),runware,Playground,—,mid,false,,2025-01,"flux2, klein, 9B, image-generation, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.2 [klein] 9B Base (runware:400@3),runware,Playground,—,mid,false,,2025-06,"flux, flux-2, klein, 9b, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.2 [klein] 9B KV (runware:400@6),runware,Playground,—,mid,false,,2025-06,"flux2, klein, 9B, image-generation, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.2 [max] (bfl:7@1),runware,Playground,—,mid,false,,2025-01,"bfl, flux, image-generation, image-editing, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,FLUX.2 [pro] (bfl:5@1),runware,Playground,—,mid,false,,2025-01,"flux2, generation, editing, flow-architecture, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,Google: Nano Banana 2 (Gemini 3.1 Flash Image Preview),openrouter,見 endpoint,—,mid,false,,2026-02-26,"image editing, visual design, text-to-image, image generation, fast inference, low latency, cost efficient, reference editing",google/gemini-3.1-flash-image-preview
+text_image_to_image,Google: Nano Banana 2 (Gemini 3.1 Flash Image),openrouter,見 endpoint,—,mid,false,,2026-06-18,"image editing, visual design, text-to-image, image generation, fast inference, low latency, cost efficient, reference editing",google/gemini-3.1-flash-image
+text_image_to_image,GPT Image 1 (openai:1@1),runware,Playground,—,mid,false,,2025-01,"OpenAI, GPT Image 1, Partner, Fast, text-to-image, image generation",
+text_image_to_image,GPT Image 1 Mini (openai:1@2),runware,Playground,—,mid,false,,2025-01,"OpenAI, GPT Image 1 Mini, Partner, Fast, text-to-image, image generation, fast inference, low latency",
+text_image_to_image,GPT Image 1.5 (openai:4@1),runware,Playground,—,mid,false,,2025-01,"OpenAI, GPT Image, Partner, Fast, text-to-image, image generation",
+text_image_to_image,GPT Image 2 (openai:gpt-image@2),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,Grok Imagine Image (xai:grok-imagine@image),runware,Playground,—,mid,false,,2025-01,"grok, grok-imagine, image-generation, text-to-image, image generation",
+text_image_to_image,Grok Imagine Image Quality (xai:grok-imagine@image-quality),runware,Playground,—,mid,false,,2025-01,"xAI, Grok, Grok Imagine, Image Quality, text-to-image, image generation",
+text_image_to_image,HiDream-I1 Dev (runware:97@2),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,HiDream-I1 Fast (runware:97@3),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation, fast inference, low latency, cost efficient",
+text_image_to_image,HiDream-I1 Full (runware:97@1),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,HunyuanImage-3.0 (runware:180@1),runware,Playground,—,mid,false,,2025-01,"text-to-image, multimodal, MoE, prompt-alignment, image generation",
+text_image_to_image,Ideogram 2.0 (ideogram:3@1),runware,Playground,—,mid,false,,2025-01,"Ideogram, Partner, Ideogram v2.0, Generate, text-to-image, image generation",
+text_image_to_image,Ideogram 2.0 Remix (ideogram:3@2),runware,Playground,—,mid,false,,2025-01,"Ideogram, Partner, Ideogram v2.0, Remix, text-to-image, image generation",
+text_image_to_image,Ideogram 2a (ideogram:2@1),runware,Playground,—,mid,false,,2025-01,"Ideogram, Partner, Ideogram v2a, Generate, text-to-image, image generation",
+text_image_to_image,Ideogram 2a Remix (ideogram:2@2),runware,Playground,—,mid,false,,2025-01,"Ideogram, Partner, Ideogram v2a, Ideogram 2a Remix, text-to-image, image generation",
+text_image_to_image,Ideogram 3.0 (ideogram:4@1),runware,Playground,—,mid,false,,2025-01,"Ideogram, Partner, Ideogram v3.0, Generate, text-to-image, image generation",
+text_image_to_image,Ideogram 3.0 Edit (ideogram:4@3),runware,Playground,—,mid,false,,2025-06,"Ideogram, Partner, Ideogram v3.0, Edit, text-to-image, image generation",
+text_image_to_image,Ideogram 3.0 Reframe (ideogram:4@4),runware,Playground,—,mid,false,,2025-06,"Ideogram, Partner, Ideogram v3.0, Reframe, text-to-image, image generation",
+text_image_to_image,Ideogram 3.0 Remix (ideogram:4@2),runware,Playground,—,mid,false,,2025-01,"Ideogram, Partner, Ideogram v3.0, Remix, text-to-image, image generation",
+text_image_to_image,Ideogram 3.0 Replace Background (ideogram:4@5),runware,Playground,—,mid,false,,2025-06,"Ideogram, Partner, Ideogram v3.0, BG, text-to-image, image generation",
+text_image_to_image,Ideogram 4.0 (ideogram:4@0),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,Ideogram 4.0 Remix (ideogram:4@remix),runware,Playground,—,mid,false,,2025-01,"image-to-image, text-to-image, image generation",
+text_image_to_image,Ideogram 4.0q (ideogram:4@q),runware,Playground,—,mid,false,,2025-01,"Ideogram, Open Source, Ideogram v4, Generate, text-to-image, image generation",
+text_image_to_image,Ideogram Layerize Text (ideogram:layerize-text@0),runware,Playground,—,mid,false,,2025-01,"image-to-image, text-to-image, image generation",
+text_image_to_image,ImagineArt 1.5 (imagineart:1@5),runware,Playground,—,mid,false,,2025-06,"imagineart, image-generation, realism, text-rendering, text-to-image, image generation",
+text_image_to_image,ImagineArt 1.5 Pro (imagineart:1.5-pro@0),runware,Playground,—,mid,false,,2025-01,"imagineart, image-generation, text-to-image, 4k, image generation",
+text_image_to_image,ImagineArt 2.0 (imagineart:2.0@0),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,Juggernaut Base Flux (rundiffusion:120@100),runware,Playground,—,mid,false,,2025-06,"juggernaut, flux, rundiffusion, photorealism, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,Juggernaut Lightning Flux (rundiffusion:110@101),runware,Playground,—,mid,false,,2025-06,"juggernaut, flux, rundiffusion, schnell, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,Juggernaut Pro Flux (rundiffusion:130@100),runware,Playground,—,mid,false,,2025-06,"juggernaut, flux, rundiffusion, pro, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,Juggernaut Z (rundiffusion:200@100),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,Juggernaut Z Fast (rundiffusion:300@100),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation, fast inference, low latency, cost efficient",
+text_image_to_image,Kling IMAGE 3.0 (klingai:kling-image@3),runware,Playground,—,mid,false,,2025-06,"kling-ai, kling-image, 3-0, text-to-image, image generation, high fidelity, cinematic quality",
+text_image_to_image,Kling IMAGE O1 (klingai:kling-image@o1),runware,Playground,—,mid,false,,2025-01,"image-generation, kling, editing, stylization, text-to-image, image generation, high fidelity, cinematic quality",
+text_image_to_image,Kling IMAGE O3 (klingai:kling-image@o3),runware,Playground,—,mid,false,,2025-06,"kling-ai, kling-image, o3, omni-image, text-to-image, image generation, high fidelity, cinematic quality",
+text_image_to_image,Krea 2 Large (krea:krea@2-large),runware,Playground,—,mid,false,,2025-01,"krea, krea-2, text-to-image, image-generation, image generation",
+text_image_to_image,Krea 2 Medium (krea:krea@2-medium),runware,Playground,—,mid,false,,2025-01,"krea, krea-2, text-to-image, image-generation, image generation",
+text_image_to_image,Krea 2 Medium Turbo (krea:krea@2-medium-turbo),runware,Playground,—,cheap,false,,2025-01,"text-to-image, image generation, fast inference, low latency, cost efficient",
+text_image_to_image,Krea 2 Raw (krea:krea@2-raw),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,Krea 2 Turbo (krea:krea@2-turbo),runware,Playground,—,cheap,false,,2025-01,"text-to-image, image-to-image, image generation, fast inference, low latency, cost efficient",
+text_image_to_image,Krea: Krea 2 Medium,openrouter,見 endpoint,—,mid,false,,2026-07-20,"image editing, visual design, text-to-image, image generation",krea/krea-2-medium
+text_image_to_image,MediaPipe Eyes + Lips Mesh (runware:35@10),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,MediaPipe Eyes Mesh (runware:35@15),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,MediaPipe Face Full (runware:35@6),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,MediaPipe Face Mesh (runware:35@8),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,MediaPipe Face Mesh Eyes Only (runware:35@9),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,MediaPipe Face Short (runware:35@7),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,MediaPipe Lips Mesh (runware:35@14),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,MediaPipe Nose + Eyes Mesh (runware:35@11),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,MediaPipe Nose + Lips Mesh (runware:35@12),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,MediaPipe Nose Mesh (runware:35@13),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,Microsoft: MAI-Image-2.5,openrouter,見 endpoint,—,mid,false,,2026-06-02,"image editing, visual design, text-to-image, image generation",microsoft/mai-image-2.5
+text_image_to_image,Microsoft: MAI-Image-2.5 Pro,openrouter,見 endpoint,—,mid,false,,2026-07-23,"image editing, visual design, text-to-image, image generation",microsoft/mai-image-2.5-pro
+text_image_to_image,Nano Banana (google:4@1),runware,Playground,—,mid,false,,2025-01,"image-generation, image-editing, multi-image fusion, character-consistency, text-to-image, image generation, fast inference, low latency",
+text_image_to_image,Nano Banana 2 (google:4@3),runware,Playground,—,mid,false,,2025-06,"google, nano-banana-2, gemini-3.1-flash-image, image-to-image, text-to-image, image generation, fast inference, low latency",
+text_image_to_image,Nano Banana 2 Lite (google:nano-banana@2-lite),runware,Playground,—,cheap,false,,2025-01,"text-to-image, image generation, fast inference, low latency, cost efficient, reference editing, marketing visuals",
+text_image_to_image,Nano Banana Pro (google:4@2),runware,Playground,—,mid,false,,2025-01,"Gemini, Pro, Image, Nano Banana, text-to-image, image generation, fast inference, low latency",
+text_image_to_image,Object Eraser (runware:300@1),runware,Playground,—,mid,false,,2025-01,"object-removal, inpainting, image-editing, erase-objects, text-to-image, image generation",
+text_image_to_image,OpenAI: GPT Image 1,openrouter,見 endpoint,—,mid,false,,2026-06-24,"image editing, visual design, text-to-image, image generation",openai/gpt-image-1
+text_image_to_image,P-Image (prunaai:1@1),runware,Playground,—,mid,false,,2025-01,"image-generation, real-time, text, commercial, text-to-image, image generation",
+text_image_to_image,P-Image-Edit (prunaai:2@1),runware,Playground,—,mid,false,,2025-01,"image-editing, real-time, multi-image, text, text-to-image, image generation",
+text_image_to_image,P-Image-Try-On (prunaai:p-image@try-on),runware,Playground,—,mid,false,,2025-01,"image-to-image, text-to-image, image generation",
+text_image_to_image,Pony V7 (runware:777@1),runware,Playground,—,mid,false,,2025-01,"purplesmartai, pony, character-generation, text-to-image, image generation",
+text_image_to_image,Qwen-Image (runware:108@1),runware,Playground,—,mid,false,,2025-01,"Multimodal, Text rendering, Precise text, Editing, text-to-image, image generation, multilingual, vision analysis",
+text_image_to_image,Qwen-Image-2.0 (alibaba:qwen-image@2.0),runware,Playground,—,mid,false,,2025-01,"qwen, qwen-image-2.0, text-to-image, image-to-image, image generation, multilingual, vision analysis",
+text_image_to_image,Qwen-Image-2.0-Pro (alibaba:qwen-image@2.0-pro),runware,Playground,—,mid,false,,2025-01,"qwen, qwen-image-2.0-pro, professional, text-to-image, image generation, multilingual, vision analysis",
+text_image_to_image,Qwen-Image-2512 (alibaba:qwen-image@2512),runware,Playground,—,mid,false,,2025-06,"qwen-image, image-generation, text-to-image, image-to-image, image generation, multilingual, vision analysis",
+text_image_to_image,Qwen-Image-Edit (runware:108@20),runware,Playground,—,mid,false,,2025-06,"qwen, image-editing, bilingual-text, semantic-edits, text-to-image, image generation, multilingual, vision analysis",
+text_image_to_image,Qwen-Image-Edit-2511 (alibaba:qwen-image-edit@2511),runware,Playground,—,mid,false,,2025-06,"qwen-image-edit, image-to-image, image-editing, reference-to-image, text-to-image, image generation, multilingual, vision analysis",
+text_image_to_image,Qwen-Image-Edit-Plus (runware:108@22),runware,Playground,—,mid,false,,2025-06,"qwen, image-edit, multi-image, controlnet, text-to-image, image generation, multilingual, vision analysis",
+text_image_to_image,Qwen-Image-Layered (alibaba:qwen-image@layered),runware,Playground,—,mid,false,,2025-01,"qwen-image-layered, image-decomposition, rgba-layers, image-to-image, text-to-image, image generation, multilingual, vision analysis",
+text_image_to_image,Real-ESRGAN (runware:504@1),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,Recraft V4 (recraft:v4@0),runware,Playground,—,mid,false,,2025-01,"recraft, text-to-image, image-to-image, professional-design, image generation, reference editing, marketing visuals",
+text_image_to_image,Recraft V4 Pro (recraft:v4-pro@0),runware,Playground,—,mid,false,,2025-01,"recraft, text-to-image, image-to-image, professional-design, image generation, reference editing, marketing visuals",
+text_image_to_image,Recraft V4.1 (recraft:v4.1@0),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,Recraft V4.1 Pro (recraft:v4.1-pro@0),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,Recraft V4.1 Utility (recraft:v4.1-utility@0),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,Recraft V4.1 Utility Pro (recraft:v4.1-utility-pro@0),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,Recraft: Recraft V3,openrouter,見 endpoint,—,mid,false,,2026-05-07,"image editing, visual design, text-to-image, image generation, reference editing, marketing visuals",recraft/recraft-v3
+text_image_to_image,Recraft: Recraft V4,openrouter,見 endpoint,—,mid,false,,2026-05-07,"image editing, visual design, text-to-image, image generation, reference editing, marketing visuals",recraft/recraft-v4
+text_image_to_image,Recraft: Recraft V4 Pro,openrouter,見 endpoint,—,mid,false,,2026-05-07,"image editing, visual design, text-to-image, image generation, reference editing, marketing visuals",recraft/recraft-v4-pro
+text_image_to_image,Recraft: Recraft V4 Pro Vector,openrouter,見 endpoint,—,mid,false,,2026-05-13,"image editing, visual design, text-to-image, image generation, reference editing, marketing visuals",recraft/recraft-v4-pro-vector
+text_image_to_image,Recraft: Recraft V4 Vector,openrouter,見 endpoint,—,mid,false,,2026-05-13,"image editing, visual design, text-to-image, image generation, reference editing, marketing visuals",recraft/recraft-v4-vector
+text_image_to_image,Recraft: Recraft V4.1,openrouter,見 endpoint,—,mid,false,,2026-05-13,"image editing, visual design, text-to-image, image generation, reference editing, marketing visuals",recraft/recraft-v4.1
+text_image_to_image,Recraft: Recraft V4.1 Utility,openrouter,見 endpoint,—,mid,false,,2026-05-13,"image editing, visual design, text-to-image, image generation, reference editing, marketing visuals",recraft/recraft-v4.1-utility
+text_image_to_image,Recraft: Recraft V4.1 Utility Pro,openrouter,見 endpoint,—,mid,false,,2026-05-13,"image editing, visual design, text-to-image, image generation, reference editing, marketing visuals",recraft/recraft-v4.1-utility-pro
+text_image_to_image,Recraft: Recraft V4.1 Vector,openrouter,見 endpoint,—,mid,false,,2026-05-13,"image editing, visual design, text-to-image, image generation, reference editing, marketing visuals",recraft/recraft-v4.1-vector
+text_image_to_image,RemBG v1.4 (runware:109@1),runware,Playground,—,mid,false,,2025-01,"text-to-image, flux, srpo, high-realism, image generation",
+text_image_to_image,Reve 2.1 (reve:2@1),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,Riverflow 2.0 Pro (sourceful:riverflow-2.0@pro),runware,Playground,—,mid,false,,2025-06,"riverflow, riverflow-2.0, pro, image-generation, text-to-image, image generation",
+text_image_to_image,Riverflow 2.5 Pro (sourceful:riverflow-2.5@pro),runware,Playground,—,mid,false,,2025-01,"text-to-image, image-to-image, image generation",
+text_image_to_image,Runway Gen-4 Image (runway:4@1),runware,Playground,—,mid,false,,2025-01,"runway, image-generation, gen4, text-to-image, image generation, high fidelity, cinematic quality",
+text_image_to_image,Runway Gen-4 Image Turbo (runway:4@2),runware,Playground,—,mid,false,,2025-01,"runway, image-generation, gen4, turbo, text-to-image, image generation, fast inference, low latency",
+text_image_to_image,Seedream 4.0 (bytedance:5@0),runware,Playground,—,mid,false,,2025-01,"Bytedance, Seedream, I2I, T2I, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,Seedream 4.5 (bytedance:seedream@4.5),runware,Playground,—,mid,false,,2025-06,"seedream, precision, production, multi-image, text-to-image, image generation, reference editing, marketing visuals",
+text_image_to_image,Sourceful: Riverflow V2 Pro,openrouter,見 endpoint,—,mid,false,,2026-02-02,"image editing, visual design, text-to-image, image generation",sourceful/riverflow-v2-pro
+text_image_to_image,Stable Diffusion 3 (runware:5@1),runware,Playground,—,mid,false,,2025-01,"Fantasy, High Contrast, Environment, text-to-image, image generation",
+text_image_to_image,Stable Diffusion Latent Upscaler (runware:502@1),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation, video enhancement, upscaling",
+text_image_to_image,SwinIR (runware:503@1),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,TwinFlow Z-Image-Turbo (runware:twinflow-z-image-turbo@0),runware,Playground,—,cheap,false,,2025-01,"twinflow, z-image-turbo, inclusionAI, image-generation, text-to-image, image generation, fast inference, low latency",
+text_image_to_image,UNI-1 (luma:uni@1),runware,Playground,—,mid,false,,2025-01,"luma, image-generation, image-edit, agents, text-to-image, image generation",
+text_image_to_image,UNI-1 Max (luma:uni@1-max),runware,Playground,—,mid,false,,2025-01,"luma, image-generation, image-edit, agents, text-to-image, image generation",
+text_image_to_image,Vidu Q1 (vidu:q1@image),runware,Playground,—,mid,false,,2025-01,"Vidu, Image, Vidu Q1, Q1, text-to-image, image generation",
+text_image_to_image,Wan2.5-Preview Image (runware:201@10),runware,Playground,—,mid,false,,2025-06,"wan2.5, image-generation, video-grade, high-detail, text-to-image, image generation",
+text_image_to_image,Wan2.6 Image (alibaba:wan@2.6-image),runware,Playground,—,mid,false,,2025-01,"wan-series, image-generation, text-to-image, image-to-image, image generation",
+text_image_to_image,Wan2.7 Image (alibaba:wan@2.7-image),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,Wan2.7 Image Pro (alibaba:wan@2.7-image-pro),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,YOLOv8n Hand (runware:35@3),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,YOLOv8n Person Seg (runware:35@4),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,YOLOv8s Face (runware:35@2),runware,Playground,—,mid,false,,2025-01,"text-to-image, image generation",
+text_image_to_image,YOLOv8s Person Seg (runware:35@5),runware,Playground,—,mid,false,,2025-06,"text-to-image, image generation",
+text_image_to_image,Z-Image (runware:z-image@0),runware,Playground,—,mid,false,,2025-01,"z-image, tongyi-mai, image-generation, text-to-image, image generation",
+text_image_to_text,Anthropic: Claude Opus 4.8,openrouter,$5.000/M,$25.00/M,expensive,true,高級,2026-05-27,"vision, vision analysis, chat, text generation, frontier reasoning, long context",anthropic/claude-opus-4.8
+text_image_to_text,Anthropic: Claude Sonnet 5,openrouter,$2.000/M,$10.00/M,expensive,true,高級,2026-06-30,"vision, vision analysis, chat, text generation, frontier reasoning, long context",anthropic/claude-sonnet-5
+text_image_to_text,ByteDance Seed: Seed-2.0-Mini,openrouter,$0.100/M,$0.40/M,cheap,true,初級文員,2026-02-26,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",bytedance-seed/seed-2.0-mini
+text_image_to_text,DeepSeek: DeepSeek V4 Flash,openrouter,$0.094/M,$0.19/M,cheap,true,初級文員,2026-04-24,"chat, text generation, fast inference, low latency, cost efficient, reasoning",deepseek/deepseek-v4-flash
+text_image_to_text,DeepSeek: DeepSeek V4 Pro,openrouter,$0.435/M,$0.87/M,mid,true,中級,2026-04-24,"chat, text generation, reasoning, cost efficient",deepseek/deepseek-v4-pro
+text_image_to_text,Free Models Router,openrouter,$0,$0,free,true,實習生,2026-02-01,"vision, vision analysis, chat, text generation, free tier, experimentation",openrouter/free
+text_image_to_text,Google: Gemini 3.1 Pro Preview,openrouter,$2.000/M,$12.00/M,expensive,true,高級,2026-02-19,"vision, vision analysis, chat, text generation, frontier reasoning, long context, fast inference, low latency",google/gemini-3.1-pro-preview
+text_image_to_text,Google: Gemini 3.5 Flash Lite,openrouter,$0.300/M,$2.50/M,mid,true,中級,2026-07-21,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",google/gemini-3.5-flash-lite
+text_image_to_text,Google: Gemma 4 31B (free),openrouter,$0,$0,free,true,實習生,2026-04-02,"vision, vision analysis, chat, text generation, free tier, experimentation",google/gemma-4-31b-it:free
+text_image_to_text,Ling-3.0-flash (free),openrouter,$0,$0,free,true,實習生,2026-07-23,"chat, text generation, fast inference, low latency, cost efficient, free tier, experimentation",inclusionai/ling-3.0-flash:free
+text_image_to_text,MoonshotAI: Kimi K2.5,openrouter,$0.570/M,$2.85/M,mid,true,中級,2026-01-27,"vision, vision analysis, chat, text generation, Chinese-English bilingual, document understanding",moonshotai/kimi-k2.5
+text_image_to_text,MoonshotAI: Kimi K2.6,openrouter,$0.646/M,$2.72/M,mid,true,中級,2026-04-20,"vision, vision analysis, chat, text generation, Chinese-English bilingual, document understanding",moonshotai/kimi-k2.6
+text_image_to_text,MoonshotAI: Kimi K3,openrouter,$3.000/M,$15.00/M,expensive,true,高級,2026-07-16,"vision, vision analysis, chat, text generation, Chinese-English bilingual, document understanding",moonshotai/kimi-k3
+text_image_to_text,NVIDIA: Nemotron 3 Nano Omni (free),openrouter,$0,$0,free,true,實習生,2026-04-28,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient, free tier",nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+text_image_to_text,OpenAI: GPT-5.4 Pro,openrouter,$30.000/M,$180.00/M,expensive,true,高級,2026-03-05,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.4-pro
+text_image_to_text,Poolside: Laguna M.1 (free),openrouter,$0,$0,free,true,實習生,2026-04-28,"chat, text generation, free tier, experimentation",poolside/laguna-m.1:free
+text_image_to_text,Qwen: Qwen3.5 Plus 2026-04-20,openrouter,$0.300/M,$1.80/M,mid,true,中級,2026-04-27,"vision, vision analysis, chat, text generation, multilingual",qwen/qwen3.5-plus-20260420
+text_image_to_text,Qwen: Qwen3.5-9B,openrouter,$0.100/M,$0.15/M,cheap,true,初級文員,2026-03-10,"vision, vision analysis, chat, text generation, multilingual",qwen/qwen3.5-9b
+text_image_to_text,Qwen: Qwen3.5-Flash,openrouter,$0.065/M,$0.26/M,cheap,true,初級文員,2026-02-25,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient, multilingual",qwen/qwen3.5-flash-02-23
+text_image_to_text,Z.ai: GLM 4.7 Flash,openrouter,$0.060/M,$0.40/M,cheap,true,初級文員,2026-01-19,"chat, text generation, fast inference, low latency, cost efficient",z-ai/glm-4.7-flash
+text_image_to_text,AionLabs: Aion-2.0,openrouter,$0.800/M,$1.60/M,mid,false,,2026-02-23,"chat, text generation",aion-labs/aion-2.0
+text_image_to_text,AionLabs: Aion-3.0,openrouter,$3.000/M,$6.00/M,mid,false,,2026-07-07,"chat, text generation",aion-labs/aion-3.0
+text_image_to_text,AionLabs: Aion-3.0-Mini,openrouter,$0.700/M,$1.40/M,mid,false,,2026-07-07,"chat, text generation, fast inference, low latency, cost efficient",aion-labs/aion-3.0-mini
+text_image_to_text,Anthropic Claude Haiku Latest,openrouter,$1.000/M,$5.00/M,mid,false,,2026-04-27,"vision, vision analysis, chat, text generation, frontier reasoning, long context",~anthropic/claude-haiku-latest
+text_image_to_text,Anthropic Claude Sonnet Latest,openrouter,$2.000/M,$10.00/M,expensive,false,,2026-04-27,"vision, vision analysis, chat, text generation, frontier reasoning, long context",~anthropic/claude-sonnet-latest
+text_image_to_text,Anthropic: Claude Fable 5,openrouter,$10.000/M,$50.00/M,expensive,false,,2026-06-09,"vision, vision analysis, chat, text generation, frontier reasoning, long context",anthropic/claude-fable-5
+text_image_to_text,Anthropic: Claude Fable Latest,openrouter,$10.000/M,$50.00/M,expensive,false,,2026-06-09,"vision, vision analysis, chat, text generation, frontier reasoning, long context",~anthropic/claude-fable-latest
+text_image_to_text,Anthropic: Claude Opus 4.6,openrouter,$5.000/M,$25.00/M,expensive,false,,2026-02-04,"vision, vision analysis, chat, text generation, frontier reasoning, long context",anthropic/claude-opus-4.6
+text_image_to_text,Anthropic: Claude Opus 4.7,openrouter,$5.000/M,$25.00/M,expensive,false,,2026-04-16,"vision, vision analysis, chat, text generation, frontier reasoning, long context",anthropic/claude-opus-4.7
+text_image_to_text,Anthropic: Claude Opus 4.7 (Fast),openrouter,$30.000/M,$150.00/M,expensive,false,,2026-05-12,"vision, vision analysis, chat, text generation, frontier reasoning, long context, fast inference, low latency",anthropic/claude-opus-4.7-fast
+text_image_to_text,Anthropic: Claude Opus 4.8 (Fast),openrouter,$10.000/M,$50.00/M,expensive,false,,2026-05-27,"vision, vision analysis, chat, text generation, frontier reasoning, long context, fast inference, low latency",anthropic/claude-opus-4.8-fast
+text_image_to_text,Anthropic: Claude Opus Latest,openrouter,$5.000/M,$25.00/M,expensive,false,,2026-04-21,"vision, vision analysis, chat, text generation, frontier reasoning, long context",~anthropic/claude-opus-latest
+text_image_to_text,Anthropic: Claude Sonnet 4.6,openrouter,$3.000/M,$15.00/M,expensive,false,,2026-02-17,"vision, vision analysis, chat, text generation, frontier reasoning, long context",anthropic/claude-sonnet-4.6
+text_image_to_text,Arcee AI: Trinity Large Thinking,openrouter,$0.220/M,$0.85/M,mid,false,,2026-04-01,"chat, text generation",arcee-ai/trinity-large-thinking
+text_image_to_text,Auto Router (Beta),openrouter,$-1000000.000/M,$-1000000.00/M,cheap,false,,2026-07-17,"vision, vision analysis, chat, text generation",openrouter/auto-beta
+text_image_to_text,ByteDance Seed: Seed-2.0-Lite,openrouter,$0.250/M,$2.00/M,mid,false,,2026-03-10,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",bytedance-seed/seed-2.0-lite
+text_image_to_text,Claude Opus 5,openrouter,$5.000/M,$25.00/M,expensive,false,,2026-07-24,"vision, vision analysis, chat, text generation, frontier reasoning, long context",anthropic/claude-opus-5
+text_image_to_text,Claude Opus 5 (Fast),openrouter,$10.000/M,$50.00/M,expensive,false,,2026-07-24,"vision, vision analysis, chat, text generation, frontier reasoning, long context, fast inference, low latency",anthropic/claude-opus-5-fast
+text_image_to_text,Cohere: North Mini Code (free),openrouter,$0,$0,free,false,,2026-06-17,"chat, text generation, fast inference, low latency, cost efficient, free tier, experimentation",cohere/north-mini-code:free
+text_image_to_text,Google Gemini Flash Latest,openrouter,$1.500/M,$7.50/M,mid,false,,2026-04-27,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",~google/gemini-flash-latest
+text_image_to_text,Google Gemini Pro Latest,openrouter,$2.000/M,$12.00/M,expensive,false,,2026-04-27,"vision, vision analysis, chat, text generation, frontier reasoning, long context, fast inference, low latency",~google/gemini-pro-latest
+text_image_to_text,Google: Gemini 3.1 Flash Lite,openrouter,$0.250/M,$1.50/M,mid,false,,2026-05-07,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",google/gemini-3.1-flash-lite
+text_image_to_text,Google: Gemini 3.1 Flash Lite Preview,openrouter,$0.250/M,$1.50/M,mid,false,,2026-03-03,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",google/gemini-3.1-flash-lite-preview
+text_image_to_text,Google: Gemini 3.1 Pro Preview Custom Tools,openrouter,$2.000/M,$12.00/M,expensive,false,,2026-02-25,"vision, vision analysis, chat, text generation, frontier reasoning, long context, fast inference, low latency",google/gemini-3.1-pro-preview-customtools
+text_image_to_text,Google: Gemini 3.5 Flash,openrouter,$1.500/M,$9.00/M,expensive,false,,2026-05-19,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",google/gemini-3.5-flash
+text_image_to_text,Google: Gemini 3.6 Flash,openrouter,$1.500/M,$7.50/M,mid,false,,2026-07-21,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",google/gemini-3.6-flash
+text_image_to_text,Google: Gemma 4 26B A4B ,openrouter,$0.120/M,$0.35/M,cheap,false,,2026-04-03,"vision, vision analysis, chat, text generation",google/gemma-4-26b-a4b-it
+text_image_to_text,Google: Gemma 4 26B A4B  (free),openrouter,$0,$0,free,false,,2026-04-03,"vision, vision analysis, chat, text generation, free tier, experimentation",google/gemma-4-26b-a4b-it:free
+text_image_to_text,Google: Gemma 4 31B,openrouter,$0.140/M,$0.40/M,cheap,false,,2026-04-02,"vision, vision analysis, chat, text generation",google/gemma-4-31b-it
+text_image_to_text,Google: Lyria 3 Clip Preview,openrouter,$0,$0,free,false,,2026-03-30,"vision, vision analysis, chat, text generation",google/lyria-3-clip-preview
+text_image_to_text,Google: Lyria 3 Pro Preview,openrouter,$0,$0,free,false,,2026-03-30,"vision, vision analysis, chat, text generation",google/lyria-3-pro-preview
+text_image_to_text,Google: Nano Banana 2 (Gemini 3.1 Flash Image Preview),openrouter,$0.500/M,$3.00/M,mid,false,,2026-02-26,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient, reference editing",google/gemini-3.1-flash-image-preview
+text_image_to_text,Google: Nano Banana 2 (Gemini 3.1 Flash Image),openrouter,$0.500/M,$3.00/M,mid,false,,2026-06-18,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient, reference editing",google/gemini-3.1-flash-image
+text_image_to_text,Google: Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image),openrouter,$0.250/M,$1.50/M,mid,false,,2026-06-30,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient, reference editing",google/gemini-3.1-flash-lite-image
+text_image_to_text,Google: Nano Banana Pro (Gemini 3 Pro Image),openrouter,$2.000/M,$12.00/M,expensive,false,,2026-06-18,"vision, vision analysis, chat, text generation, frontier reasoning, long context, fast inference, low latency",google/gemini-3-pro-image
+text_image_to_text,IBM: Granite 4.1 8B,openrouter,$0.050/M,$0.10/M,cheap,false,,2026-04-30,"chat, text generation",ibm-granite/granite-4.1-8b
+text_image_to_text,Inception: Mercury 2,openrouter,$0.250/M,$0.75/M,cheap,false,,2026-03-04,"chat, text generation",inception/mercury-2
+text_image_to_text,inclusionAI: Ling-2.6-1T,openrouter,$0.075/M,$0.63/M,cheap,false,,2026-04-23,"chat, text generation",inclusionai/ling-2.6-1t
+text_image_to_text,inclusionAI: Ling-2.6-flash,openrouter,$0.010/M,$0.03/M,cheap,false,,2026-04-21,"chat, text generation, fast inference, low latency, cost efficient",inclusionai/ling-2.6-flash
+text_image_to_text,inclusionAI: Ring-2.6-1T,openrouter,$0.075/M,$0.63/M,cheap,false,,2026-05-08,"chat, text generation",inclusionai/ring-2.6-1t
+text_image_to_text,Kwaipilot: KAT-Coder-Air V2.5,openrouter,$0.150/M,$0.60/M,cheap,false,,2026-07-10,"chat, text generation",kwaipilot/kat-coder-air-v2.5
+text_image_to_text,Kwaipilot: KAT-Coder-Pro V2,openrouter,$0.300/M,$1.20/M,mid,false,,2026-03-27,"chat, text generation",kwaipilot/kat-coder-pro-v2
+text_image_to_text,Kwaipilot: KAT-Coder-Pro V2.5,openrouter,$0.740/M,$2.96/M,mid,false,,2026-07-10,"chat, text generation",kwaipilot/kat-coder-pro-v2.5
+text_image_to_text,Meituan: LongCat 2.0,openrouter,$0.300/M,$1.20/M,mid,false,,2026-07-20,"chat, text generation",meituan/longcat-2.0
+text_image_to_text,Meta: Muse Spark 1.1,openrouter,$1.250/M,$4.25/M,mid,false,,2026-07-16,"vision, vision analysis, chat, text generation",meta/muse-spark-1.1
+text_image_to_text,MiniMax: MiniMax M2-her,openrouter,$0.300/M,$1.20/M,mid,false,,2026-01-23,"chat, text generation, fast inference, low latency, cost efficient",minimax/minimax-m2-her
+text_image_to_text,MiniMax: MiniMax M2.5,openrouter,$0.150/M,$0.90/M,mid,false,,2026-02-12,"chat, text generation, fast inference, low latency, cost efficient",minimax/minimax-m2.5
+text_image_to_text,MiniMax: MiniMax M2.7,openrouter,$0.250/M,$1.00/M,mid,false,,2026-03-18,"chat, text generation, fast inference, low latency, cost efficient",minimax/minimax-m2.7
+text_image_to_text,MiniMax: MiniMax M3,openrouter,$0.300/M,$1.20/M,mid,false,,2026-05-31,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",minimax/minimax-m3
+text_image_to_text,Mistral: Mistral Medium 3.5,openrouter,$1.500/M,$7.50/M,mid,false,,2026-04-30,"vision, vision analysis, chat, text generation",mistralai/mistral-medium-3-5
+text_image_to_text,Mistral: Mistral Small 4,openrouter,$0.150/M,$0.60/M,cheap,false,,2026-03-16,"vision, vision analysis, chat, text generation",mistralai/mistral-small-2603
+text_image_to_text,MoonshotAI Kimi Latest,openrouter,$3.000/M,$15.00/M,expensive,false,,2026-04-27,"vision, vision analysis, chat, text generation, Chinese-English bilingual, document understanding",~moonshotai/kimi-latest
+text_image_to_text,MoonshotAI: Kimi K2.7 Code,openrouter,$0.780/M,$3.50/M,mid,false,,2026-06-12,"vision, vision analysis, chat, text generation, Chinese-English bilingual, document understanding",moonshotai/kimi-k2.7-code
+text_image_to_text,Nex AGI: Nex-N2-Mini,openrouter,$0.025/M,$0.10/M,cheap,false,,2026-06-24,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",nex-agi/nex-n2-mini
+text_image_to_text,Nex AGI: Nex-N2-Pro,openrouter,$0.250/M,$1.00/M,mid,false,,2026-06-08,"vision, vision analysis, chat, text generation",nex-agi/nex-n2-pro
+text_image_to_text,NVIDIA: Nemotron 3 Super,openrouter,$0.085/M,$0.40/M,cheap,false,,2026-03-11,"chat, text generation",nvidia/nemotron-3-super-120b-a12b
+text_image_to_text,NVIDIA: Nemotron 3 Super (free),openrouter,$0,$0,free,false,,2026-03-11,"chat, text generation, free tier, experimentation",nvidia/nemotron-3-super-120b-a12b:free
+text_image_to_text,NVIDIA: Nemotron 3 Ultra,openrouter,$0.600/M,$3.60/M,mid,false,,2026-06-04,"chat, text generation",nvidia/nemotron-3-ultra-550b-a55b
+text_image_to_text,NVIDIA: Nemotron 3 Ultra (free),openrouter,$0,$0,free,false,,2026-06-04,"chat, text generation, free tier, experimentation",nvidia/nemotron-3-ultra-550b-a55b:free
+text_image_to_text,NVIDIA: Nemotron 3.5 Content Safety (free),openrouter,$0,$0,free,false,,2026-06-04,"vision, vision analysis, chat, text generation, free tier, experimentation",nvidia/nemotron-3.5-content-safety:free
+text_image_to_text,OpenAI GPT Latest,openrouter,$5.000/M,$30.00/M,expensive,false,,2026-04-27,"vision, vision analysis, chat, text generation",~openai/gpt-latest
+text_image_to_text,OpenAI GPT Mini Latest,openrouter,$0.750/M,$4.50/M,mid,false,,2026-04-27,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",~openai/gpt-mini-latest
+text_image_to_text,OpenAI: GPT Audio,openrouter,$2.500/M,$10.00/M,expensive,false,,2026-01-19,"chat, text generation",openai/gpt-audio
+text_image_to_text,OpenAI: GPT Audio Mini,openrouter,$0.600/M,$2.40/M,mid,false,,2026-01-19,"chat, text generation, fast inference, low latency, cost efficient",openai/gpt-audio-mini
+text_image_to_text,OpenAI: GPT Chat Latest,openrouter,$5.000/M,$30.00/M,expensive,false,,2026-05-05,"vision, vision analysis, chat, text generation",openai/gpt-chat-latest
+text_image_to_text,OpenAI: GPT-5.2-Codex,openrouter,$1.750/M,$14.00/M,expensive,false,,2026-01-14,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.2-codex
+text_image_to_text,OpenAI: GPT-5.3 Chat,openrouter,$1.750/M,$14.00/M,expensive,false,,2026-03-03,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.3-chat
+text_image_to_text,OpenAI: GPT-5.3-Codex,openrouter,$1.750/M,$14.00/M,expensive,false,,2026-02-24,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.3-codex
+text_image_to_text,OpenAI: GPT-5.4,openrouter,$2.500/M,$15.00/M,expensive,false,,2026-03-05,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.4
+text_image_to_text,OpenAI: GPT-5.4 Image 2,openrouter,$8.000/M,$15.00/M,expensive,false,,2026-04-21,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.4-image-2
+text_image_to_text,OpenAI: GPT-5.4 Mini,openrouter,$0.750/M,$4.50/M,mid,false,,2026-03-17,"vision, vision analysis, chat, text generation, frontier reasoning, long context, fast inference, low latency",openai/gpt-5.4-mini
+text_image_to_text,OpenAI: GPT-5.4 Nano,openrouter,$0.200/M,$1.25/M,mid,false,,2026-03-17,"vision, vision analysis, chat, text generation, frontier reasoning, long context, fast inference, low latency",openai/gpt-5.4-nano
+text_image_to_text,OpenAI: GPT-5.5,openrouter,$5.000/M,$30.00/M,expensive,false,,2026-04-24,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.5
+text_image_to_text,OpenAI: GPT-5.5 Pro,openrouter,$30.000/M,$180.00/M,expensive,false,,2026-04-24,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.5-pro
+text_image_to_text,OpenAI: GPT-5.6 Luna,openrouter,$1.000/M,$6.00/M,mid,false,,2026-07-09,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.6-luna
+text_image_to_text,OpenAI: GPT-5.6 Luna Pro,openrouter,$1.000/M,$6.00/M,mid,false,,2026-07-09,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.6-luna-pro
+text_image_to_text,OpenAI: GPT-5.6 Sol,openrouter,$5.000/M,$30.00/M,expensive,false,,2026-07-09,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.6-sol
+text_image_to_text,OpenAI: GPT-5.6 Sol Pro,openrouter,$5.000/M,$30.00/M,expensive,false,,2026-07-09,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.6-sol-pro
+text_image_to_text,OpenAI: GPT-5.6 Terra,openrouter,$2.500/M,$15.00/M,expensive,false,,2026-07-09,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.6-terra
+text_image_to_text,OpenAI: GPT-5.6 Terra Pro,openrouter,$2.500/M,$15.00/M,expensive,false,,2026-07-09,"vision, vision analysis, chat, text generation, frontier reasoning, long context",openai/gpt-5.6-terra-pro
+text_image_to_text,OpenRouter: Fusion,openrouter,$-1000000.000/M,$-1000000.00/M,cheap,false,,2026-06-13,"chat, text generation",openrouter/fusion
+text_image_to_text,Pareto Code Router,openrouter,$-1000000.000/M,$-1000000.00/M,cheap,false,,2026-04-21,"chat, text generation",openrouter/pareto-code
+text_image_to_text,Perceptron: Perceptron Mk1,openrouter,$0.150/M,$1.50/M,mid,false,,2026-05-12,"vision, vision analysis, chat, text generation",perceptron/perceptron-mk1
+text_image_to_text,Poolside: Laguna M.1,openrouter,$0.200/M,$0.40/M,cheap,false,,2026-04-28,"chat, text generation",poolside/laguna-m.1
+text_image_to_text,Poolside: Laguna S 2.1,openrouter,$0.100/M,$0.20/M,cheap,false,,2026-07-21,"chat, text generation",poolside/laguna-s-2.1
+text_image_to_text,Poolside: Laguna S 2.1 (free),openrouter,$0,$0,free,false,,2026-07-21,"chat, text generation, free tier, experimentation",poolside/laguna-s-2.1:free
+text_image_to_text,Poolside: Laguna XS 2.1,openrouter,$0.060/M,$0.12/M,cheap,false,,2026-07-02,"chat, text generation",poolside/laguna-xs-2.1
+text_image_to_text,Poolside: Laguna XS 2.1 (free),openrouter,$0,$0,free,false,,2026-07-02,"chat, text generation, free tier, experimentation",poolside/laguna-xs-2.1:free
+text_image_to_text,Qwen: Qwen3 Coder Next,openrouter,$0.110/M,$0.80/M,cheap,false,,2026-02-04,"chat, text generation, multilingual, vision analysis",qwen/qwen3-coder-next
+text_image_to_text,Qwen: Qwen3 Max Thinking,openrouter,$0.780/M,$3.90/M,mid,false,,2026-02-09,"chat, text generation, multilingual, vision analysis",qwen/qwen3-max-thinking
+text_image_to_text,Qwen: Qwen3.5 397B A17B,openrouter,$0.390/M,$2.34/M,mid,false,,2026-02-16,"vision, vision analysis, chat, text generation, multilingual",qwen/qwen3.5-397b-a17b
+text_image_to_text,Qwen: Qwen3.5 Plus 2026-02-15,openrouter,$0.260/M,$1.56/M,mid,false,,2026-02-16,"vision, vision analysis, chat, text generation, multilingual",qwen/qwen3.5-plus-02-15
+text_image_to_text,Qwen: Qwen3.5-122B-A10B,openrouter,$0.260/M,$2.08/M,mid,false,,2026-02-25,"vision, vision analysis, chat, text generation, multilingual",qwen/qwen3.5-122b-a10b
+text_image_to_text,Qwen: Qwen3.5-27B,openrouter,$0.195/M,$1.56/M,mid,false,,2026-02-25,"vision, vision analysis, chat, text generation, multilingual",qwen/qwen3.5-27b
+text_image_to_text,Qwen: Qwen3.5-35B-A3B,openrouter,$0.140/M,$1.00/M,mid,false,,2026-02-25,"vision, vision analysis, chat, text generation, multilingual",qwen/qwen3.5-35b-a3b
+text_image_to_text,Qwen: Qwen3.6 27B,openrouter,$0.289/M,$2.40/M,mid,false,,2026-04-27,"vision, vision analysis, chat, text generation, multilingual",qwen/qwen3.6-27b
+text_image_to_text,Qwen: Qwen3.6 35B A3B,openrouter,$0.140/M,$1.00/M,mid,false,,2026-04-27,"vision, vision analysis, chat, text generation, multilingual",qwen/qwen3.6-35b-a3b
+text_image_to_text,Qwen: Qwen3.6 Flash,openrouter,$0.188/M,$1.13/M,mid,false,,2026-04-27,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient, multilingual",qwen/qwen3.6-flash
+text_image_to_text,Qwen: Qwen3.6 Max Preview,openrouter,$1.040/M,$6.24/M,mid,false,,2026-04-27,"chat, text generation, multilingual, vision analysis",qwen/qwen3.6-max-preview
+text_image_to_text,Qwen: Qwen3.6 Plus,openrouter,$0.325/M,$1.95/M,mid,false,,2026-04-02,"vision, vision analysis, chat, text generation, multilingual",qwen/qwen3.6-plus
+text_image_to_text,Qwen: Qwen3.7 Max,openrouter,$1.475/M,$4.42/M,mid,false,,2026-05-21,"chat, text generation, multilingual, vision analysis",qwen/qwen3.7-max
+text_image_to_text,Qwen: Qwen3.7 Plus,openrouter,$0.320/M,$1.28/M,mid,false,,2026-06-03,"vision, vision analysis, chat, text generation, multilingual",qwen/qwen3.7-plus
+text_image_to_text,Reka Edge,openrouter,$0.100/M,$0.10/M,cheap,false,,2026-03-20,"vision, vision analysis, chat, text generation",rekaai/reka-edge
+text_image_to_text,Sakana: Fugu Ultra,openrouter,$5.000/M,$30.00/M,expensive,false,,2026-06-24,"vision, vision analysis, chat, text generation",sakana/fugu-ultra
+text_image_to_text,StepFun: Step 3.5 Flash,openrouter,$0.100/M,$0.30/M,cheap,false,,2026-01-29,"chat, text generation, fast inference, low latency, cost efficient",stepfun/step-3.5-flash
+text_image_to_text,StepFun: Step 3.7 Flash,openrouter,$0.200/M,$1.15/M,mid,false,,2026-05-28,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",stepfun/step-3.7-flash
+text_image_to_text,Tencent: Hy3,openrouter,$0.132/M,$0.53/M,cheap,false,,2026-07-06,"chat, text generation",tencent/hy3
+text_image_to_text,Tencent: Hy3 preview,openrouter,$0.063/M,$0.21/M,cheap,false,,2026-04-22,"chat, text generation",tencent/hy3-preview
+text_image_to_text,Thinking Machines: Inkling,openrouter,$1.000/M,$4.05/M,mid,false,,2026-07-17,"vision, vision analysis, chat, text generation, high fidelity, cinematic quality",thinkingmachines/inkling
+text_image_to_text,Upstage: Solar Pro 3,openrouter,$0.150/M,$0.60/M,cheap,false,,2026-01-27,"chat, text generation",upstage/solar-pro-3
+text_image_to_text,Writer: Palmyra X5,openrouter,$0.600/M,$6.00/M,mid,false,,2026-01-21,"chat, text generation",writer/palmyra-x5
+text_image_to_text,xAI: Grok 4.20,openrouter,$1.250/M,$2.50/M,mid,false,,2026-03-31,"vision, vision analysis, chat, text generation",x-ai/grok-4.20
+text_image_to_text,xAI: Grok 4.20 Multi-Agent,openrouter,$1.250/M,$2.50/M,mid,false,,2026-03-31,"vision, vision analysis, chat, text generation",x-ai/grok-4.20-multi-agent
+text_image_to_text,xAI: Grok 4.3,openrouter,$1.250/M,$2.50/M,mid,false,,2026-04-30,"vision, vision analysis, chat, text generation",x-ai/grok-4.3
+text_image_to_text,xAI: Grok 4.5,openrouter,$2.000/M,$6.00/M,mid,false,,2026-07-08,"vision, vision analysis, chat, text generation",x-ai/grok-4.5
+text_image_to_text,xAI: Grok Build 0.1,openrouter,$1.000/M,$2.00/M,mid,false,,2026-05-20,"vision, vision analysis, chat, text generation",x-ai/grok-build-0.1
+text_image_to_text,xAI: Grok Latest,openrouter,$2.000/M,$6.00/M,mid,false,,2026-07-08,"vision, vision analysis, chat, text generation",~x-ai/grok-latest
+text_image_to_text,Xiaomi: MiMo-V2.5,openrouter,$0.140/M,$0.28/M,cheap,false,,2026-04-22,"vision, vision analysis, chat, text generation",xiaomi/mimo-v2.5
+text_image_to_text,Xiaomi: MiMo-V2.5-Pro,openrouter,$0.435/M,$0.87/M,mid,false,,2026-04-22,"chat, text generation",xiaomi/mimo-v2.5-pro
+text_image_to_text,Z.ai: GLM 5,openrouter,$0.950/M,$2.55/M,mid,false,,2026-02-11,"chat, text generation",z-ai/glm-5
+text_image_to_text,Z.ai: GLM 5 Turbo,openrouter,$1.200/M,$4.00/M,mid,false,,2026-03-15,"chat, text generation, fast inference, low latency, cost efficient",z-ai/glm-5-turbo
+text_image_to_text,Z.ai: GLM 5.1,openrouter,$0.966/M,$3.04/M,mid,false,,2026-04-07,"chat, text generation",z-ai/glm-5.1
+text_image_to_text,Z.ai: GLM 5.2,openrouter,$0.710/M,$2.23/M,mid,false,,2026-06-16,"chat, text generation",z-ai/glm-5.2
+text_image_to_text,Z.ai: GLM 5V Turbo,openrouter,$1.200/M,$4.00/M,mid,false,,2026-04-01,"vision, vision analysis, chat, text generation, fast inference, low latency, cost efficient",z-ai/glm-5v-turbo
+text_image_to_video,Gemini Omni Flash (google:gemini@omni-flash),runware,$0.10/sec est.,—,mid,true,中級,2026-03,"text-to-video, image-to-video, I2V, T2V, video generation, i2v, t2v, fast inference",
+text_image_to_video,Grok Imagine Video 1.5 (xai:grok-imagine@video-1.5),runware,$0.08/sec est.,—,mid,true,高級,2026-02,"I2V, video generation, i2v, t2v",
+text_image_to_video,Kling VIDEO 3.0 Omni Pro (klingai:kling-video@o3-pro),runware,$0.18/sec est.,—,expensive,true,高級,2026-01,"kling-ai, kling-video, o3, o3-pro, video-generation, text-to-video, image-to-video, reference-to-video",
+text_image_to_video,Kling VIDEO 3.0 Pro (klingai:kling-video@3-pro),runware,$0.14/sec est.,—,mid,true,高級,2025-11,"kling-ai, kling-video, 3.0-pro, video-generation, text-to-video, image-to-video, reference-to-video, video-to-video",
+text_image_to_video,Kling VIDEO 3.0 Standard (klingai:kling-video@3-standard),runware,$0.10/sec est.,—,mid,true,中級,2025-11,"kling-ai, kling-video, 3.0-standard, video-generation, text-to-video, image-to-video, reference-to-video, video-to-video",
+text_image_to_video,Kling VIDEO 3.0 Turbo (klingai:kling-video@3.0-turbo),runware,$0.08/sec est.,—,mid,true,中級,2025-12,"kling-ai, kling-video, 3.0-turbo, video-generation, text-to-video, image-to-video, native-audio, multi-shot",
+text_image_to_video,LTX-2.3 Fast (lightricks:ltx@2.3-fast),runware,$0.04/sec est.,—,cheap,true,初級文員,2026-01,"lightricks, ltx-2.3-fast, text-to-video, image-to-video, audio-to-video, real-time, fast-generation, synchronized-audio",
+text_image_to_video,PixVerse V5 Fast (pixverse:1@5-fast),runware,Playground,—,cheap,true,初級文員,2025-06,"pixverse, pixverse-v5, fast, video-generation, text-to-video, image-to-video, low-latency, rapid-iteration",
+text_image_to_video,Seedance 2.0 (bytedance:seedance@2.0),runware,$0.10/sec (480p est.),$0.20/sec (720p est.),mid,true,中級,2026-02,"text-to-video, I2V, T2V, video generation, i2v, t2v, first-last frame, motion generation",
+text_image_to_video,Seedance 2.0 Fast (bytedance:seedance@2.0-fast),runware,$0.06/sec (480p),$0.13/sec (720p),mid,true,中級,2026-04-03,"text-to-video, I2V, T2V, video generation, i2v, t2v, fast inference, low latency",btai_v2 雪景 prototype I2V；支援 first/last frame
+text_image_to_video,Seedance 2.0 Mini (bytedance:seedance@2.0-mini),runware,$0.04/sec (480p est.),$0.08/sec (720p est.),cheap,true,初級文員,2026-03,"text-to-video, image-to-video, I2V, T2V, video generation, i2v, t2v, fast inference",
+text_image_to_video,Veo 3.1 Lite (google:veo@3.1-lite),runware,$0.12/sec est.,—,mid,true,高級,2025-10,"veo, 3.1, v3.1, lite, google, video, text-to-video, image-to-video",
+text_image_to_video,Wan2.6 Flash (alibaba:wan@2.6-flash),runware,$0.03/sec est.,—,cheap,true,初級文員,2025-11,"wan-series, wan2.6, flash, image-to-video, audio-to-video, fast-inference, distilled, motion-realism",
+text_image_to_video,Wan2.7 (alibaba:wan@2.7),runware,$0.05/sec est.,—,cheap,true,初級文員,2026-02,"wan-series, wan2.7, flash, image-to-video, audio-to-video, fast-inference, distilled, motion-realism",
+text_image_to_video,Aurora v1 (creatify:aurora@0),runware,Playground,—,mid,false,,2025-01,"creatify-ai, avatar-generation, image-to-video, audio-to-video, lip-sync, motion, expressive, multimodal",
+text_image_to_video,Aurora v1 Fast (creatify:aurora@fast),runware,Playground,—,cheap,false,,2025-01,"creatify-ai, avatar-generation, image-to-video, audio-to-video, lip-sync, motion, expressive, multimodal",
+text_image_to_video,Grok Imagine Video (xai:grok-imagine@video),runware,Playground,—,mid,false,,2025-01,"grok, grok-imagine, video-generation, text-to-video, image-to-video, audio-to-video, synchronized-audio, multimodal",
+text_image_to_video,HappyHorse 1.1 (alibaba:happyhorse@1.1),runware,Playground,—,mid,false,,2025-06,"text-to-video, image-to-video, I2V, T2V, video generation, i2v, t2v",
+text_image_to_video,HappyHorse-1.0 (alibaba:happyhorse@1.0),runware,Playground,—,mid,false,,2025-01,"happy-horse, happyhorse, image-to-video, text-to-video, alibaba, I2V, T2V, video generation",
+text_image_to_video,HeyGen Avatar IV (heygen:avatar@4),runware,Playground,—,mid,false,,2025-06,"heygen, avatar-iv, talking-avatar, image-to-video, text-to-video, audio-to-video, digital-human, ai-avatar",
+text_image_to_video,HeyGen Avatar V (heygen:avatar@5),runware,Playground,—,mid,false,,2025-06,"heygen, avatar-v, talking-avatar, image-to-video, text-to-video, audio-to-video, digital-human, ai-avatar",
+text_image_to_video,HeyGen Video Agent (heygen:video-agent@0),runware,Playground,—,mid,false,,2025-01,"heygen, image-to-video, text-to-video, audio-to-video, digital-human, ai-avatar, lip-sync, multilingual",
+text_image_to_video,Kling VIDEO 2.6 Pro (klingai:kling-video@2.6-pro),runware,Playground,—,expensive,false,,2025-01,"kling, video-generation, text-to-video, image-to-video, native-audio, cinematic, multimodal, high-fidelity",
+text_image_to_video,Kling VIDEO 2.6 Standard (klingai:kling-video@2.6-standard),runware,Playground,—,mid,false,,2025-01,"kling-ai, video-generation, text-to-video, image-to-video, cinematic, motion, camera-control, prompt-adherence",
+text_image_to_video,Kling VIDEO 3.0 4K (klingai:kling-video@3-4k),runware,Playground,—,expensive,false,,2025-06,"text-to-video, I2V, T2V, video generation, i2v, t2v, high fidelity, cinematic quality",
+text_image_to_video,Kling VIDEO 3.0 Omni 4K (klingai:kling-video@o3-4k),runware,Playground,—,expensive,false,,2025-06,"text-to-video, I2V, T2V, video generation, i2v, t2v, high fidelity, cinematic quality",
+text_image_to_video,Kling VIDEO 3.0 Omni Standard (klingai:kling-video@o3-standard),runware,Playground,—,expensive,false,,2026-01,"kling-ai, kling-video, o3, o3-standard, video-generation, text-to-video, image-to-video, reference-to-video",
+text_image_to_video,Kling VIDEO O1 Pro (klingai:kling@o1),runware,Playground,—,mid,false,,2025-01,"kling, video-generation, video-editing, multimodal, instruction-editing, reference-control, mvl, text-to-video",
+text_image_to_video,Kling VIDEO O1 Standard (klingai:kling@o1-standard),runware,Playground,—,mid,false,,2025-01,"kling, video-generation, video-editing, multimodal, instruction-editing, reference-control, mvl, text-to-video",
+text_image_to_video,KlingAI 1.0 Pro (klingai:1@2),runware,Playground,—,mid,false,,2025-01,"Kling, KlingAI, KlingAI v1.0, KlingAI v1.0 Pro, I2V, T2V, video generation, i2v",
+text_image_to_video,KlingAI 1.0 Standard (klingai:1@1),runware,Playground,—,mid,false,,2025-01,"Kling, KlingAI, KlingAI v1.0, KlingAI v1.0 Standard, T2V, video generation, i2v, t2v",
+text_image_to_video,KlingAI 1.5 Pro (klingai:2@2),runware,Playground,—,mid,false,,2025-01,"Kling, KlingAI, KlingAI v1.5, KlingAI v1.5 Pro, I2V, video generation, i2v, t2v",
+text_image_to_video,KlingAI 1.5 Standard (klingai:2@1),runware,Playground,—,mid,false,,2025-01,"Kling, KlingAI, KlingAI v1.5, KlingAI v1.5 Standard, I2V, video generation, i2v, t2v",
+text_image_to_video,KlingAI 1.6 Pro (klingai:3@2),runware,Playground,—,mid,false,,2025-01,"Kling, KlingAI, KlingAI v1.6, KlingAI v1.6 Pro, I2V, video generation, i2v, t2v",
+text_image_to_video,KlingAI 1.6 Standard (klingai:3@1),runware,Playground,—,mid,false,,2025-01,"Kling, KlingAI, KlingAI v1.6, KlingAI v1.6 Standard, I2V, T2V, video generation, i2v",
+text_image_to_video,KlingAI 2.0 Master (klingai:4@3),runware,Playground,—,mid,false,,2025-06,"Kling, KlingAI, KlingAI v2.1, KlingAI v2.1 Master, I2V, T2V, video generation, i2v",
+text_image_to_video,KlingAI 2.1 Master (klingai:5@3),runware,Playground,—,mid,false,,2025-06,"Kling, KlingAI, KlingAI v2.0, KlingAI v2.0 Master, I2V, T2V, video generation, i2v",
+text_image_to_video,KlingAI 2.1 Pro (klingai:5@2),runware,Playground,—,mid,false,,2025-01,"Kling, KlingAI, KlingAI v2.1, KlingAI v2.1 Pro, I2V, T2V, video generation, i2v",
+text_image_to_video,KlingAI 2.1 Standard (klingai:5@1),runware,Playground,—,mid,false,,2025-01,"Kling, KlingAI, KlingAI v2.1, KlingAI v2.1 Standard, I2V, video generation, i2v, t2v",
+text_image_to_video,KlingAI 2.5 Turbo Pro (klingai:6@1),runware,Playground,—,mid,false,,2025-01,"text-to-video, image-to-video, cinematic, motion-fluidity, creative-pro, I2V, T2V, video generation",
+text_image_to_video,KlingAI 2.5 Turbo Standard (klingai:6@0),runware,Playground,—,mid,false,,2025-01,"klingai, video, image-to-video, cinematic, turbo, standard, fast, I2V",
+text_image_to_video,KlingAI Avatar 2.0 Pro (klingai:avatar@2.0-pro),runware,Playground,—,expensive,false,,2025-01,"kling-ai, avatar-generation, talking-head, image-to-video, audio-to-video, lip-sync, expression, motion",
+text_image_to_video,KlingAI Avatar 2.0 Standard (klingai:avatar@2.0-standard),runware,Playground,—,mid,false,,2025-01,"kling-ai, avatar-generation, talking-head, image-to-video, audio-to-video, lip-sync, expression, motion",
+text_image_to_video,LTX-2 (lightricks:ltx@2),runware,Playground,—,mid,false,,2025-01,"T2V, I2V , first and last frame(s), I2V, video generation, i2v, t2v",
+text_image_to_video,LTX-2 Fast (lightricks:2@1),runware,Playground,—,mid,false,,2025-01,"ltx, video, text-to-video, image-to-video, fast, realtime, efficient, I2V",
+text_image_to_video,LTX-2 Pro (lightricks:2@0),runware,Playground,—,mid,false,,2025-01,"ltx, video, text-to-video, image-to-video, cinematic, motion, high-fidelity, I2V",
+text_image_to_video,LTX-2.3 (lightricks:ltx@2.3),runware,Playground,—,mid,false,,2026-01,"lightricks, ltx-2.3, text-to-video, image-to-video, audio-to-video, synchronized-audio, high-fidelity, open-source",
+text_image_to_video,MiniMax 01 (minimax:1@1),runware,Playground,—,cheap,false,,2025-01,"Video, MiniMax, Text To Video, T2V, T2V 01, I2V, S2V, Subject Reference",
+text_image_to_video,MiniMax 01 Director (minimax:2@1),runware,Playground,—,cheap,false,,2025-01,"Video, MiniMax, Text To Video, T2V, I2V, Director, T2V 01 Director, Partner",
+text_image_to_video,MiniMax 01 Live (minimax:2@3),runware,Playground,—,cheap,false,,2025-06,"Video, MiniMax, Image To Video, I2V, Live, I2V 01 Live, Partner, T2V",
+text_image_to_video,MiniMax Hailuo 02 (minimax:3@1),runware,Playground,—,cheap,false,,2025-01,"Video, MiniMax, Hailuo 02, T2V, I2V, Partner, video generation, i2v",
+text_image_to_video,MiniMax Hailuo 2.3 (minimax:4@1),runware,Playground,—,cheap,false,,2025-01,"minimax, video, text-to-video, image-to-video, cinematic, 768p, 1080p, I2V",
+text_image_to_video,MiniMax Hailuo 2.3 Fast (minimax:4@2),runware,Playground,—,cheap,false,,2025-01,"minimax, video, image-to-video, fast, efficient, cinematic, 1080p, I2V",
+text_image_to_video,OmniHuman-1 (bytedance:5@1),runware,Playground,—,mid,false,,2025-01,"Video, Bytedance, Omnihuman 1.0, I2V, Audio, Partner, video generation, i2v",
+text_image_to_video,OmniHuman-1.5 (bytedance:5@2),runware,Playground,—,mid,false,,2025-01,"avatar, multimodal, lip-sync, emotive-motion, context-aware, semantic-guidance, I2V, T2V",
+text_image_to_video,Ovi (runware:190@1),runware,Playground,—,mid,false,,2025-01,"I2V, T2V, video generation, i2v, t2v",
+text_image_to_video,P-Video (prunaai:p-video@0),runware,Playground,—,mid,false,,2025-01,"prunaai, p-video, text-to-video, image-to-video, real-time, optimized, performance, low-latency",
+text_image_to_video,P-Video-Animate (prunaai:p-video@animate),runware,Playground,—,mid,false,,2025-01,"prunaai, p-video-animate, motion-transfer, image-to-video, video-to-video, character-animation, reference-image, audio-preserve",
+text_image_to_video,P-Video-Avatar (prunaai:p-video@avatar),runware,Playground,—,mid,false,,2025-01,"prunaai, p-video-avatar, talking-head, image-to-video, text-to-video, audio-to-video, avatar, lip-sync",
+text_image_to_video,P-Video-Replace (prunaai:p-video@replace),runware,Playground,—,mid,false,,2025-01,"prunaai, p-video-replace, video-replacement, identity-reference, video-to-video, reference-image, motion-preserve, audio-preserve",
+text_image_to_video,PixVerse LipSync (pixverse:lipsync@1),runware,Playground,—,mid,false,,2025-01,"video-to-video, lip-sync, audio-driven, realistic expressions, T2V, video generation, i2v, t2v",
+text_image_to_video,PixVerse V3.5 (pixverse:1@1),runware,Playground,—,mid,false,,2025-01,"Video, PixVerse, Text To Video, Image To Video, T2V, I2V, Partner, video generation",
+text_image_to_video,PixVerse V4 (pixverse:1@2),runware,Playground,—,mid,false,,2025-01,"Video, PixVerse, Text To Video, Image To Video, T2V, I2V, Partner, video generation",
+text_image_to_video,PixVerse V4.5 (pixverse:1@3),runware,Playground,—,mid,false,,2025-06,"Video, PixVerse, Text To Video, Image To Video, T2V, I2V, Partner, video generation",
+text_image_to_video,PixVerse V5 (pixverse:1@5),runware,Playground,—,mid,false,,2025-06,"Video, PixVerse, Text To Video, T2V, I2V, Image To Video, Effect, Transition",
+text_image_to_video,PixVerse V5.5 (pixverse:1@6),runware,Playground,—,mid,false,,2025-06,"pixverse, video-generation, image-to-video, multi-image-fusion, character-consistency, cinematic-control, text-to-video, motion-realism",
+text_image_to_video,PixVerse V5.6 (pixverse:1@7),runware,Playground,—,mid,false,,2025-06,"pixverse, video-generation, image-to-video, multi-image-fusion, character-consistency, cinematic-control, text-to-video, motion-realism",
+text_image_to_video,PixVerse V6 (pixverse:1@8),runware,Playground,—,mid,false,,2026-01,"pixverse, video-generation, image-to-video, text-to-video, transition, video-extend, cinematic-control, motion-realism",
+text_image_to_video,Ray3.2 (luma:ray@3.2),runware,Playground,—,mid,false,,2025-06,"text-to-video, image-to-video, video-to-video, I2V, T2V, video generation, i2v, t2v",
+text_image_to_video,Runway Gen-4 Turbo (runway:1@1),runware,Playground,—,expensive,false,,2025-01,"runway, video, text-to-video, image-to-video, gen4, turbo, fast, low-latency",
+text_image_to_video,Runway Gen-4.5 (runway:1@2),runware,Playground,—,expensive,false,,2025-01,"runway, gen-4.5, video-generation, text-to-video, image-to-video, cinematic, high-fidelity, motion-consistency",
+text_image_to_video,Seedance 1.0 Pro (bytedance:2@1),runware,Playground,—,mid,false,,2025-01,"Video, Bytedance, Byteplus, Seedance 1.0 Pro, Pro, T2V, I2V, Partner",
+text_image_to_video,Seedance 1.0 Pro Fast (bytedance:2@2),runware,Playground,—,mid,false,,2025-01,"bytedance, video, dance, text-to-video, image-to-video, fast, performance, I2V",
+text_image_to_video,Seedance 1.5 Pro (bytedance:seedance@1.5-pro),runware,$0.08/sec (480p est.),$0.16/sec (720p est.),mid,false,,2025-12,"seedance, byteplus, video-generation, audio-to-video, text-to-video, image-to-video, native-synchronization, cinematic",
+text_image_to_video,SkyReels V4 (skywork:skyreels@v4),runware,Playground,—,mid,false,,2025-01,"skyreels, video-generation, text-to-video, image-to-video, reference-to-video, video-editing, video-extension, native-audio",
+text_image_to_video,Sora 2 (openai:3@1),runware,Playground,—,mid,false,,2025-01,"OpenAI, Sora, Sora 2, Text To Video, Image To Video, Video To Video, I2V, T2V",
+text_image_to_video,Sora 2 Pro (openai:3@2),runware,Playground,—,mid,false,,2025-01,"OpenAI, Sora, Sora 2 Pro, Pro, Text To Video, Image To Video, Video To Video, I2V",
+text_image_to_video,VEED Fabric 1.0 (veed:fabric@1.0-hosted),runware,Playground,—,mid,false,,2025-01,"image-to-video, audio-to-video, I2V, video generation, i2v, t2v",
+text_image_to_video,Veo 3.1 (google:3@2),runware,Playground,—,mid,false,,2025-01,"Google, Veo, Text-to-video, Audio-video, Cinematic, Multimodal, Realistic-motion, I2V",
+text_image_to_video,Veo 3.1 Fast (google:3@3),runware,Playground,—,mid,false,,2025-06,"Google, Veo, Text-to-video, Fast, Low-latency, Cinematic, Multimodal, Audio-video",
+text_image_to_video,Vidu 1.5 (vidu:1@5),runware,Playground,—,mid,false,,2025-06,"Video, Vidu, Vidu 1.5, Rerefence, T2V, S2V, I2V, Partner",
+text_image_to_video,Vidu 2.0 (vidu:2@0),runware,Playground,—,mid,false,,2025-01,"Video, Vidu, Vidu 2.0, Reference, T2V, Partner, I2V, video generation",
+text_image_to_video,Vidu Q1 (vidu:1@1),runware,Playground,—,mid,false,,2025-01,"Video, Vidu, ViduQ, Vidu Q1, Q1, T2V, R2V, I2V",
+text_image_to_video,Vidu Q1 Classic (vidu:1@0),runware,Playground,—,mid,false,,2025-01,"Video, Vidu Q1, Classic, FLF2V, I2V, Partner, T2V, video generation",
+text_image_to_video,Vidu Q2 Pro (vidu:3@1),runware,Playground,—,mid,false,,2025-01,"vidu, text-to-video, image-to-video, reference-to-video, cinematic, high-fidelity, multishot, I2V",
+text_image_to_video,Vidu Q2 Turbo (vidu:3@2),runware,Playground,—,mid,false,,2025-01,"vidu, text-to-video, image-to-video, reference-to-video, cinematic, fast, motion, I2V",
+text_image_to_video,Vidu Q3 (vidu:4@1),runware,Playground,—,mid,false,,2025-01,"vidu, vidu-q3, video-generation, text-to-video, image-to-video, audio-to-video, native-audio, shot-planning",
+text_image_to_video,Vidu Q3 Turbo (vidu:4@2),runware,Playground,—,mid,false,,2025-01,"vidu, vidu-q3-turbo, video-generation, text-to-video, image-to-video, audio-to-video, native-audio, low-latency",
+text_image_to_video,Wan2.5-Preview (runware:201@1),runware,Playground,—,mid,false,,2025-01,"text-to-video, image-to-video, native-audio, multilingual, smooth-motion, cinematic, I2V, T2V",
+text_image_to_video,Wan2.6 (alibaba:wan@2.6),runware,Playground,—,mid,false,,2025-10,"I2V, T2V, video generation, i2v, t2v",
+text_image_video_to_video,BytePlus Video Enhancement Pro (bytedance:video-enhancement@pro),runware,Playground,—,expensive,true,高級,2025-01,"video-to-video, video editing, video enhancement, upscaling",
+text_image_video_to_video,BytePlus Video Enhancement Standard (bytedance:video-enhancement@standard),runware,Playground,—,mid,true,中級,2025-01,"video-to-video, video editing, video enhancement, upscaling",
+text_image_video_to_video,Gemini Omni Flash (google:gemini@omni-flash),runware,$0.10/sec est.,—,mid,true,中級,2026-03,"text-to-video, image-to-video, I2V, T2V, video editing, video-to-video, fast inference, low latency",
+text_image_video_to_video,Grok Imagine Video (xai:grok-imagine@video),runware,Playground,—,mid,true,中級,2025-01,"grok, grok-imagine, video-generation, text-to-video, image-to-video, audio-to-video, synchronized-audio, multimodal",
+text_image_video_to_video,Kling VIDEO 3.0 Omni Pro (klingai:kling-video@o3-pro),runware,$0.18/sec est.,—,expensive,true,高級,2026-01,"kling-ai, kling-video, o3, o3-pro, video-generation, text-to-video, image-to-video, reference-to-video",
+text_image_video_to_video,lipsync-2-pro (sync:lipsync-2-pro@1),runware,Playground,—,expensive,true,高級,2025-01,"lipsync, video-editing, studio-grade, super-resolution, lip-sync, audio-to-video, post-production, 4K",
+text_image_video_to_video,P-Video-Replace (prunaai:p-video@replace),runware,Playground,—,mid,true,中級,2025-01,"prunaai, p-video-replace, video-replacement, identity-reference, video-to-video, reference-image, motion-preserve, audio-preserve",
+text_image_video_to_video,PixVerse Modify (pixverse:modify@0),runware,Playground,—,mid,true,初級文員,2025-01,"video editing, video-to-video",
+text_image_video_to_video,Runway Aleph 2.0 (runway:aleph@2.0),runware,$0.25/sec est.,—,expensive,true,高級,2025-12,"runway, aleph2, video, video-to-video, editing, third-party, video editing, high fidelity",
+text_image_video_to_video,Seedance 2.0 Fast (bytedance:seedance@2.0-fast),runware,$0.06/sec (480p),$0.13/sec (720p),mid,true,中級,2026-04-03,"text-to-video, I2V, T2V, video editing, video-to-video, fast inference, low latency, cost efficient",btai_v2 雪景 prototype I2V；支援 first/last frame
+text_image_video_to_video,Topaz Labs Starlight Precise 2.5 (topazlabs:starlight-precise@2.5),runware,Playground,—,mid,true,高級,2025-01,"upscaler, preserve‑detail, 2x, 4x, video editing, video-to-video, video enhancement, upscaling",
+text_image_video_to_video,Bria Video Background Removal (bria:51@1),runware,Playground,—,mid,false,,2025-01,"video, background-removal, alpha-matte, real-time, video editing, video-to-video",
+text_image_video_to_video,Bria Video Eraser (bria:60@1),runware,Playground,—,mid,false,,2025-01,"video-editing, object-removal, video-to-video, motion-aware, temporal-consistency, mask-based, text-based-editing, audio-preservation",
+text_image_video_to_video,Bria Video Increase Resolution (bria:50@1),runware,Playground,—,mid,false,,2025-01,"image‑editing, upscaler, preserve‑detail, alpha‑support, 2x, 4x, video editing, video-to-video",
+text_image_video_to_video,ByteDance Video Upscaler (bytedance:50@1),runware,Playground,—,mid,false,,2025-01,"byteplus, video-enhancement, upscale, super-resolution, restore, vod, enterprise, video editing",
+text_image_video_to_video,HappyHorse-1.0 (alibaba:happyhorse@1.0),runware,Playground,—,mid,false,,2025-01,"happy-horse, happyhorse, image-to-video, text-to-video, alibaba, I2V, T2V, video editing",
+text_image_video_to_video,Kling VIDEO 3.0 Omni Standard (klingai:kling-video@o3-standard),runware,Playground,—,expensive,false,,2026-01,"kling-ai, kling-video, o3, o3-standard, video-generation, text-to-video, image-to-video, reference-to-video",
+text_image_video_to_video,Kling VIDEO O1 Pro (klingai:kling@o1),runware,Playground,—,mid,false,,2025-01,"kling, video-generation, video-editing, multimodal, instruction-editing, reference-control, mvl, text-to-video",
+text_image_video_to_video,Kling VIDEO O1 Standard (klingai:kling@o1-standard),runware,Playground,—,mid,false,,2025-01,"kling, video-generation, video-editing, multimodal, instruction-editing, reference-control, mvl, text-to-video",
+text_image_video_to_video,KlingAI Lip-Sync (klingai:7@1),runware,Playground,—,mid,false,,2025-01,"klingai, video, lip-sync, audio-video, face-alignment, speech-sync, video editing, video-to-video",
+text_image_video_to_video,lipsync-2 (sync:lipsync-2@1),runware,Playground,—,mid,false,,2025-01,"lipsync, video-editing, zero-shot, lip-sync, style-preservation, audio-to-video, post-production, video editing",
+text_image_video_to_video,LTX-2 Retake (lightricks:3@1),runware,Playground,—,mid,false,,2025-01,"lightricks, video-editing, retake, segment-editing, replace-video, replace-audio, precision, video editing",
+text_image_video_to_video,P-Video-Animate (prunaai:p-video@animate),runware,Playground,—,mid,false,,2025-01,"prunaai, p-video-animate, motion-transfer, image-to-video, video-to-video, character-animation, reference-image, audio-preserve",
+text_image_video_to_video,PixVerse V4 (pixverse:1@2),runware,Playground,—,mid,false,,2025-01,"Video, PixVerse, Text To Video, Image To Video, T2V, I2V, Partner, video editing",
+text_image_video_to_video,PixVerse V6 (pixverse:1@8),runware,Playground,—,mid,false,,2026-01,"pixverse, video-generation, image-to-video, text-to-video, transition, video-extend, cinematic-control, motion-realism",
+text_image_video_to_video,Ray3.2 (luma:ray@3.2),runware,Playground,—,mid,false,,2025-06,"text-to-video, image-to-video, video-to-video, I2V, T2V, video editing",
+text_image_video_to_video,react-1 (sync:react-1@1),runware,Playground,—,mid,false,,2025-01,"react-1, video-editing, performance-control, identity-preservation, post-direction, emotion-guidance, dubbing, video editing",
+text_image_video_to_video,Runway Aleph (runway:2@1),runware,Playground,—,expensive,false,,2025-01,"runway, video, text-to-video, image-to-video, aleph, cinematic, high-fidelity, research",
+text_image_video_to_video,Seedance 2.0 (bytedance:seedance@2.0),runware,$0.10/sec (480p est.),$0.20/sec (720p est.),mid,false,,2026-02,"text-to-video, I2V, T2V, video editing, video-to-video, first-last frame, motion generation, cinematic motion",
+text_image_video_to_video,SkyReels V4 (skywork:skyreels@v4),runware,Playground,—,mid,false,,2025-01,"skyreels, video-generation, text-to-video, image-to-video, reference-to-video, video-editing, video-extension, native-audio",
+text_image_video_to_video,Sora 2 (openai:3@1),runware,Playground,—,mid,false,,2025-01,"OpenAI, Sora, Sora 2, Text To Video, Image To Video, Video To Video, I2V, T2V",
+text_image_video_to_video,sync-3 (sync:3@0),runware,Playground,—,mid,false,,2025-01,"sync, sync.so, lipsync, sync-3, video, audio, third-party, video editing",
+text_image_video_to_video,VEED Fabric 1.0 (veed:fabric@1.0),runware,Playground,—,mid,false,,2025-01,"veed, fabric-1.0, image-to-video, audio-to-video, lip-sync, talking-video, facial-animation, expressive-motion",
+text_image_video_to_video,Veo 3.1 (google:3@2),runware,Playground,—,mid,false,,2025-01,"Google, Veo, Text-to-video, Audio-video, Cinematic, Multimodal, Realistic-motion, I2V",
+text_image_video_to_video,Veo 3.1 Fast (google:3@3),runware,Playground,—,mid,false,,2025-06,"Google, Veo, Text-to-video, Fast, Low-latency, Cinematic, Multimodal, Audio-video",
+text_image_video_to_video,Vidu 2.0 (vidu:2@0),runware,Playground,—,mid,false,,2025-01,"Video, Vidu, Vidu 2.0, Reference, T2V, Partner, I2V, video editing",
+text_image_video_to_video,Wan2.7 (alibaba:wan@2.7),runware,$0.05/sec est.,—,cheap,false,,2026-02,"wan-series, wan2.7, flash, image-to-video, audio-to-video, fast-inference, distilled, motion-realism",

@@ -1,0 +1,8 @@
+{
+  "name": "btai-prototype-pdf-pipeline",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pdfkit": "^0.17.1"
+  }
+}

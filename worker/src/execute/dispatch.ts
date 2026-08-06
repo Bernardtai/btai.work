@@ -1,0 +1,1193 @@
+import {
+  NEEDS_REQUOTE_CODE,
+  REGION_BLOCKED_NEEDS_REQUOTE_MESSAGE,
+  WORKER_GEO_UNAVAILABLE_CODE,
+} from '../geo';
+import { getSkillRunner } from '../skills/index';
+import {
+  createLiveProviderRegistry,
+  createMockProviderRegistry,
+  getProviderRegistry,
+  type ProviderRegistry,
+} from '../providers/registry';
+import {
+  bytesToDataUrl,
+  createRunwareClient,
+  isSeedreamModelId,
+  resolveSeedreamImageSize,
+  toRunwareModelId,
+} from '../providers/runware';
+import { mockI2iTransformPng, mockMp4Bytes, mockPngBytes } from '../providers/mock-ai';
+import { creditsForTokenUsage, creditsFromCatalogFlat } from './credits';
+import { researchArtifactKey, writeTextArtifact } from './artifact';
+import { CatalogResolveError, pickPreferredBinding, resolveWorkerStep } from './resolve';
+import {
+  computeOutpaintExtents,
+  isContentPolicyError,
+  isProviderSizeRejectError,
+  parseSizeSafe,
+  targetSizeForBrief,
+  pngAspectMismatch,
+} from './image-fulfillment';
+import { readPngDimensions } from '../skills/handlers/png-fit';
+import type {
+  ExecuteCatalogWorkerOptions,
+  ExecuteLaneCOptions,
+  ExecuteStepFailure,
+  ExecuteStepInput,
+  ExecuteStepResult,
+  ExecuteStepSuccess,
+  ResolvedWorkerStep,
+} from './types';
+import {
+  LLM_STEP_TIMEOUT_MS,
+  LOCAL_TOOL_TIMEOUT_MS,
+  MEDIA_STEP_TIMEOUT_MS,
+  TimeoutError,
+  withTimeout,
+} from './timeouts';
+
+function fail(
+  workerId: string,
+  errorCode: string,
+  errorMessage: string,
+  opts: {
+    lane?: ExecuteStepFailure['lane'];
+    captured?: number;
+    details?: Record<string, unknown>;
+  } = {},
+): ExecuteStepFailure {
+  return {
+    ok: false,
+    worker_id: workerId,
+    lane: opts.lane,
+    error_code: errorCode,
+    error_message: errorMessage,
+    captured_credits_so_far: opts.captured ?? 0,
+    rerun_hint: 'edit_input',
+    details: opts.details,
+  };
+}
+
+function userTextFromInput(input: ExecuteStepInput): string {
+  const text =
+    (typeof input.text === 'string' && input.text) ||
+    (typeof input.markdown === 'string' && input.markdown) ||
+    '';
+  return text.trim();
+}
+
+function abilityOptions(abilities: Record<string, unknown> | undefined): {
+  max_output_tokens?: number;
+  temperature_default?: number;
+} {
+  const options = abilities?.options;
+  if (!options || typeof options !== 'object') return {};
+  const o = options as Record<string, unknown>;
+  return {
+    max_output_tokens:
+      typeof o.max_output_tokens === 'number' ? o.max_output_tokens : undefined,
+    temperature_default:
+      typeof o.temperature_default === 'number' ? o.temperature_default : undefined,
+  };
+}
+
+function resolveRegistry(opts: ExecuteCatalogWorkerOptions): ProviderRegistry {
+  if (opts.mockAiProviders) {
+    return createMockProviderRegistry();
+  }
+  if (opts.openRouterApiKey) {
+    return createLiveProviderRegistry({
+      openRouterApiKey: opts.openRouterApiKey,
+      allowMockTextFallback: false,
+    });
+  }
+  return getProviderRegistry();
+}
+
+async function runLaneA(
+  opts: ExecuteCatalogWorkerOptions,
+  captured: number,
+): Promise<ExecuteStepResult> {
+  const resolved = resolveWorkerStep(opts.catalog, opts.workerId);
+  const skillId = resolved.skill_id!;
+  const runner = getSkillRunner();
+  const config = {
+    ...(resolved.config_defaults ?? {}),
+    ...(typeof opts.input.config === 'object' && opts.input.config
+      ? (opts.input.config as Record<string, unknown>)
+      : {}),
+  };
+
+  const flat = creditsFromCatalogFlat(
+    opts.catalog.rate_cards,
+    resolved.rate_card_ids,
+    0,
+  );
+
+  const outcome = await runner.run({
+    skill_id: skillId,
+    input: opts.input as Record<string, unknown>,
+    config,
+    config_schema: resolved.config_schema,
+    flat_credits: flat || undefined,
+  });
+
+  if (!outcome.ok) {
+    return fail(opts.workerId, outcome.code.toUpperCase(), outcome.message, {
+      lane: 'A',
+      captured,
+      details: outcome.details,
+    });
+  }
+
+  // P0-A: stub / degraded skill outcomes must never become step success or Capture.
+  // Handlers may return ok:true with runtime_status ≠ ready (needs_container, etc.).
+  if (outcome.runtime_status !== 'ready') {
+    return fail(opts.workerId, 'RUNTIME_UNAVAILABLE', `Skill runtime not ready: ${outcome.runtime_status}`, {
+      lane: 'A',
+      captured,
+      details: {
+        runtime_status: outcome.runtime_status,
+        skill_id: skillId,
+        warnings: outcome.warnings,
+        ...(outcome.artifact.meta ? { artifact_meta: outcome.artifact.meta } : {}),
+      },
+    });
+  }
+
+  const text = outcome.artifact.text ?? '';
+  const bytes =
+    outcome.artifact.bytes instanceof Uint8Array && outcome.artifact.bytes.byteLength > 0
+      ? outcome.artifact.bytes
+      : null;
+  const mime = outcome.artifact.mime ?? (bytes ? 'application/octet-stream' : 'text/plain; charset=utf-8');
+  const artifactKey =
+    outcome.artifact.artifact_key ??
+    researchArtifactKey(
+      opts.workerId,
+      opts.artifactPrefix ?? 'artifacts/skills',
+      mime,
+    );
+
+  if (bytes) {
+    if (opts.assets) {
+      await opts.assets.put(artifactKey, bytes, {
+        httpMetadata: { contentType: mime },
+      });
+    }
+  } else {
+    await writeTextArtifact(opts.assets, artifactKey, text || '(empty)', mime);
+  }
+
+  const credits = outcome.usage.credits;
+  await opts.credits?.onCaptureStep?.(credits, {
+    worker_id: opts.workerId,
+    step_index: 0,
+  });
+
+  const success: ExecuteStepSuccess = {
+    ok: true,
+    worker_id: opts.workerId,
+    lane: 'A',
+    artifact_key: artifactKey,
+    artifact_text: text || undefined,
+    mime,
+    usage: {
+      credits,
+      skill_id: skillId,
+      unit: outcome.usage.unit,
+      unit_count: outcome.usage.unit_count,
+      model_route: resolved.model_route,
+    },
+  };
+  return success;
+}
+
+function openRouterBindingsInPriority(resolved: ReturnType<typeof resolveWorkerStep>) {
+  return [...resolved.bindings]
+    .filter((b) => b.provider === 'openrouter')
+    .sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
+}
+
+/** @deprecated Removed — ADR-0008 / ADR-0015 forbid cross-logical-model region fallback. */
+export const LANE_B_REGION_FALLBACK_MODELS: readonly string[] = [];
+
+export function isOpenRouterRegionBlockedError(message: string): boolean {
+  return /(?:\b403\b|not available in your region|unavailable in (?:your|this) region)/i.test(
+    message,
+  );
+}
+
+async function runLaneB(
+  opts: ExecuteCatalogWorkerOptions,
+  captured: number,
+): Promise<ExecuteStepResult> {
+  const resolved = resolveWorkerStep(opts.catalog, opts.workerId);
+  const preferred = pickPreferredBinding(resolved);
+  const candidates =
+    preferred?.provider === 'openrouter'
+      ? openRouterBindingsInPriority(resolved)
+      : preferred
+        ? [preferred]
+        : [];
+  if (candidates.length === 0) {
+    return fail(
+      opts.workerId,
+      'BINDING_MISSING',
+      `No provider binding for Lane B worker ${opts.workerId}`,
+      { lane: 'B', captured },
+    );
+  }
+
+  const text = userTextFromInput(opts.input);
+  if (!text) {
+    return fail(opts.workerId, 'INPUT_REQUIRED', 'Research input text is required.', {
+      lane: 'B',
+      captured,
+    });
+  }
+
+  const optsAbilities = abilityOptions(resolved.abilities);
+  const registry = resolveRegistry(opts);
+
+  let result;
+  const errors: string[] = [];
+  const attempted = new Set<string>();
+  const tryExecute = async (provider: string, providerModelId: string) => {
+    attempted.add(providerModelId);
+    return registry.executeText({
+      provider,
+      provider_model_id: providerModelId,
+      model_route: resolved.model_route,
+      system_prompt: resolved.base_prompt,
+      user_text: text,
+      max_output_tokens: optsAbilities.max_output_tokens ?? 2048,
+      temperature: optsAbilities.temperature_default ?? 0.4,
+    });
+  };
+
+  for (const binding of candidates) {
+    try {
+      result = await tryExecute(binding.provider, binding.provider_model_id);
+      break;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      errors.push(`${binding.provider_model_id}: ${message}`);
+      // Same logical model only — try next OpenRouter binding (e.g. region 403 on primary).
+      continue;
+    }
+  }
+
+  // ADR-0008 / asia_default_capability_closed: NEVER inject cross-logical-model
+  // fallbacks (former LANE_B_REGION_FALLBACK_MODELS DeepSeek/Kimi). Fail closed → requote.
+  if (!result) {
+    const regionBlocked = errors.some((entry) => isOpenRouterRegionBlockedError(entry));
+    if (regionBlocked) {
+      return fail(opts.workerId, WORKER_GEO_UNAVAILABLE_CODE, REGION_BLOCKED_NEEDS_REQUOTE_MESSAGE, {
+        lane: 'B',
+        captured,
+        details: {
+          attempted: [...attempted],
+          failure_kind: NEEDS_REQUOTE_CODE,
+          policy: 'asia_default_capability_closed',
+        },
+      });
+    }
+    return fail(opts.workerId, 'PROVIDER_EXECUTE_FAILED', errors.join(' | ') || 'all bindings failed', {
+      lane: 'B',
+      captured,
+      details: { attempted: [...attempted] },
+    });
+  }
+
+  const credits = creditsForTokenUsage(
+    opts.catalog.rate_cards,
+    resolved.rate_card_ids,
+    result.usage.input_tokens ?? 0,
+    result.usage.output_tokens ?? 0,
+  );
+
+  const artifactKey = researchArtifactKey(
+    opts.workerId,
+    opts.artifactPrefix ?? 'artifacts',
+  );
+  await writeTextArtifact(opts.assets, artifactKey, result.text);
+
+  await opts.credits?.onCaptureStep?.(credits, {
+    worker_id: opts.workerId,
+    step_index: 0,
+  });
+
+  return {
+    ok: true,
+    worker_id: opts.workerId,
+    lane: 'B',
+    artifact_key: artifactKey,
+    artifact_text: result.text,
+    mime: 'text/markdown; charset=utf-8',
+    usage: {
+      credits,
+      input_tokens: result.usage.input_tokens,
+      output_tokens: result.usage.output_tokens,
+      provider: result.usage.provider,
+      model_route: resolved.model_route,
+      provider_usage: result.usage,
+    },
+  };
+}
+
+async function withStepTimeout(
+  work: Promise<ExecuteStepResult>,
+  ms: number,
+  code: string,
+  message: string,
+  workerId: string,
+  captured: number,
+  lane?: ExecuteStepFailure['lane'],
+): Promise<ExecuteStepResult> {
+  try {
+    return await withTimeout(work, ms, code, message);
+  } catch (error) {
+    if (error instanceof TimeoutError) {
+      return fail(workerId, error.code, error.message, { captured, lane });
+    }
+    throw error;
+  }
+}
+
+/**
+ * Execute one Catalog Worker via Lane A｜B (C via executeLaneC).
+ * Thin Runware I2V / T2I shortcuts for media workers (even if catalog marks Lane C).
+ * Server-side only. Credits hooks optional — usage.credits always computed when possible.
+ *
+ * Timeouts: local tool 30s; text LLM 90s; thin media aligned with Runware poll (~10 min).
+ */
+export async function executeCatalogWorker(
+  opts: ExecuteCatalogWorkerOptions,
+): Promise<ExecuteStepResult> {
+  const captured = opts.capturedCreditsSoFar ?? 0;
+
+  let resolved;
+  try {
+    resolved = resolveWorkerStep(opts.catalog, opts.workerId);
+  } catch (error) {
+    if (error instanceof CatalogResolveError) {
+      return fail(opts.workerId, error.code, error.message, { captured });
+    }
+    throw error;
+  }
+
+  if (canThinI2v(resolved)) {
+    return withStepTimeout(
+      runThinI2v(opts, resolved, captured),
+      MEDIA_STEP_TIMEOUT_MS,
+      'STEP_TIMEOUT',
+      `LLM/media step exceeded ${MEDIA_STEP_TIMEOUT_MS / 1000}s.`,
+      opts.workerId,
+      captured,
+      'C',
+    );
+  }
+
+  if (canThinOutpaint(resolved)) {
+    return withStepTimeout(
+      runThinOutpaint(opts, resolved, captured),
+      MEDIA_STEP_TIMEOUT_MS,
+      'STEP_TIMEOUT',
+      `LLM/media step exceeded ${MEDIA_STEP_TIMEOUT_MS / 1000}s.`,
+      opts.workerId,
+      captured,
+      'C',
+    );
+  }
+
+  if (canThinI2i(resolved)) {
+    return withStepTimeout(
+      runThinI2i(opts, resolved, captured),
+      MEDIA_STEP_TIMEOUT_MS,
+      'STEP_TIMEOUT',
+      `LLM/media step exceeded ${MEDIA_STEP_TIMEOUT_MS / 1000}s.`,
+      opts.workerId,
+      captured,
+      'C',
+    );
+  }
+
+  if (canThinT2i(resolved)) {
+    return withStepTimeout(
+      runThinT2i(opts, resolved, captured),
+      MEDIA_STEP_TIMEOUT_MS,
+      'STEP_TIMEOUT',
+      `LLM/media step exceeded ${MEDIA_STEP_TIMEOUT_MS / 1000}s.`,
+      opts.workerId,
+      captured,
+      'C',
+    );
+  }
+
+  if (resolved.lane === 'C') {
+    return fail(
+      opts.workerId,
+      'LANE_C_USE_EXECUTE_LANE_C',
+      'Hybrid workers must use executeLaneC with explicit steps (no Crew DoD this phase).',
+      { lane: 'C', captured },
+    );
+  }
+
+  if (resolved.lane === 'A') {
+    return withStepTimeout(
+      runLaneA(opts, captured),
+      LOCAL_TOOL_TIMEOUT_MS,
+      'TOOL_TIMEOUT',
+      `Local tool step exceeded ${LOCAL_TOOL_TIMEOUT_MS / 1000}s.`,
+      opts.workerId,
+      captured,
+      'A',
+    );
+  }
+
+  return withStepTimeout(
+    runLaneB(opts, captured),
+    LLM_STEP_TIMEOUT_MS,
+    'STEP_TIMEOUT',
+    `LLM step exceeded ${LLM_STEP_TIMEOUT_MS / 1000}s.`,
+    opts.workerId,
+    captured,
+    'B',
+  );
+}
+
+function canThinI2v(resolved: ResolvedWorkerStep): boolean {
+  const outs =
+    resolved.worker.output_modalities ??
+    (resolved.abilities?.output_modalities as string[] | undefined) ??
+    [];
+  if (!outs.includes('video')) return false;
+  const runware = resolved.bindings.find((b) => b.provider === 'runware');
+  return Boolean(runware?.provider_model_id);
+}
+
+function canThinOutpaint(resolved: ResolvedWorkerStep): boolean {
+  const family = resolved.worker.role_family;
+  const opts = resolved.abilities?.options as Record<string, unknown> | undefined;
+  const isExtender =
+    family === 'image_extender' ||
+    resolved.worker.id.startsWith('image_extender.') ||
+    opts?.task_type === 'outpaint';
+  if (!isExtender) return false;
+  const runware = resolved.bindings.find((b) => b.provider === 'runware');
+  return Boolean(runware?.provider_model_id);
+}
+
+function isImageEditorWorker(resolved: ResolvedWorkerStep): boolean {
+  if (resolved.worker.id.startsWith('image_editor.')) return true;
+  const tags = resolved.worker.search_tags ?? [];
+  // Do not treat bare "i2i" as editor — T2I designers also advertise i2i.
+  return tags.some((t) =>
+    /^(image-edit|planning:use-for-image-edits)$/i.test(t.trim()),
+  );
+}
+
+/**
+ * Image→image (style / instruction edit). Takes precedence over thin T2I for editors.
+ */
+function canThinI2i(resolved: ResolvedWorkerStep): boolean {
+  if (canThinOutpaint(resolved)) return false;
+  if (!isImageEditorWorker(resolved)) return false;
+  const outs =
+    resolved.worker.output_modalities ??
+    (resolved.abilities?.output_modalities as string[] | undefined) ??
+    [];
+  if (!outs.includes('image') || outs.includes('video')) return false;
+  const runware = resolved.bindings.find((b) => b.provider === 'runware');
+  return Boolean(runware?.provider_model_id);
+}
+
+function canThinT2i(resolved: ResolvedWorkerStep): boolean {
+  if (canThinOutpaint(resolved)) return false;
+  if (canThinI2i(resolved)) return false;
+  const outs =
+    resolved.worker.output_modalities ??
+    (resolved.abilities?.output_modalities as string[] | undefined) ??
+    [];
+  if (!outs.includes('image') || outs.includes('video')) return false;
+  const runware = resolved.bindings.find((b) => b.provider === 'runware');
+  return Boolean(runware?.provider_model_id);
+}
+
+/**
+ * Thin Runware T2I for graphic_designer-style workers (text → still image).
+ * Preventive Seedream size clamp only — no silent paid/local recovery chain (HITL).
+ * Wrong aspect after success → FULFILLMENT_UNMET so chat can ask before appending a fix step.
+ */
+async function runThinT2i(
+  opts: ExecuteCatalogWorkerOptions,
+  resolved: ResolvedWorkerStep,
+  captured: number,
+): Promise<ExecuteStepResult> {
+  if (opts.mockAiProviders) {
+    const bytes = mockPngBytes();
+    const artifactKey = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/t2i/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}.png`;
+    if (opts.assets) {
+      await opts.assets.put(artifactKey, bytes, {
+        httpMetadata: { contentType: 'image/png' },
+      });
+    }
+    const credits = creditsFromCatalogFlat(opts.catalog.rate_cards, resolved.rate_card_ids, 1);
+    await opts.credits?.onCaptureStep?.(credits, { worker_id: opts.workerId, step_index: 0 });
+    return {
+      ok: true,
+      worker_id: opts.workerId,
+      lane: 'B',
+      artifact_key: artifactKey,
+      mime: 'image/png',
+      usage: {
+        credits,
+        provider: 'mock',
+        model_route: resolved.model_route,
+        unit: 'image',
+        unit_count: 1,
+        provider_usage: {
+          provider: 'mock',
+          model_route: resolved.model_route,
+          image_count: 1,
+        },
+      },
+    };
+  }
+
+  const apiKey = opts.runwareApiKey?.trim();
+  if (!apiKey) {
+    return fail(opts.workerId, 'RUNWARE_API_KEY_MISSING', 'Runware API key required for T2I.', {
+      lane: 'B',
+      captured,
+    });
+  }
+
+  const rawPrompt =
+    userTextFromInput(opts.input) ||
+    resolved.base_prompt ||
+    '';
+  // Hard guard: truncate to soft/hard limits — never send prior Markdown dumps.
+  const { composeT2iPositivePrompt } = await import('../planner/step-context');
+  const prompt = composeT2iPositivePrompt(rawPrompt);
+  if (!prompt.trim()) {
+    return fail(opts.workerId, 'INPUT_REQUIRED', 'T2I requires a text prompt.', {
+      lane: 'B',
+      captured,
+    });
+  }
+
+  const binding = resolved.bindings.find((b) => b.provider === 'runware')!;
+  const model = toRunwareModelId(binding.provider_model_id);
+  const defaults = resolved.config_defaults ?? {};
+  const defaultSize =
+    (typeof defaults.image_size === 'string' && defaults.image_size) || '2048x2048';
+  // Preventive clamp only (not a recovery loop). Legacy 1024x1024 → Seedream band.
+  const imageSize = isSeedreamModelId(model)
+    ? resolveSeedreamImageSize({ prompt, defaultSize })
+    : defaultSize;
+
+  const rw = createRunwareClient({
+    apiKey,
+    fetchImpl: opts.fetchImpl,
+  });
+  const taskUUID = crypto.randomUUID();
+
+  let image;
+  try {
+    image = await rw.submitAndPollT2I({
+      model,
+      prompt,
+      taskUUID,
+      imageSize,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const sizeReject = isProviderSizeRejectError(message);
+    const { classifyProviderFailure: classify } = await import('../providers/failure-classify');
+    const failure_kind = classify(message, { errorCode: 'PROVIDER_EXECUTE_FAILED' });
+    return fail(opts.workerId, 'PROVIDER_EXECUTE_FAILED', message, {
+      lane: 'B',
+      captured,
+      details: {
+        failure_kind,
+        ...(sizeReject ? { recovery_reason: 'size_reject', attempted_size: imageSize } : {}),
+        ...(isContentPolicyError(message) ? { reason: 'content_policy' } : {}),
+      },
+    });
+  }
+
+  const artifactKey = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/t2i/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}.png`;
+  if (opts.assets) {
+    await opts.assets.put(artifactKey, image.bytes, {
+      httpMetadata: { contentType: 'image/png' },
+    });
+  }
+
+  // Case A: image exists but does not fulfill brief aspect — do NOT mark step success.
+  // Persist bytes so a later fit step / re-run can use R2; fail for HITL offer.
+  const mismatch = pngAspectMismatch(image.bytes, prompt);
+  if (mismatch.mismatch && mismatch.hint) {
+    return fail(
+      opts.workerId,
+      'FULFILLMENT_UNMET',
+      `Image aspect does not match the brief (got ${mismatch.width}×${mismatch.height}, expected ${mismatch.hint}).`,
+      {
+        lane: 'B',
+        captured,
+        details: {
+          recovery_reason: 'wrong_aspect',
+          target_aspect: mismatch.hint,
+          width: mismatch.width,
+          height: mismatch.height,
+          artifact_key: artifactKey,
+          suggested_worker: 'image_converter.utility.local',
+        },
+      },
+    );
+  }
+
+  const credits = creditsFromCatalogFlat(
+    opts.catalog.rate_cards,
+    resolved.rate_card_ids,
+    1,
+  );
+
+  await opts.credits?.onCaptureStep?.(credits, {
+    worker_id: opts.workerId,
+    step_index: 0,
+  });
+
+  return {
+    ok: true,
+    worker_id: opts.workerId,
+    lane: 'B',
+    artifact_key: artifactKey,
+    mime: 'image/png',
+    usage: {
+      credits,
+      provider: 'runware',
+      model_route: resolved.model_route,
+      unit: 'image',
+      unit_count: 1,
+      provider_usage: {
+        provider: 'runware',
+        model_route: resolved.model_route,
+        provider_cost_usd: image.cost,
+        image_count: 1,
+      },
+    },
+  };
+}
+
+/**
+ * Thin I2I for image_editor workers (seed image + style/instruction → edited image).
+ * Live path uses Runware imageInference + referenceImages (same contract as generateEndScene).
+ * Missing image fails closed (INPUT_REQUIRED) — never silently degrade to T2I.
+ */
+async function runThinI2i(
+  opts: ExecuteCatalogWorkerOptions,
+  resolved: ResolvedWorkerStep,
+  captured: number,
+): Promise<ExecuteStepResult> {
+  const imageBytes = opts.input.image_bytes as Uint8Array | undefined;
+  const imageMime =
+    (typeof opts.input.image_mime === 'string' && opts.input.image_mime) || 'image/jpeg';
+  if (!imageBytes || imageBytes.byteLength === 0) {
+    return fail(
+      opts.workerId,
+      'INPUT_REQUIRED',
+      'Image edit requires an uploaded image (image_bytes).',
+      { lane: 'B', captured },
+    );
+  }
+
+  // Basic MIME gate — reject non-image payloads early.
+  if (!/^image\/(png|jpeg|jpg|webp)$/i.test(imageMime)) {
+    return fail(
+      opts.workerId,
+      'INPUT_INVALID',
+      'Image edit accepts PNG, JPEG, or WebP only.',
+      { lane: 'B', captured, details: { image_mime: imageMime } },
+    );
+  }
+
+  const prompt =
+    userTextFromInput(opts.input) ||
+    resolved.base_prompt ||
+    'Edit the image according to the instruction.';
+
+  if (opts.mockAiProviders) {
+    // Deterministic transform of the source — never the solid-blue mockPngBytes placeholder.
+    const bytes = await mockI2iTransformPng(imageBytes);
+    const artifactKey = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/i2i/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}.png`;
+    if (opts.assets) {
+      await opts.assets.put(artifactKey, bytes, {
+        httpMetadata: { contentType: 'image/png' },
+      });
+    }
+    const credits = creditsFromCatalogFlat(opts.catalog.rate_cards, resolved.rate_card_ids, 1);
+    await opts.credits?.onCaptureStep?.(credits, { worker_id: opts.workerId, step_index: 0 });
+    return {
+      ok: true,
+      worker_id: opts.workerId,
+      lane: 'B',
+      artifact_key: artifactKey,
+      mime: 'image/png',
+      usage: {
+        credits,
+        provider: 'mock',
+        model_route: resolved.model_route,
+        unit: 'image',
+        unit_count: 1,
+        provider_usage: {
+          provider: 'mock',
+          model_route: resolved.model_route,
+          image_count: 1,
+        },
+      },
+    };
+  }
+
+  const apiKey = opts.runwareApiKey?.trim();
+  if (!apiKey) {
+    return fail(opts.workerId, 'RUNWARE_API_KEY_MISSING', 'Runware API key required for I2I.', {
+      lane: 'B',
+      captured,
+    });
+  }
+
+  const binding = resolved.bindings.find((b) => b.provider === 'runware')!;
+  const model = toRunwareModelId(binding.provider_model_id);
+  const defaults = resolved.config_defaults ?? {};
+  const imageSize =
+    (typeof defaults.image_size === 'string' && defaults.image_size) || '1024x1024';
+
+  const rw = createRunwareClient({
+    apiKey,
+    fetchImpl: opts.fetchImpl,
+  });
+
+  let image;
+  try {
+    image = await rw.submitAndPollI2I({
+      model,
+      prompt,
+      imageDataUrl: bytesToDataUrl(imageBytes, imageMime),
+      taskUUID: crypto.randomUUID(),
+      imageSize,
+      outputFormat: 'PNG',
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const { classifyProviderFailure: classify } = await import('../providers/failure-classify');
+    const failure_kind = classify(message, { errorCode: 'PROVIDER_EXECUTE_FAILED' });
+    return fail(opts.workerId, 'PROVIDER_EXECUTE_FAILED', message, {
+      lane: 'B',
+      captured,
+      details: { failure_kind },
+    });
+  }
+
+  const mime = image.mime || 'image/png';
+  const ext = mime === 'image/jpeg' ? 'jpg' : 'png';
+  const artifactKey = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/i2i/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}.${ext}`;
+  if (opts.assets) {
+    await opts.assets.put(artifactKey, image.bytes, {
+      httpMetadata: { contentType: mime },
+    });
+  }
+
+  const credits = creditsFromCatalogFlat(
+    opts.catalog.rate_cards,
+    resolved.rate_card_ids,
+    1,
+  );
+  await opts.credits?.onCaptureStep?.(credits, {
+    worker_id: opts.workerId,
+    step_index: 0,
+  });
+
+  return {
+    ok: true,
+    worker_id: opts.workerId,
+    lane: 'B',
+    artifact_key: artifactKey,
+    mime,
+    usage: {
+      credits,
+      provider: 'runware',
+      model_route: resolved.model_route,
+      unit: 'image',
+      unit_count: 1,
+      provider_usage: {
+        provider: 'runware',
+        model_route: resolved.model_route,
+        provider_cost_usd: image.cost,
+        image_count: 1,
+      },
+    },
+  };
+}
+
+/**
+ * Thin Runware outpaint for image_extender workers (seed image → extended canvas).
+ */
+async function runThinOutpaint(
+  opts: ExecuteCatalogWorkerOptions,
+  resolved: ResolvedWorkerStep,
+  captured: number,
+): Promise<ExecuteStepResult> {
+  const apiKey = opts.runwareApiKey?.trim();
+  if (!apiKey) {
+    return fail(opts.workerId, 'RUNWARE_API_KEY_MISSING', 'Runware API key required for outpaint.', {
+      lane: 'B',
+      captured,
+    });
+  }
+
+  const imageBytes = opts.input.image_bytes as Uint8Array | undefined;
+  const imageMime =
+    (typeof opts.input.image_mime === 'string' && opts.input.image_mime) || 'image/png';
+  if (!imageBytes || imageBytes.byteLength === 0) {
+    return fail(
+      opts.workerId,
+      'INPUT_REQUIRED',
+      'Outpaint requires an image (image_bytes).',
+      { lane: 'B', captured },
+    );
+  }
+
+  const prompt =
+    userTextFromInput(opts.input) ||
+    resolved.base_prompt ||
+    '__BLANK__';
+
+  const defaults = resolved.config_defaults ?? {};
+  const config =
+    typeof opts.input.config === 'object' && opts.input.config
+      ? (opts.input.config as Record<string, unknown>)
+      : {};
+  const targetSizeStr =
+    (typeof config.target_size === 'string' && config.target_size) ||
+    (typeof defaults.target_size === 'string' && defaults.target_size) ||
+    targetSizeForBrief(prompt, '2048x2048');
+  const target = parseSizeSafe(targetSizeStr);
+
+  // Prefer IHDR dims; if unknown, assume square mid size.
+  const srcDims = readPngDimensions(imageBytes) ?? { width: 1024, height: 1024 };
+  const extents = computeOutpaintExtents({
+    srcWidth: srcDims.width,
+    srcHeight: srcDims.height,
+    targetWidth: target.width,
+    targetHeight: target.height,
+  });
+  if (!extents) {
+    return fail(
+      opts.workerId,
+      'INPUT_REQUIRED',
+      'Outpaint target must be larger than source image in at least one dimension.',
+      { lane: 'B', captured, details: { src: srcDims, target } },
+    );
+  }
+
+  await opts.onProgress?.('recovering_outpaint', {
+    top: extents.top,
+    bottom: extents.bottom,
+    left: extents.left,
+    right: extents.right,
+    width: extents.width,
+    height: extents.height,
+  });
+
+  const binding = resolved.bindings.find((b) => b.provider === 'runware')!;
+  const model = toRunwareModelId(binding.provider_model_id);
+  const rw = createRunwareClient({
+    apiKey,
+    fetchImpl: opts.fetchImpl,
+  });
+
+  let result;
+  try {
+    result = await rw.submitAndPollOutpaint({
+      model,
+      prompt,
+      imageDataUrl: bytesToDataUrl(imageBytes, imageMime),
+      taskUUID: crypto.randomUUID(),
+      width: extents.width,
+      height: extents.height,
+      outpaint: {
+        top: extents.top,
+        bottom: extents.bottom,
+        left: extents.left,
+        right: extents.right,
+      },
+      mode: 'fast',
+      autoCrop: true,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return fail(opts.workerId, 'PROVIDER_EXECUTE_FAILED', message, {
+      lane: 'B',
+      captured,
+    });
+  }
+
+  const artifactKey = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/outpaint/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}.png`;
+  if (opts.assets) {
+    await opts.assets.put(artifactKey, result.bytes, {
+      httpMetadata: { contentType: 'image/png' },
+    });
+  }
+
+  const credits = creditsFromCatalogFlat(
+    opts.catalog.rate_cards,
+    resolved.rate_card_ids,
+    1,
+  );
+  await opts.credits?.onCaptureStep?.(credits, {
+    worker_id: opts.workerId,
+    step_index: 0,
+  });
+
+  return {
+    ok: true,
+    worker_id: opts.workerId,
+    lane: 'B',
+    artifact_key: artifactKey,
+    mime: 'image/png',
+    usage: {
+      credits,
+      provider: 'runware',
+      model_route: resolved.model_route,
+      unit: 'image',
+      unit_count: 1,
+      provider_usage: {
+        provider: 'runware',
+        model_route: resolved.model_route,
+        provider_cost_usd: result.cost,
+        image_count: 1,
+      },
+    },
+  };
+}
+
+async function runThinI2v(
+  opts: ExecuteCatalogWorkerOptions,
+  resolved: ResolvedWorkerStep,
+  captured: number,
+): Promise<ExecuteStepResult> {
+  const imageBytes = opts.input.image_bytes as Uint8Array | undefined;
+  const imageMime =
+    (typeof opts.input.image_mime === 'string' && opts.input.image_mime) || 'image/jpeg';
+  if (!imageBytes || imageBytes.byteLength === 0) {
+    return fail(
+      opts.workerId,
+      'INPUT_REQUIRED',
+      'I2V requires an image (image_bytes / uploaded asset).',
+      { lane: 'B', captured },
+    );
+  }
+
+  const defaults = resolved.config_defaults ?? {};
+  const durationRaw = Number(defaults.duration_seconds ?? defaults.duration ?? 5);
+  const duration = Math.min(5, Math.max(1, Number.isFinite(durationRaw) ? durationRaw : 5));
+
+  if (opts.mockAiProviders) {
+    const bytes = mockMp4Bytes();
+    const artifactKey = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/i2v/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}.mp4`;
+    if (opts.assets) {
+      await opts.assets.put(artifactKey, bytes, {
+        httpMetadata: { contentType: 'video/mp4' },
+      });
+    }
+    const credits = creditsFromCatalogFlat(
+      opts.catalog.rate_cards,
+      resolved.rate_card_ids,
+      duration,
+    );
+    await opts.credits?.onCaptureStep?.(credits, { worker_id: opts.workerId, step_index: 0 });
+    return {
+      ok: true,
+      worker_id: opts.workerId,
+      lane: 'B',
+      artifact_key: artifactKey,
+      mime: 'video/mp4',
+      usage: {
+        credits,
+        provider: 'mock',
+        model_route: resolved.model_route,
+        unit: 'second',
+        unit_count: duration,
+        provider_usage: {
+          provider: 'mock',
+          model_route: resolved.model_route,
+          duration_seconds: duration,
+        },
+      },
+    };
+  }
+
+  const apiKey = opts.runwareApiKey?.trim();
+  if (!apiKey) {
+    return fail(opts.workerId, 'RUNWARE_API_KEY_MISSING', 'Runware API key required for I2V.', {
+      lane: 'B',
+      captured,
+    });
+  }
+
+  const binding = resolved.bindings.find((b) => b.provider === 'runware')!;
+  const model = toRunwareModelId(binding.provider_model_id);
+  const resolution =
+    (typeof defaults.resolution === 'string' && defaults.resolution) || '480p';
+  const prompt =
+    userTextFromInput(opts.input) ||
+    resolved.base_prompt ||
+    'Animate the image with natural motion.';
+
+  const rw = createRunwareClient({
+    apiKey,
+    fetchImpl: opts.fetchImpl,
+  });
+  const dataUrl = bytesToDataUrl(imageBytes, imageMime);
+  const taskUUID = crypto.randomUUID();
+
+  let video;
+  try {
+    video = await rw.submitAndPollI2V({
+      model,
+      prompt,
+      imageDataUrl: dataUrl,
+      endImageDataUrl: dataUrl,
+      taskUUID,
+      duration,
+      resolution,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return fail(opts.workerId, 'PROVIDER_EXECUTE_FAILED', message, {
+      lane: 'B',
+      captured,
+    });
+  }
+
+  const artifactKey = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/i2v/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}.mp4`;
+  if (opts.assets) {
+    await opts.assets.put(artifactKey, video.bytes, {
+      httpMetadata: { contentType: 'video/mp4' },
+    });
+  }
+
+  const credits = creditsFromCatalogFlat(
+    opts.catalog.rate_cards,
+    resolved.rate_card_ids,
+    duration,
+  );
+
+  await opts.credits?.onCaptureStep?.(credits, {
+    worker_id: opts.workerId,
+    step_index: 0,
+  });
+
+  return {
+    ok: true,
+    worker_id: opts.workerId,
+    lane: 'B',
+    artifact_key: artifactKey,
+    mime: 'video/mp4',
+    usage: {
+      credits,
+      provider: 'runware',
+      model_route: resolved.model_route,
+      unit: 'second',
+      unit_count: duration,
+      provider_usage: {
+        provider: 'runware',
+        model_route: resolved.model_route,
+        duration_seconds: duration,
+        provider_cost_usd: video.cost,
+      },
+    },
+  };
+}
+
+/**
+ * Lane C: sequential A/B steps with progressive capture accounting.
+ * On mid-fail: returns error + captured_credits_so_far; caller may Release remainder.
+ */
+export async function executeLaneC(
+  opts: ExecuteLaneCOptions,
+): Promise<ExecuteStepResult> {
+  let captured = 0;
+  let lastSuccess: ExecuteStepSuccess | null = null;
+
+  for (let i = 0; i < opts.steps.length; i += 1) {
+    const step = opts.steps[i]!;
+    const input: ExecuteStepInput = {
+      ...(opts.input ?? {}),
+      ...(step.input ?? {}),
+      // Pass prior markdown forward when present
+      ...(lastSuccess?.artifact_text
+        ? { prior_report: lastSuccess.artifact_text }
+        : {}),
+    };
+
+    const result = await executeCatalogWorker({
+      catalog: opts.catalog,
+      workerId: step.worker_id,
+      input,
+      assets: opts.assets,
+      openRouterApiKey: opts.openRouterApiKey,
+      artifactPrefix: opts.artifactPrefix,
+      credits: {
+        onCaptureStep: async (credits, meta) => {
+          await opts.credits?.onCaptureStep?.(credits, {
+            ...meta,
+            step_index: i,
+          });
+        },
+        onRelease: opts.credits?.onRelease,
+        onReserve: opts.credits?.onReserve,
+      },
+      capturedCreditsSoFar: captured,
+    });
+
+    if (!result.ok) {
+      await opts.credits?.onRelease?.({
+        worker_id: step.worker_id,
+        error_code: result.error_code,
+      });
+      return {
+        ...result,
+        captured_credits_so_far: captured,
+        rerun_hint: 'rerun',
+        details: {
+          ...result.details,
+          failed_step_index: i,
+          failed_worker_id: step.worker_id,
+        },
+      };
+    }
+
+    captured = Math.round((captured + result.usage.credits) * 100) / 100;
+    lastSuccess = result;
+  }
+
+  if (!lastSuccess) {
+    return fail('lane-c', 'EMPTY_STEPS', 'Lane C requires at least one step.', {
+      lane: 'C',
+      captured: 0,
+    });
+  }
+
+  return {
+    ...lastSuccess,
+    lane: 'C',
+    usage: {
+      ...lastSuccess.usage,
+      credits: captured,
+    },
+  };
+}

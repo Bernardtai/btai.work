@@ -1,0 +1,31 @@
+{
+  "at": "2026-08-02T04:35:11.669Z",
+  "crew": "official.photo-restyle-size-pack",
+  "quote_credits": 3339,
+  "estimated_credits": 3339,
+  "est_platform_usd": 0.0401,
+  "hard_cap_usd": 0.15,
+  "samples": 1,
+  "prior_spent_usd": 1.47165,
+  "projected_total_if_hard_cap": 1.6216,
+  "within_batch_if_hard_cap": true,
+  "line_items": [
+    {
+      "label": "影像編輯（風格重繪）",
+      "credits": 3333
+    },
+    {
+      "label": "尺寸包轉檔（3 個尺寸）",
+      "credits": 6
+    }
+  ],
+  "source": "design/official-crews/idea-to-video-concept/style-frame.png → source.jpg",
+  "source_rights": "Owned fictional origami crane still (idea-to-video style-frame); no people, no third-party IP",
+  "blocker_context": "NEW live after Riverflow negativePrompt removal — not silent retry of FAIL_PROVIDER_PARAM",
+  "size_pack": [
+    "size-1080x1080.png",
+    "size-1080x1350.png",
+    "size-1920x1080.png"
+  ],
+  "note": "TECH RECORD before any paid provider call; samples=1; no retry/model swap"
+}

@@ -1,0 +1,96 @@
+{
+  "crew_id": "official.snow-scene-short",
+  "slice": "aurora-infra-fixed-2026-08-02",
+  "not_retry_of_prior_fail": true,
+  "infra_preflight": {
+    "video_processor_health": true,
+    "url": "http://127.0.0.1:8791"
+  },
+  "product_name": "Snow Scene Short",
+  "crew_version": "v1.1",
+  "generated_at": "2026-08-02T06:07:49.600Z",
+  "input_rights_note": "First-party aurora wallpaper (mobile-wallpaper-outpaint size-1080x1920) converted to JPEG \u2014 no people/brands; see source-provenance.json.",
+  "prompt_summary": "Transform this aurora winter landscape into a ~5s snowy atmosphere short. Dynamic falling snow and subtle aurora motion. No people. No face-lock claim.",
+  "quote_id": "0411e3fd-c74a-4d88-a82e-eb85a0218086",
+  "task_id": "7b0b44fc-143f-4611-868b-d925dd46970c",
+  "max_reserved_credits": 64639,
+  "est_platform_usd": 0.775668,
+  "hard_cap_usd": 0.9,
+  "samples": 1,
+  "actual_provider_cost_usd": 0.3566688,
+  "mock_or_live": "live",
+  "silent": false,
+  "mux_deferred": false,
+  "has_audio": true,
+  "source_sha256": "94010325b3759df65f0090d9bc90d4fc30437c7df418d8fc974b150c043cc771",
+  "media_probe": {
+    "duration": 5,
+    "width": 496,
+    "height": 864,
+    "hasAudio": true,
+    "streams": "h264,video,496,864\naac,audio"
+  },
+  "quality_metrics": {
+    "psnr_source_vs_first": 29.297763,
+    "psnr_end_vs_last": 20.992016,
+    "has_canonical_end_scene": true,
+    "mean_frame_diff_gray160x90": 7.3651147342995165,
+    "width": 496,
+    "height": 864,
+    "duration_sec": 5,
+    "psnr_method": "ffmpeg_psnr_scaled_to_frame_dims"
+  },
+  "artifact_hash": {
+    "sample.mp4": "470d3b18cc9c51d8e95f0e28d9d10d40712d87281bf096c6cd950872a5a763c0",
+    "poster.jpg": "43f48e0d08154fbd3ca5a2654874e69682e21dac87b04fc18b1528014a2107b3",
+    "source-aurora-1080x1920.jpg": "94010325b3759df65f0090d9bc90d4fc30437c7df418d8fc974b150c043cc771"
+  },
+  "preview_lineage": {
+    "source_artifact_sha256": "470d3b18cc9c51d8e95f0e28d9d10d40712d87281bf096c6cd950872a5a763c0",
+    "preview_sha256": "43f48e0d08154fbd3ca5a2654874e69682e21dac87b04fc18b1528014a2107b3",
+    "renderer": "video_frame_extract",
+    "renderer_version": "ffmpeg@frame-0.5s",
+    "rendered_at": "2026-08-02T06:07:49.600Z",
+    "page_or_frame": 1,
+    "honesty_note_en": "Poster from exact downloadable sample.mp4 with verified audio track."
+  },
+  "quality": {
+    "SNOW_A1_ftyp": true,
+    "SNOW_A2_size": true,
+    "SNOW_A3_duration_4_6": true,
+    "SNOW_A4_480p_preset": true,
+    "SNOW_A5_decode_streams": true,
+    "SNOW_A6_psnr_first_ge_15": true,
+    "SNOW_A7_psnr_last_or_temporal": true,
+    "SNOW_A8_motion_frame_diff": true,
+    "SNOW_A9_audio_honest": true,
+    "SNOW_A10_sniff_video": true,
+    "SNOW_A11_bgm_audio_stream": true,
+    "automated_pass": true,
+    "independent_review": {
+      "independent": true,
+      "avg": 4.8,
+      "min": 4,
+      "has_one": false,
+      "pass": true,
+      "evidence": "design/official-crews/snow-scene-short/blind-qa.md"
+    },
+    "verdict": "PASS",
+    "blind_avg": 4.8,
+    "blind_min": 4,
+    "has_one": false,
+    "blind_qa_path": "design/official-crews/snow-scene-short/blind-qa.md"
+  },
+  "web_samples": [
+    "/crew-samples/snow-scene-sample.mp4",
+    "/crew-samples/snow-scene-poster.jpg",
+    "/crew-samples/snow-scene-poster.jpg"
+  ],
+  "no_retry": true,
+  "face_lock_guaranteed": false,
+  "quality_revalidated_at": "2026-08-02T06:10:00.000Z",
+  "quality_revalidation_note": "Initial AUTO_FAIL was measurement bug (unscaled PSNR + last-frame seek past EOF). Remeasured on same artifact; no second I2V.",
+  "ui_replaced": true,
+  "quality_verdict": "PASS",
+  "executable_allowed": true
+}

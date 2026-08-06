@@ -1,0 +1,74 @@
+{
+  "crew_id": "official.document-intelligence",
+  "product_name": "Document Intelligence",
+  "crew_version": "v1.0",
+  "generated_at": "2026-08-02T05:28:18.587Z",
+  "input_rights_note": "Repo fixture-intake.docx — fictional Harbor Loom; rights-clear.",
+  "quote_id": "d5451a22-32d3-46a2-9c7b-283ed3c6e35f",
+  "task_id": "d76c14f5-3a24-47bf-9be2-4a2fd3a5f1d4",
+  "max_reserved_credits": 1,
+  "est_platform_usd": 0.000012,
+  "hard_cap_usd": 0.01,
+  "samples": 1,
+  "actual_provider_cost_usd": 0,
+  "mock_or_live": "live_local",
+  "local_extract_only": true,
+  "not_ocr": true,
+  "artifacts": [
+    "design/official-crews/document-intelligence/intelligence-report.md",
+    "design/official-crews/document-intelligence/source-assumption-ledger.md",
+    "design/official-crews/document-intelligence/fixture-intake.docx"
+  ],
+  "hashes": {
+    "fixture-intake.docx": "33ac99c4cd5e65592f6736852f0f85129c6861ae0f63368d8f0688a29e6a8772",
+    "source-assumption-ledger.md": "20f064c386dd0372b279da04cf04669d200080fbeced271b111048d31bf2e935",
+    "intelligence-report.md": "ab9f9767ef74fd8ee65fdaa3da225939b7b8433f865ed824ff4740faa4cc0b68"
+  },
+  "preview_lineage": {
+    "source_artifact_sha256": "ab9f9767ef74fd8ee65fdaa3da225939b7b8433f865ed824ff4740faa4cc0b68",
+    "preview_sha256": "0498918ae5cf322754dd56fcfa07fe0ffcff229c255ffdb88c60a77ba6a784cb",
+    "renderer": "honest_text_extract",
+    "renderer_version": "sharp@honest-extract-svg-text",
+    "rendered_at": "2026-08-02T05:28:18.586Z",
+    "page_or_frame": 1,
+    "honesty_note_en": "Honest text extract from exact downloadable intelligence-report.md — born-digital extract, not OCR."
+  },
+  "quality": {
+    "DI_A1_honesty_report": true,
+    "DI_A2_honesty_ledger": true,
+    "DI_A3_sections_report": true,
+    "DI_A4_ledger_sections": true,
+    "DI_A5_source_sha": true,
+    "DI_A6_no_fake_http_citations": true,
+    "DI_A7_no_provider_leak": true,
+    "DI_A8_harbor_loom": true,
+    "DI_A9_table_or_sku": true,
+    "DI_A10_sensitive_flag": true,
+    "DI_A11_no_invent_ocr": true,
+    "DI_A12_pointer": true,
+    "DI_A13_distinct_artifacts": true,
+    "DI_A14_inference_none": true,
+    "automated_pass": true,
+    "independent_review": {
+      "independent": true,
+      "avg": 4.8,
+      "min": 4,
+      "has_one": false,
+      "pass": true,
+      "evidence": "design/official-crews/document-intelligence/blind-qa.md"
+    },
+    "verdict": "PASS"
+  },
+  "web_samples": [
+    "/crew-samples/document-intelligence-preview.png",
+    "/crew-samples/document-intelligence-preview.png",
+    "/crew-samples/document-intelligence-sample.md",
+    "/crew-samples/document-intelligence-ledger.md",
+    "/crew-samples/document-intelligence-fixture.docx"
+  ],
+  "ui_replaced": true,
+  "no_retry": true,
+  "executable": true,
+  "publish": true,
+  "featured_rank": 10
+}

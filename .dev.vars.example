@@ -1,0 +1,64 @@
+# Local Wrangler overrides (copy to `.dev.vars`, gitignored).
+#
+# IMPORTANT: When `.dev.vars` exists, Wrangler uses it INSTEAD of `.env`.
+# Copy all required secrets from `.env` plus the localhost URLs below.
+#
+# Required for Google OAuth on localhost:
+PUBLIC_APP_URL=http://localhost:5173
+PUBLIC_API_URL=http://localhost:8787
+PUBLIC_ADMIN_URL=http://localhost:5174
+GOOGLE_REDIRECT_URI=http://localhost:8787/v1/auth/google/callback
+#
+# Also copy from `.env` (minimum for auth):
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+# AUTH_SESSION_SECRET=
+#
+# Playwright / local E2E (development only — never set in production):
+# TEST_SESSION_SECRET=   # long random; required for POST /v1/auth/test-session
+# MOCK_AI_PROVIDERS=1    # mock Runware/OpenRouter at provider boundary ONLY; fail-closed in production
+# SCRIPTED_PLANNER=1     # exact IntentBrief fixtures (scripted Grill) — E2E only; independent of MOCK
+#
+# Daily `npm run dev` = live planner + live providers (when keys present).
+# E2E: `npm run dev:e2e` or Playwright webServer sets MOCK_AI_PROVIDERS=1 SCRIPTED_PLANNER=1
+#      on an isolated port/persist dir — does not pollute daily .dev.vars.
+# Admin bootstrap (when admin_users is empty) — names only; set real values in `.dev.vars`:
+# ADMIN_LOGIN=
+# ADMIN_PASS=
+# Deprecated: BOOTSTRAP_ADMIN_* — do not use for AdminAuth.
+#
+# Snow sample P-full (Task 6 / 11) — secrets only; never put in wrangler.toml vars.
+# When this file exists Wrangler ignores `.env` — copy RUNWARE_API_KEY here for live Tasks.
+# RUNWARE_API_KEY=
+# OPENROUTER_API_KEY=   # Lane B research; vision uses Runware Kimi when RUNWARE set
+#
+# video_processor Worker runtime (Task 7–8) — local HTTP ffmpeg (no CF Container):
+#   Terminal: npm run video-processor:server
+#   Then set:
+VIDEO_PROCESSOR_HTTP_URL=http://127.0.0.1:8791
+# Seed platform BGM for audio_asset_ref platform/snow/music.mp3:
+#   npm run assets:seed:local
+# Mux-only smoke (no Runware): npm run video-processor:smoke [-- --skill]
+# Snow E2E gate (Task 11): npm run snow:e2e:smoke [-- --check|--live]
+# Production uses VIDEO_PROCESSOR Container bind — see containers/video-processor/README.md
+#
+# Stripe Top-up + monthly (optional local — test mode only):
+# STRIPE_API_KEY=sk_test_…
+# STRIPE_ONETIME_1M=price_…
+# STRIPE_WEBHOOK_SECRET=whsec_…   # from `stripe listen --forward-to localhost:8787/v1/webhooks/stripe`
+# STRIPE_MONTHLY_STARTER=price_…
+# STRIPE_MONTHLY_PRO=price_…
+# STRIPE_MONTHLY_EXPERT=price_…
+# STRIPE_PORTAL_RETURN_PATH=/app/profile/subscription
+# SUBSCRIPTIONS_ENABLED=off       # set on only after migration + test prices
+# Without Stripe keys, checkout stays mock so unit smoke still works.
+#
+# Google Cloud Console → OAuth client → Authorized redirect URIs must include:
+#   http://localhost:8787/v1/auth/google/callback
+#
+# Local dev (three terminals — root `npm run dev` is API only, port 8787):
+#   Terminal 1: npm run dev
+#   Terminal 2: cd apps/web && npm run dev
+#   Terminal 3: cd apps/admin && npm run dev   # http://localhost:5174
+# Restart Terminal 1 after editing this file.
+# Apply local D1 migrations once: npm run db:migrate:local

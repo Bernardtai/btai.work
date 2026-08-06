@@ -1,0 +1,15 @@
+{
+  "path": "design/official-crews/snow-scene-short/source-aurora-1080x1920.jpg",
+  "derived_from": "design/official-crews/mobile-wallpaper-outpaint/size-1080x1920.png",
+  "provenance": "First-party Official Crew sample: mobile-wallpaper-outpaint size-1080x1920.png (fictional aurora; no people/brands). Converted to JPEG for Snow Scene I2V input.",
+  "rights": "Platform-generated under Official Crew Launch Standard sample; rights-clear.",
+  "moderation_rationale": "No humans, minors, logos, or third-party brands. Abstract winter aurora landscape.",
+  "avoided_sources": [
+    "design/snow/IMG20260626160103.jpg (prior FAIL_CONTENT_MODERATION)",
+    "design/snow/IMG20260717095318.jpg (prior FAIL_CONTENT_MODERATION)",
+    "all other design/snow/* photos (contain people/minors)"
+  ],
+  "sha256": "94010325b3759df65f0090d9bc90d4fc30437c7df418d8fc974b150c043cc771",
+  "width": 1080,
+  "height": 1920
+}

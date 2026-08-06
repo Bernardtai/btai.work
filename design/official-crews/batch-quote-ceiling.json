@@ -1,0 +1,124 @@
+{
+  "at": "2026-08-02T07:55:49.228Z",
+  "batch_ceiling_usd": 4.5,
+  "provider_cost_note": "Hard stop uses actual Runware includeCost + OpenRouter rate-card USD estimate. Platform Credits→USD is display only.",
+  "snow_source_gate": {
+    "ssot": "design/official-crews/snow-scene-short/next-sample-quote.json",
+    "default_source": "design/official-crews/mobile-wallpaper-outpaint/wallpaper.png",
+    "default_allowed": true,
+    "blocked_sources": [
+      "design/snow/*",
+      "design/snow/IMG20260717095318.jpg",
+      "design/snow/IMG20260626160103.jpg",
+      "design/snow/alternate.jpg",
+      "design/snow/seedream-50-pro-86dfa286.jpg"
+    ],
+    "quote_only_not_executed": true,
+    "no_paid_call_this_session": true,
+    "note": "Blocked sources rejected via realpath before loadEnvKey / Reserve on --live --crew=snow; source cached"
+  },
+  "social_next": {
+    "quote_credits": 12500,
+    "est_platform_usd": 0.15,
+    "hard_cap_usd": 0.25,
+    "samples": 1,
+    "note": "Single live sample only; no retry; ephemeral catalog executable flip in test DB"
+  },
+  "provider_preflight_usd_est": {
+    "social": 0.15,
+    "total_with_ledger": 2.1608
+  },
+  "rows": [
+    {
+      "crew": "official.snow-scene-short",
+      "estimated_credits": 64639,
+      "max_reserved_credits": 64639,
+      "est_platform_usd": 0.7757,
+      "max_platform_usd": 0.7757,
+      "line_items": [
+        {
+          "label": "視覺分析",
+          "credits": 2634
+        },
+        {
+          "label": "終場景圖",
+          "credits": 12000
+        },
+        {
+          "label": "首尾幀 I2V",
+          "credits": 50000
+        },
+        {
+          "label": "靜音 + BGM mux",
+          "credits": 5
+        }
+      ]
+    },
+    {
+      "crew": "official.structured-pdf-studio",
+      "estimated_credits": 4510,
+      "max_reserved_credits": 32510,
+      "est_platform_usd": 0.0541,
+      "max_platform_usd": 0.3901,
+      "line_items": [
+        {
+          "label": "作家（提案文案）",
+          "credits": 500
+        },
+        {
+          "label": "插圖預留（最多 8 sections）",
+          "credits": 32000
+        },
+        {
+          "label": "文件組裝（可編輯 DOCX）",
+          "credits": 10
+        }
+      ]
+    },
+    {
+      "crew": "official.idea-to-video-concept",
+      "estimated_credits": 55000,
+      "max_reserved_credits": 69000,
+      "est_platform_usd": 0.66,
+      "max_platform_usd": 0.828,
+      "line_items": [
+        {
+          "label": "研究員（creative brief）",
+          "credits": 500
+        },
+        {
+          "label": "作家（shot plan）",
+          "credits": 500
+        },
+        {
+          "label": "平面設計師（style frame）",
+          "credits": 4000
+        },
+        {
+          "label": "動畫師（5s I2V）",
+          "credits": 50000
+        }
+      ]
+    },
+    {
+      "crew": "official.social-post-pack",
+      "estimated_credits": 12500,
+      "max_reserved_credits": 12500,
+      "est_platform_usd": 0.15,
+      "max_platform_usd": 0.15,
+      "line_items": [
+        {
+          "label": "作家（貼文文案）",
+          "credits": 500
+        },
+        {
+          "label": "配圖預留（最多 3 張）",
+          "credits": 12000
+        }
+      ]
+    }
+  ],
+  "total_max_reserved_credits": 178649,
+  "total_max_platform_usd": 2.1438,
+  "within_batch_ceiling": true
+}

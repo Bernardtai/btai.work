@@ -1,0 +1,14 @@
+{
+  "id": "inc-input-mode-guess-by-id",
+  "class": "input",
+  "failure_class": "input",
+  "crew_id": "official.structured-pdf-studio",
+  "summary": "UI/Run mapped input by crew-id heuristics; text crews could inherit snow photo upload",
+  "red_test": "worker/src/crew-lifecycle/lifecycle-structural.test.ts",
+  "fixed": true,
+  "reproducer": "input_mode_unknown_or_wrong",
+  "expected_pre_fix_failure": "unknown mode defaulted to snow_photo",
+  "notes": "Canonical JSON input modes + fail-closed unknown",
+  "safe_redacted_inputs": { "note": "no payloads" },
+  "historical_red_to_green": "tryResolveOfficialCrewInputMode fail-closed + assertInputMatchesMode"
+}

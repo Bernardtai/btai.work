@@ -1,0 +1,25 @@
+{
+  "at": "2026-08-02T05:13:49.504Z",
+  "crew": "official.research-brief",
+  "quote_credits": 1000,
+  "estimated_credits": 1000,
+  "est_platform_usd": 0.012,
+  "hard_cap_usd": 0.05,
+  "samples": 1,
+  "prior_spent_usd": 1.653755,
+  "projected_total_if_hard_cap": 1.7038,
+  "within_batch_if_hard_cap": true,
+  "line_items": [
+    {
+      "label": "研究員（來源／假設帳本）",
+      "credits": 500
+    },
+    {
+      "label": "作家（誠實知識簡報）",
+      "credits": 500
+    }
+  ],
+  "source_pack": "design/official-crews/honest-knowledge-brief/source-pack.md",
+  "not_live_web_search": true,
+  "note": "TECH RECORD before paid call; post-ensureHonestyBanner slice (not silent retry); text inference only; hard_cap >= est"
+}

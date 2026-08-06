@@ -1,0 +1,41 @@
+/* Playful studio — showcase theme tokens (default) */
+
+[data-theme="showcase"],
+:root {
+  --ref-page: #0b0811;
+  --ref-surface: #17131f;
+  --ref-surface-raised: #211a2d;
+  --ref-surface-soft: #282033;
+  --ref-text: #fbf8ff;
+  --ref-muted: #aaa1b8;
+  --ref-line: rgb(255 255 255 / 0.08);
+  --ref-purple: #8a55f5;
+  --ref-purple-light: #be8cff;
+  --ref-orange: #ff7a3d;
+  --ref-yellow: #ffc85a;
+  --ref-green: #0fc28b;
+  --ref-blue: #4da8ff;
+  --ref-card-shadow: 0 18px 50px rgb(0 0 0 / 0.32);
+  --ref-soft-shadow: 0 12px 30px rgb(0 0 0 / 0.2);
+}
+
+[data-theme="showcase"][data-mode="light"],
+:root[data-mode="light"] {
+  --ref-page: #f5f2fa;
+  --ref-surface: #ffffff;
+  --ref-surface-raised: #faf8fd;
+  --ref-surface-soft: #f0ebf6;
+  --ref-text: #342d3f;
+  --ref-muted: #8a8294;
+  --ref-line: rgb(60 43 76 / 0.09);
+  --ref-card-shadow: 0 22px 60px rgb(76 50 109 / 0.12);
+  --ref-soft-shadow: 0 10px 30px rgb(76 50 109 / 0.1);
+}
+
+[data-theme="showcase"] {
+  color-scheme: dark;
+}
+
+[data-theme="showcase"][data-mode="light"] {
+  color-scheme: light;
+}

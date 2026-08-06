@@ -1,0 +1,89 @@
+/* 3D clay / toy theme — orange accent, warm charcoal surfaces */
+
+[data-theme="3dtheme"] {
+  --ref-page: #120e0c;
+  --ref-surface: #1c1612;
+  --ref-surface-raised: #261e18;
+  --ref-surface-soft: #2e241c;
+  --ref-text: #faf6f2;
+  --ref-muted: #a89a8e;
+  --ref-line: rgb(255 255 255 / 0.08);
+  /* Map legacy purple accent slots to orange for existing ref-* rules */
+  --ref-purple: #ff6b1a;
+  --ref-purple-light: #ff9a4d;
+  --ref-orange: #e85a0a;
+  --ref-yellow: #ffb347;
+  --ref-green: #2dd4a0;
+  --ref-blue: #5eb8ff;
+  --ref-card-shadow:
+    0 20px 50px rgb(0 0 0 / 0.38),
+    0 4px 12px rgb(255 107 26 / 0.06);
+  --ref-soft-shadow:
+    0 14px 36px rgb(0 0 0 / 0.24),
+    0 2px 8px rgb(255 107 26 / 0.05);
+
+  /* Slightly rounder, toy-like radii */
+  --radius-sm: 0.75rem;
+  --radius-md: 1.15rem;
+  --radius-lg: 1.75rem;
+
+  color-scheme: dark;
+}
+
+[data-theme="3dtheme"][data-mode="light"] {
+  --ref-page: #faf7f4;
+  --ref-surface: #ffffff;
+  --ref-surface-raised: #fffaf6;
+  --ref-surface-soft: #f5ebe3;
+  --ref-text: #2a221c;
+  --ref-muted: #8a7d72;
+  --ref-line: rgb(42 34 28 / 0.1);
+  --ref-card-shadow:
+    0 22px 56px rgb(180 100 40 / 0.14),
+    0 6px 16px rgb(42 34 28 / 0.06);
+  --ref-soft-shadow:
+    0 12px 32px rgb(180 100 40 / 0.1),
+    0 2px 8px rgb(42 34 28 / 0.04);
+
+  color-scheme: light;
+}
+
+[data-theme="3dtheme"] {
+  --color-bg: var(--ref-page);
+  --color-bg-elevated: var(--ref-surface);
+  --color-bg-inset: var(--ref-surface-raised);
+  --color-text: var(--ref-text);
+  --color-text-muted: var(--ref-muted);
+  --color-accent: var(--ref-purple);
+  --color-accent-hover: var(--ref-purple-light);
+  --color-cta: var(--ref-orange);
+  --color-cta-hover: var(--ref-yellow);
+  --color-border-strong: rgb(255 107 26 / 0.35);
+  --color-nav-indicator: var(--ref-purple);
+
+  --gradient-image-overlay: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgb(18 14 12 / 0.35) 55%,
+    rgb(18 14 12 / 0.88) 100%
+  );
+  --gradient-featured: linear-gradient(
+    135deg,
+    rgb(255 107 26 / 0.32) 0%,
+    rgb(255 179 71 / 0.22) 100%
+  );
+}
+
+[data-theme="3dtheme"][data-mode="light"] {
+  --gradient-image-overlay: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.2) 55%,
+    rgb(42 34 28 / 0.72) 100%
+  );
+  --gradient-featured: linear-gradient(
+    135deg,
+    rgb(255 107 26 / 0.18) 0%,
+    rgb(255 179 71 / 0.12) 100%
+  );
+}

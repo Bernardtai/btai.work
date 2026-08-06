@@ -1,0 +1,106 @@
+{
+  "text_image_to_text": {
+    "free": [
+      { "model_name": "Google: Gemma 4 31B (free)" },
+      { "model_name": "NVIDIA: Nemotron 3 Nano Omni (free)" },
+      { "model_name": "Ling-3.0-flash (free)" },
+      { "model_name": "Free Models Router" },
+      { "model_name": "Poolside: Laguna M.1 (free)" }
+    ],
+    "cheap": [
+      { "model_name": "DeepSeek: DeepSeek V4 Flash" },
+      { "model_name": "Qwen: Qwen3.5-Flash" },
+      { "model_name": "ByteDance Seed: Seed-2.0-Mini" },
+      { "model_name": "Z.ai: GLM 4.7 Flash" },
+      { "model_name": "Qwen: Qwen3.5-9B" }
+    ],
+    "mid": [
+      { "model_name": "MoonshotAI: Kimi K2.6" },
+      { "model_name": "DeepSeek: DeepSeek V4 Pro" },
+      { "model_name": "Google: Gemini 3.5 Flash Lite" },
+      { "model_name": "Qwen: Qwen3.5 Plus 2026-04-20" },
+      { "model_name": "MoonshotAI: Kimi K2.5" }
+    ],
+    "expensive": [
+      { "model_name": "Anthropic: Claude Opus 4.8" },
+      { "model_name": "Anthropic: Claude Sonnet 5" },
+      { "model_name": "OpenAI: GPT-5.4 Pro" },
+      { "model_name": "MoonshotAI: Kimi K3" },
+      { "model_name": "Google: Gemini 3.1 Pro Preview" }
+    ]
+  },
+  "text_image_to_image": {
+    "free": [
+      { "model_name": "Z-Image-Turbo (runware:z-image@turbo)" },
+      { "model_name": "Seedream 5.0 Lite (bytedance:seedream@5.0-lite)" },
+      { "model_name": "Kandinsky 5.0 Image Lite (runware:kandinsky-5.0-image-lite@1)" },
+      { "model_name": "Riverflow 2.0 Fast (sourceful:riverflow-2.0@fast)" },
+      { "model_name": "Riverflow 2.5 Fast (sourceful:riverflow-2.5@fast)" }
+    ],
+    "cheap": [
+      { "model_name": "OpenAI: GPT Image 1 Mini" },
+      { "model_name": "Sourceful: Riverflow V2 Fast" },
+      { "model_name": "Sourceful: Riverflow V2.5 Fast" },
+      { "model_name": "Krea: Krea 2 Medium Turbo" },
+      { "model_name": "Google: Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image)" }
+    ],
+    "mid": [
+      { "model_name": "Seedream 5.0 Pro (bytedance:seedream@5.0-pro)" },
+      { "model_name": "Google: Nano Banana Pro (Gemini 3 Pro Image)" },
+      { "model_name": "Black Forest Labs: FLUX.2 Klein 4B" },
+      { "model_name": "Recraft: Recraft V4.1 Pro" },
+      { "model_name": "Sourceful: Riverflow V2.5 Pro" }
+    ],
+    "expensive": [
+      { "model_name": "OpenAI: GPT-5.4 Image 2" },
+      { "model_name": "OpenAI: GPT Image 2" },
+      { "model_name": "Recraft: Recraft V4.1 Pro Vector" },
+      { "model_name": "Krea: Krea 2 Large" },
+      { "model_name": "xAI: Grok Imagine Image Quality" }
+    ]
+  },
+  "text_image_to_video": {
+    "free": [],
+    "cheap": [
+      { "model_name": "Seedance 2.0 Mini (bytedance:seedance@2.0-mini)" },
+      { "model_name": "Wan2.6 Flash (alibaba:wan@2.6-flash)" },
+      { "model_name": "Wan2.7 (alibaba:wan@2.7)" },
+      { "model_name": "LTX-2.3 Fast (lightricks:ltx@2.3-fast)" },
+      { "model_name": "PixVerse V5 Fast (pixverse:1@5-fast)" }
+    ],
+    "mid": [
+      { "model_name": "Seedance 2.0 Fast (bytedance:seedance@2.0-fast)" },
+      { "model_name": "Seedance 2.0 (bytedance:seedance@2.0)" },
+      { "model_name": "Kling VIDEO 3.0 Turbo (klingai:kling-video@3.0-turbo)" },
+      { "model_name": "Kling VIDEO 3.0 Standard (klingai:kling-video@3-standard)" },
+      { "model_name": "Gemini Omni Flash (google:gemini@omni-flash)" }
+    ],
+    "expensive": [
+      { "model_name": "Kling VIDEO 3.0 Omni Pro (klingai:kling-video@o3-pro)" },
+      { "model_name": "Runway Aleph 2.0 (runway:aleph@2.0)" },
+      { "model_name": "Veo 3.1 Lite (google:veo@3.1-lite)" },
+      { "model_name": "Kling VIDEO 3.0 Pro (klingai:kling-video@3-pro)" },
+      { "model_name": "Grok Imagine Video 1.5 (xai:grok-imagine@video-1.5)" }
+    ]
+  },
+  "text_image_video_to_video": {
+    "free": [],
+    "cheap": [
+      { "model_name": "PixVerse Modify (pixverse:modify@0)" }
+    ],
+    "mid": [
+      { "model_name": "Gemini Omni Flash (google:gemini@omni-flash)" },
+      { "model_name": "P-Video-Replace (prunaai:p-video@replace)" },
+      { "model_name": "Seedance 2.0 Fast (bytedance:seedance@2.0-fast)" },
+      { "model_name": "Grok Imagine Video (xai:grok-imagine@video)" },
+      { "model_name": "BytePlus Video Enhancement Standard (bytedance:video-enhancement@standard)" }
+    ],
+    "expensive": [
+      { "model_name": "Runway Aleph 2.0 (runway:aleph@2.0)" },
+      { "model_name": "Topaz Labs Starlight Precise 2.5 (topazlabs:starlight-precise@2.5)" },
+      { "model_name": "BytePlus Video Enhancement Pro (bytedance:video-enhancement@pro)" },
+      { "model_name": "Kling VIDEO 3.0 Omni Pro (klingai:kling-video@o3-pro)" },
+      { "model_name": "lipsync-2-pro (sync:lipsync-2-pro@1)" }
+    ]
+  }
+}

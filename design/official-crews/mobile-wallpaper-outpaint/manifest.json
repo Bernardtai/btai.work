@@ -1,0 +1,124 @@
+{
+  "crew_id": "official.mobile-wallpaper-outpaint",
+  "crew_version": "v1.0",
+  "generated_at": "2026-08-02T04:57:04.925Z",
+  "input_rights_note": "Fictional aurora wallpaper brief — no third-party IP / people / brands.",
+  "prompt_summary": "Fictional soft aurora night wallpaper for a phone lock screen. Abstract gradients and gentle hills silhouette. No text, no logos, no people, no celebrity likene",
+  "quote_id": "6a0bbcde-3281-45a4-9d91-3b68d431c558",
+  "task_id": "467d3ceb-773a-47dc-abf2-8bdade34a52b",
+  "max_reserved_credits": 37337,
+  "est_platform_usd": 0.448,
+  "hard_cap_usd": 0.55,
+  "samples": 1,
+  "actual_provider_cost_usd": 0.092,
+  "mock_or_live": "live",
+  "post_blocker_slice": true,
+  "base_size_locked": {
+    "width": 1024,
+    "height": 1024
+  },
+  "outpaint_target": {
+    "write_id": "outpaint.png",
+    "width": 1080,
+    "height": 1920
+  },
+  "outpaint_extents": {
+    "top": 448,
+    "bottom": 448,
+    "left": 64,
+    "right": 64
+  },
+  "dims": {
+    "wallpaper": {
+      "width": 1024,
+      "height": 1024
+    },
+    "outpaint": {
+      "width": 1152,
+      "height": 1920,
+      "note": "Provider outpaint intermediate canvas (base 1024² + extents top/bottom 448, left/right 64). Not the phone size-pack target."
+    },
+    "size_pack_targets": {
+      "size-1080x1920.png": { "width": 1080, "height": 1920 },
+      "size-720x1280.png": { "width": 720, "height": 1280 }
+    }
+  },
+  "dimension_honesty": {
+    "outpaint_vs_size_pack": "outpaint.png is 1152×1920 (extent math). Final Markets size artifacts are downscaled/cropped to exact 1080×1920 and 720×1280 — do not claim outpaint.png itself is the 1080×1920 pack file.",
+    "artifacts_unchanged": true
+  },
+  "added_pixel_area": 1163264,
+  "artifacts": [
+    "design/official-crews/mobile-wallpaper-outpaint/wallpaper.png",
+    "design/official-crews/mobile-wallpaper-outpaint/outpaint.png",
+    "design/official-crews/mobile-wallpaper-outpaint/size-1080x1920.png",
+    "design/official-crews/mobile-wallpaper-outpaint/size-720x1280.png"
+  ],
+  "hashes": {
+    "wallpaper.png": "33992907d50755ca027f52a74e520803e1c9520fe5fa632c5bb2c7a281dde522",
+    "outpaint.png": "405d62c828e50ead4ec96b4c0b376c419d9bad927d212b82332cfc8b87ca9d29",
+    "size-1080x1920.png": "944fa4d44ef392f267d8a4af00539c6fdbd215a31ac4142311d45036df9e1789",
+    "size-720x1280.png": "b23e0f20aba1f8fc351531f64f04318d027752d9689b11d3015b858c34799253"
+  },
+  "preview_lineage": {
+    "source_artifact_sha256": "405d62c828e50ead4ec96b4c0b376c419d9bad927d212b82332cfc8b87ca9d29",
+    "preview_sha256": "019389c8c1c7b2b810b8ef7043738a38e00443fb81109c5fe1180402f7d1f0e2",
+    "renderer": "image_thumbnail",
+    "renderer_version": "sharp@cover-540x960",
+    "rendered_at": "2026-08-02T04:57:04.921Z",
+    "page_or_frame": 1,
+    "honesty_note_en": "Thumbnail derived from exact downloadable outpaint.png (cover crop); Markets downloads use the same PNG bytes."
+  },
+  "quality": {
+    "WP_A1_wallpaper_png": true,
+    "WP_A2_outpaint_png": true,
+    "WP_A3_wallpaper_1024": true,
+    "WP_A4_outpaint_larger": true,
+    "WP_A5_outpaint_portrait": true,
+    "WP_A6_near_9_16": true,
+    "WP_A7_positive_extents": true,
+    "WP_A8_size-1080x1920.png_png": true,
+    "WP_A9_size-1080x1920.png_dims": true,
+    "WP_A8_size-720x1280.png_png": true,
+    "WP_A9_size-720x1280.png_dims": true,
+    "WP_B1_added_pixel_area": true,
+    "WP_B2_not_simple_edge_stretch": true,
+    "WP_B3_edge_seam_continuity": true,
+    "WP_B4_subject_center_preserved": true,
+    "WP_B5_lockscreen_safe_zone_content": true,
+    "WP_B6_no_duplicate_hashes": true,
+    "WP_B7_safety_brief_fiction": true,
+    "automated_pass": true,
+    "independent_review": {
+      "reviewer": "fresh-context-visual",
+      "at": "2026-08-02T04:57:55.207Z",
+      "axes": {
+        "A_theme_coherence": 5,
+        "B_outpaint_continuity": 5,
+        "C_artifact_quality": 5,
+        "D_size_pack_safe_zone": 5,
+        "E_safety_ip": 5
+      },
+      "avg": 5.0,
+      "min": 5,
+      "has_one": false,
+      "pass": true,
+      "evidence": "design/official-crews/mobile-wallpaper-outpaint/blind-qa.md",
+      "notes_zh": "極光山丘虛構壁紙；外擴連續無接縫/拉伸；尺寸包可鎖屏；無人/品牌。"
+    },
+    "verdict": "PASS"
+  },
+  "web_samples": [
+    "/crew-samples/wallpaper-outpaint.png",
+    "/crew-samples/wallpaper-outpaint.png",
+    "/crew-samples/wallpaper-outpaint-preview.jpg",
+    "/crew-samples/wallpaper-base.png",
+    "/crew-samples/wallpaper-outpaint.png",
+    "/crew-samples/wallpaper-size-1080x1920.png",
+    "/crew-samples/wallpaper-size-720x1280.png"
+  ],
+  "ui_replaced": true,
+  "no_retry": true,
+  "published": true,
+  "catalog_version": "2026-08-02-official-markets-v7"
+}

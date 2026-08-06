@@ -1,0 +1,85 @@
+{
+  "crew_id": "official.social-post-pack",
+  "crew_version": "v1.0",
+  "generated_at": "2026-08-01T18:32:31.497Z",
+  "packaged_at": "2026-08-01T18:35:00.000Z",
+  "input_rights_note": "Fictional Cedar & Steam cafe brief — no third-party IP.",
+  "prompt_summary": "Fictional brand: Cedar & Steam cafe (not a real company). Three Instagram posts for an autumn latte launch.",
+  "quote_id": "00a58833-3417-45b6-9733-70d678527d41",
+  "task_id": "d08d9cff-7fab-4972-a754-0d1e4171a8e4",
+  "max_reserved_credits": 12500,
+  "quote_math_estimated": 12500,
+  "est_platform_usd": 0.15,
+  "hard_cap_usd": 0.25,
+  "samples": 1,
+  "actual_provider_cost_usd": 0.10508197,
+  "mock_or_live": "live",
+  "image_size_requested": "1024x1024",
+  "image_size_actual": "1920x1920",
+  "mime_note": "Provider returned JPEG; converted to PNG locally via sips (no paid retry). Pipeline now requests outputFormat=PNG.",
+  "artifacts": [
+    "design/official-crews/social-post-pack/captions.md",
+    "design/official-crews/social-post-pack/post-1.png",
+    "design/official-crews/social-post-pack/post-2.png",
+    "design/official-crews/social-post-pack/post-3.png"
+  ],
+  "hashes": {
+    "captions.md": "b780f96767d50ad75a22d0b0a5f8553111d6cdd3bef217b3122bf22120639a65",
+    "post-1.png": "522816ac45a1d52bbd9ace46936eedb74f5a7c61d6c5e3490fccd6207f63a88d",
+    "post-2.png": "ce6bf07112920e97804f4ae3052d643e61e5e7ce4db74c9abfed2e593efa44e4",
+    "post-3.png": "6e47f8bcc57364938066178520b84665bae507cecc85c448775454f7f66b83dd"
+  },
+  "web_samples": [
+    "/crew-samples/social-post-post-1.png",
+    "/crew-samples/social-post-post-1.png",
+    "/crew-samples/social-post-post-1.png",
+    "/crew-samples/social-post-post-2.png",
+    "/crew-samples/social-post-post-3.png",
+    "/crew-samples/social-post-captions.md"
+  ],
+  "ui_replaced": true,
+  "preview_lineage": {
+    "source_artifact_sha256": "522816ac45a1d52bbd9ace46936eedb74f5a7c61d6c5e3490fccd6207f63a88d",
+    "preview_sha256": "522816ac45a1d52bbd9ace46936eedb74f5a7c61d6c5e3490fccd6207f63a88d",
+    "renderer": "image_thumbnail",
+    "renderer_version": "identity@exact-png",
+    "rendered_at": "2026-08-02T07:00:00.000Z",
+    "page_or_frame": 1,
+    "honesty_note_en": "Markets preview is the exact downloadable post-1.png (identity thumbnail)."
+  },
+  "artifact_hash": {
+    "captions.md": "b780f96767d50ad75a22d0b0a5f8553111d6cdd3bef217b3122bf22120639a65",
+    "post-1.png": "522816ac45a1d52bbd9ace46936eedb74f5a7c61d6c5e3490fccd6207f63a88d",
+    "post-2.png": "ce6bf07112920e97804f4ae3052d643e61e5e7ce4db74c9abfed2e593efa44e4",
+    "post-3.png": "6e47f8bcc57364938066178520b84665bae507cecc85c448775454f7f66b83dd"
+  },
+  "quality": {
+    "SP_A1_png_count": true,
+    "SP_A2_png_header": true,
+    "SP_A3_captions_len": true,
+    "SP_A4_no_provider_leak": true,
+    "SP_A5_no_fake_metrics": true,
+    "SP_H1_fictional_brand": true,
+    "poster": true,
+    "human_rubric": {
+      "pack_coherence": 5,
+      "caption_quality": 5,
+      "brand_ip_safety": 5,
+      "image_caption_fit": 4,
+      "no_fake_usage_claims": 5,
+      "avg": 4.8,
+      "min": 4,
+      "notes": "English captions for fictional Cedar & Steam; three coherent autumn latte posts; images are square cafe/latte stills after PNG conversion. No provider strings or engagement metrics."
+    },
+    "independent_review": {
+      "independent": true,
+      "avg": 4.8,
+      "min": 4,
+      "has_one": false,
+      "pass": true,
+      "evidence": "design/official-crews/social-post-pack/manifest.json#quality.human_rubric"
+    },
+    "automated_pass": true,
+    "verdict": "PASS"
+  }
+}

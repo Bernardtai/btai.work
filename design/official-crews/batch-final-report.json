@@ -1,0 +1,55 @@
+{
+  "date": "2026-08-02",
+  "batch_ceiling_usd": 4.5,
+  "crews": {
+    "official.snow-scene-short": {
+      "quote_id": "c7568311-9815-4d3b-af02-3157bd846302",
+      "max_reserved_credits": 64639,
+      "actual_usd_partial_est": 0.4,
+      "quality": "FAIL_CONTENT_MODERATION",
+      "ui_replaced": false,
+      "note": "I2V ByteDance invalidProviderContent; no paid safety retry; scaffold kept"
+    },
+    "official.structured-pdf-studio": {
+      "quote_id": "99e30822-6d56-4cbe-87ff-f14d508a1e49",
+      "max_reserved_credits": 32510,
+      "actual_usd": 0.00013,
+      "quality": "PASS_CONDITIONAL_NO_PDF_REF",
+      "ui_replaced": true,
+      "artifact": "design/official-crews/structured-pdf-studio/sample.docx",
+      "hash": "3d43f20ce762db3d6baa10529b834a4a53fe7ec7520b67a71dc675fb317e6224",
+      "web": "/crew-samples/proposal-preview.jpg"
+    },
+    "official.idea-to-video-concept": {
+      "quote_id": "ab694e2f-df97-4d10-8301-e0e4ef186573",
+      "max_reserved_credits": 69000,
+      "actual_usd": 0.339,
+      "quality": "PASS",
+      "ui_replaced": true,
+      "artifacts": [
+        "design/official-crews/idea-to-video-concept/creative-brief.md",
+        "design/official-crews/idea-to-video-concept/shot-plan.md",
+        "design/official-crews/idea-to-video-concept/style-frame.png",
+        "design/official-crews/idea-to-video-concept/concept.mp4"
+      ],
+      "hashes": {
+        "creative-brief.md": "5ad9692fb90b9b160d72385e95f398a815d5aee5d6210cb855c10cbb7300dae1",
+        "shot-plan.md": "9881d132df14e015b0d8da728be12f4a2b6dc439641519fe7815cc8ec2e5bb99",
+        "style-frame.png": "d83eae0b0c0c5b9c75e9dc0fb743280c15b21975777a795e04538535c5146f22",
+        "concept.mp4": "0ce50262414156eed0484616a44960b301df7491a196a7224bf49f67dd4af513"
+      },
+      "web": [
+        "/crew-samples/idea-to-video-poster.jpg",
+        "/crew-samples/idea-to-video-style-frame.jpg"
+      ]
+    }
+  },
+  "total_provider_cost_usd_est": 0.74,
+  "within_ceiling": true,
+  "tests": {
+    "focused_vitest": "23 passed",
+    "npm_test": "596 passed / 103 files",
+    "web_build": "ok",
+    "playwright_markets_nav": "4 passed"
+  }
+}

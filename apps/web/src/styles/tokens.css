@@ -1,0 +1,105 @@
+/* btai.work design tokens — showcase (playful studio) default */
+
+@import "./themes/showcase-tokens.css";
+@import "./themes/pixel-tokens.css";
+@import "./themes/3dtheme-tokens.css";
+@import "./themes/ref-semantics-showcase.css";
+@import "./themes/ref-semantics-3dtheme.css";
+@import "./themes/clay-tokens.css";
+
+:root,
+[data-theme="showcase"] {
+  color-scheme: dark;
+
+  /* Semantic aliases → showcase ref-* tokens */
+  --color-bg: var(--ref-page);
+  --color-bg-elevated: var(--ref-surface);
+  --color-bg-inset: var(--ref-surface-raised);
+  --color-text: var(--ref-text);
+  --color-text-muted: var(--ref-muted);
+  --color-text-inverse: #ffffff;
+  --color-accent: var(--ref-purple);
+  --color-accent-hover: var(--ref-purple-light);
+  --color-cta: var(--ref-orange);
+  --color-cta-hover: var(--ref-yellow);
+  --color-success: var(--ref-green);
+  --color-warning: var(--ref-yellow);
+  --color-error: #f07178;
+  --color-border: var(--ref-line);
+  --color-border-strong: rgb(138 85 245 / 0.35);
+
+  /* Typography */
+  --font-display: "Noto Sans", "Noto Sans TC", "Noto Sans SC", system-ui, sans-serif;
+  --font-body: "Noto Sans", "Noto Sans TC", "Noto Sans SC", system-ui, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+
+  /* Spacing (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+
+  /* Radii — showcase uses soft rounded surfaces */
+  --radius-none: 0;
+  --radius-sm: 0.65rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-full: 9999px;
+
+  /* Shadows — soft studio shadows (not pixel offset) */
+  --shadow-pixel: var(--ref-card-shadow);
+  --shadow-pixel-sm: var(--ref-soft-shadow);
+  --shadow-none: none;
+
+  /* Navigation */
+  --color-nav-bg: var(--ref-surface-raised);
+  --color-nav-active: #ffffff;
+  --color-nav-inactive: var(--ref-muted);
+  --color-nav-indicator: var(--ref-purple);
+
+  /* Image cards */
+  --gradient-image-overlay: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgb(11 8 17 / 0.35) 55%,
+    rgb(11 8 17 / 0.85) 100%
+  );
+  --gradient-featured: linear-gradient(
+    135deg,
+    rgb(138 85 245 / 0.35) 0%,
+    rgb(255 122 61 / 0.28) 100%
+  );
+
+  /* Z-index */
+  --z-base: 0;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-header: 300;
+  --z-overlay: 400;
+  --z-modal: 500;
+  --z-toast: 600;
+}
+
+[data-theme="showcase"][data-mode="light"],
+:root[data-mode="light"] {
+  color-scheme: light;
+
+  --gradient-image-overlay: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.2) 55%,
+    rgb(52 45 63 / 0.75) 100%
+  );
+  --gradient-featured: linear-gradient(
+    135deg,
+    rgb(138 85 245 / 0.2) 0%,
+    rgb(255 122 61 / 0.15) 100%
+  );
+}

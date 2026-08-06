@@ -1,0 +1,53 @@
+/* Clay theme aliases — active under data-theme="3dtheme" for Tailwind @theme */
+
+[data-theme="3dtheme"] {
+  --clay-page: #120e0c;
+  --clay-surface: #1c1612;
+  --clay-raised: #261e18;
+  --clay-soft: #2e241c;
+  --clay-text: #faf6f2;
+  --clay-muted: #a89a8e;
+  --clay-line: rgb(255 255 255 / 0.1);
+  --clay-accent: #ff6b1a;
+  --clay-accent-light: #ff9a4d;
+  --clay-accent-deep: #e85a0a;
+  --clay-accent-soft: rgb(255 107 26 / 0.14);
+  --clay-success: #2dd4a0;
+  --clay-warning: #ffb347;
+  --clay-error: #f07178;
+  --clay-blue: #5eb8ff;
+  --shadow-clay:
+    0 22px 48px rgb(0 0 0 / 0.34),
+    0 6px 16px rgb(255 107 26 / 0.08),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --shadow-clay-soft:
+    0 14px 32px rgb(0 0 0 / 0.22),
+    0 3px 10px rgb(255 107 26 / 0.06);
+
+  --color-bg: var(--clay-page);
+  --color-bg-elevated: var(--clay-surface);
+  --color-text: var(--clay-text);
+  --color-accent: var(--clay-accent);
+  --color-accent-hover: var(--clay-accent-light);
+
+  --radius-clay: 1.75rem;
+  --radius-clay-sm: 1rem;
+  --radius-clay-pill: 9999px;
+}
+
+[data-theme="3dtheme"][data-mode="light"] {
+  --clay-page: #faf7f4;
+  --clay-surface: #ffffff;
+  --clay-raised: #fffaf6;
+  --clay-soft: #f5ebe3;
+  --clay-text: #2a221c;
+  --clay-muted: #8a7d72;
+  --clay-line: rgb(42 34 28 / 0.12);
+  --shadow-clay:
+    0 20px 48px rgb(180 100 40 / 0.12),
+    0 6px 16px rgb(42 34 28 / 0.05),
+    inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --shadow-clay-soft:
+    0 12px 28px rgb(180 100 40 / 0.1),
+    0 2px 8px rgb(42 34 28 / 0.04);
+}

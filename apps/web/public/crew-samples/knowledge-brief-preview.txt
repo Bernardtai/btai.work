@@ -1,0 +1,35 @@
+Honest Knowledge Brief — sample preview (NOT live web search)
+source_artifact_sha256: bfa297503d9ce53687eb1294eed2c2f5f52a9260eea9933ba66005db6f73925b
+
+## Honesty notice
+This is **not live web search**. There is no browsing or retrieval tool attached.
+Content is based on **user-provided materials** and/or **built-in model knowledge**, which **may be outdated**.
+There is **no live citation guarantee**. Do not treat this as verified online research.
+
+# Small-Batch Linen Care for Coastal Climates
+
+## Summary
+This brief summarizes care guidance for small-batch linen items in coastal climates, based solely on the repo-provided source pack (`repo.linen-coastal-care-v1`). The notes emphasize cold wash, air drying, no bleach, shade hanging in high humidity, mild linen-safe detergent when available, and no high-heat tumble drying. All factual care bullets below map to that pack; no external research or live web verification was performed.
+
+## Key points
+- Wash linen in cold water. *(source: "Wash cold.")*
+- Air drying is preferred. *(source: "Air dry preferred.")*
+- Avoid bleach. *(source: "Avoid bleach.")*
+- When humidity is high, hang linen in the shade. *(source: "Hang in shade when humidity is high.")*
+- Use a mild detergent labeled safe for linen when available. *(source: "Use a mild detergent labeled safe for linen when available.")*
+
+— Ledger excerpt —
+## Honesty notice
+This is **not live web search**. There is no browsing or retrieval tool attached.
+Content is based on **user-provided materials** and/or **built-in model knowledge**, which **may be outdated**.
+There is **no live citation guarantee**. Do not treat this as verified online research.
+
+# Source / Assumption Ledger
+
+## Facts from provided materials
+- Wash cold. (input: "Wash cold.")
+- Air dry preferred. (input: "Air dry preferred.")
+- Avoid bleach. (input: "Avoid bleach.")
+- Hang in shade when humidity is high. (input: "Hang in shade when humidity is high.")
+- Use a mild detergent labeled safe for linen when available. (input: "Use a mild detergent labeled safe for linen when available.")
+- Do not tumble-dry on high heat. (input: "Do not tumble-dry on high heat.")

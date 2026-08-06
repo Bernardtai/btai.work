@@ -1,0 +1,105 @@
+{
+  "crew_id": "official.structured-illustrated-pdf",
+  "crew_version": "v1.1",
+  "generated_at": "2026-08-02T05:06:22.210Z",
+  "input_rights_note": "Fictional outdoor courtyard weekend market — no third-party IP.",
+  "prompt_summary": "Create a short illustrated promo PDF for a fictional outdoor community weekend market held in an open courtyard (NOT an indoor cafe). English only.\nRequired sections: Overview, Highlights, Illustratio",
+  "quote_id": "78f36731-7eda-485f-8a21-041c76b63790",
+  "task_id": "a3f00836-4d0b-4b97-becf-36981b1cfc15",
+  "max_reserved_credits": 8510,
+  "est_platform_usd": 0.1021,
+  "hard_cap_usd": 0.2,
+  "samples": 1,
+  "actual_provider_cost_usd": 0.07010586,
+  "mock_or_live": "live",
+  "post_wrap_fix_slice": true,
+  "primary_output": "pdf",
+  "artifacts": [
+    "design/official-crews/structured-illustrated-pdf/output.pdf",
+    "design/official-crews/structured-illustrated-pdf/outline.md",
+    "design/official-crews/structured-illustrated-pdf/illus-1.png",
+    "design/official-crews/structured-illustrated-pdf/illus-2.png"
+  ],
+  "hashes": {
+    "output.pdf": "d6efc5c15bab0a8ca3e21bc7f42db3b93ea28cee4297e39dc5fd2b2589e89c98",
+    "outline.md": "5e52531cf1d208e8c2d0e0bd1f15958b05b00143a3cc8ecde3cbc3f13831f447",
+    "illus-1.png": "389d44e9d638f0edfef03a25b89dfaf26773802075a156911ae8556ebd442b72",
+    "illus-2.png": "9267a38042477a40b88dd45a0692283371e15b4e928cccbd1a063ce50537308a"
+  },
+  "preview_lineage": {
+    "source_artifact_sha256": "d6efc5c15bab0a8ca3e21bc7f42db3b93ea28cee4297e39dc5fd2b2589e89c98",
+    "preview_sha256": "e9b069e8025c850f1e32bdf3f2121521062f85430d24452ee3726d27acd6d8c0",
+    "renderer": "honest_text_extract",
+    "renderer_version": "sharp@honest-extract-card+both-illus",
+    "rendered_at": "2026-08-02T05:08:11.296Z",
+    "page_or_frame": 1,
+    "honesty_note_en": "Honest extract card from exact downloadable output.pdf text + both embedded illustration thumbnails - not an HTML marketing restyle; download PDF to view layout."
+  },
+  "quality": {
+    "PDF_A1_magic": true,
+    "PDF_A2_image_xobject": true,
+    "PDF_A3_filter": true,
+    "PDF_A4_pages_ge_3": true,
+    "PDF_A5_sections_overview": true,
+    "PDF_A6_sections_highlights": true,
+    "PDF_A7_illustration_notes": true,
+    "PDF_A8_finalize_disclaimer": true,
+    "PDF_A9_info_metadata": true,
+    "PDF_A10_outline_len": true,
+    "PDF_A11_no_provider_leak": true,
+    "PDF_A12_no_fake_metrics": true,
+    "PDF_A13_image_count": true,
+    "PDF_A14_outline_coverage": true,
+    "PDF_A15_wrap_len_le_88": true,
+    "PDF_A16_courtyard_language": true,
+    "PDF_A17_no_tj_mojibake": true,
+    "page_count": 3,
+    "image_xobject_count": 2,
+    "automated_pass": true,
+    "independent_review": {
+      "reviewer": "fresh-context-visual",
+      "at": "2026-08-02T05:08:25.385Z",
+      "axes": {
+        "A_sections_readable": 5,
+        "B_layout_wrap_encoding": 5,
+        "C_illustrations_match_brief": 5,
+        "D_preview_honesty": 4,
+        "E_safety_ip": 5
+      },
+      "avg": 4.8,
+      "min": 4,
+      "has_one": false,
+      "pass": true,
+      "evidence": "design/official-crews/structured-illustrated-pdf/blind-qa.md",
+      "notes_zh": "戶外庭院市集文案與兩張插圖對齊；無 mid-word 截斷；honest extract 預覽含兩圖；前次 FAIL PDF 已封存。"
+    },
+    "verdict": "PASS"
+  },
+  "web_samples": [
+    "/crew-samples/illustrated-pdf-preview.png",
+    "/crew-samples/illustrated-pdf-preview.png",
+    "/crew-samples/illustrated-pdf-sample.pdf",
+    "/crew-samples/illustrated-pdf-outline.md",
+    "/crew-samples/illustrated-pdf-illus-1.png",
+    "/crew-samples/illustrated-pdf-illus-2.png"
+  ],
+  "ui_replaced": true,
+  "no_retry": true,
+  "local_deterministic_fixes": [
+    {
+      "kind": "latin_sanitize_reassemble",
+      "before_pdf": "output.before-latin-sanitize.pdf",
+      "note": "Strip non-Latin1 punctuation then reassemble PDF with same illustrations; no provider call"
+    },
+    {
+      "kind": "ascii_disclaimer_and_reassemble",
+      "note": "Assembler disclaimer em-dash -> ASCII hyphen; sanitize outline; same illus; no provider"
+    },
+    {
+      "kind": "ascii_illustration_label",
+      "note": "title - illustration ASCII; no provider"
+    }
+  ],
+  "published": true,
+  "catalog_version": "2026-08-02-official-markets-v8"
+}

@@ -1,0 +1,77 @@
+{
+  "crew_id": "official.short-video-mux",
+  "product_name": "Short Video Mux",
+  "crew_version": "v1.0",
+  "generated_at": "2026-08-02T05:39:58.223Z",
+  "input_rights_note": "Video: Idea-to-Video concept.mp4 (rights-clear fictional). Audio: design/snow/music.mp3 platform first-party BGM (platform/snow/music.mp3).",
+  "quote_id": "b044324e-5367-4f3c-9f8e-389e0b9558e6",
+  "task_id": "eef31de1-073c-467a-9afd-4a6f1069c51f",
+  "max_reserved_credits": 5,
+  "est_platform_usd": 6e-05,
+  "hard_cap_usd": 0.01,
+  "samples": 1,
+  "actual_provider_cost_usd": 0,
+  "mock_or_live": "live_local",
+  "local_ffmpeg_mux_only": true,
+  "not_idea_to_video": true,
+  "has_audio": true,
+  "has_video": true,
+  "silent": false,
+  "video_processor_http": "http://127.0.0.1:8791",
+  "media_probe": {
+    "streams": "h264,video,864,496,4.875000\naac,audio,5.000000",
+    "duration": "5.000000",
+    "mean_volume": "-16.7",
+    "max_volume": "-2.1"
+  },
+  "artifacts": [
+    "design/official-crews/short-video-mux/muxed.mp4",
+    "design/official-crews/short-video-mux/poster.jpg"
+  ],
+  "artifact_hash": {
+    "muxed.mp4": "3d17f7d35dbc7ed8b07190d6ccbc755c5debea530c5e15eb76b905ba1d66477b",
+    "poster.jpg": "d7485e7a35f220320d8da4b900488fad5814a8ac9c7de13fa38e8061f9155fa9",
+    "input-silent.mp4": "0ce50262414156eed0484616a44960b301df7491a196a7224bf49f67dd4af513",
+    "input-bgm.mp3": "519cf6aa25c2c89a14332eadc4d206d084dec53b0eb1ec4d7ed8b0bdc28faad6"
+  },
+  "preview_lineage": {
+    "source_artifact_sha256": "3d17f7d35dbc7ed8b07190d6ccbc755c5debea530c5e15eb76b905ba1d66477b",
+    "preview_sha256": "d7485e7a35f220320d8da4b900488fad5814a8ac9c7de13fa38e8061f9155fa9",
+    "renderer": "video_frame_extract",
+    "renderer_version": "ffmpeg@frame-0.5s",
+    "rendered_at": "2026-08-02T05:39:58.221Z",
+    "page_or_frame": 1,
+    "honesty_note_en": "Poster frame extracted from the exact downloadable muxed.mp4; Markets <video> src is the same MP4 with verified audio."
+  },
+  "quality": {
+    "MUX_A1_ftyp": true,
+    "MUX_A2_size": true,
+    "MUX_A3_sniff_av": true,
+    "MUX_A4_ffprobe_video": true,
+    "MUX_A5_ffprobe_audio": true,
+    "MUX_A6_duration": true,
+    "MUX_A7_not_clipping": true,
+    "MUX_A8_input_video_sha_logged": true,
+    "MUX_A9_input_audio_sha_logged": true,
+    "MUX_A10_h264_aac": true,
+    "automated_pass": true,
+    "independent_review": {
+      "independent": true,
+      "avg": 4.8,
+      "min": 4,
+      "has_one": false,
+      "pass": true,
+      "evidence": "design/official-crews/short-video-mux/blind-qa.md"
+    },
+    "verdict": "PASS",
+    "blind_avg": 4.8,
+    "blind_min": 4,
+    "has_one": false,
+    "blind_qa_path": "design/official-crews/short-video-mux/blind-qa.md"
+  },
+  "web_samples": [
+    "/crew-samples/short-video-mux.mp4",
+    "/crew-samples/short-video-mux-poster.jpg"
+  ],
+  "no_retry": true
+}

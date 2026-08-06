@@ -1,0 +1,13 @@
+{
+  "id": "inc-runtime-ready-ne-health",
+  "class": "preflight",
+  "failure_class": "preflight",
+  "crew_id": "official.short-video-mux",
+  "summary": "runtime_ready static ≠ video_processor dependency health; hard mux must fail closed",
+  "red_test": "worker/src/crew-lifecycle/lifecycle-structural.test.ts",
+  "fixed": true,
+  "reproducer": "video_hard_unhealthy",
+  "expected_pre_fix_failure": "static ready treated as healthy",
+  "safe_redacted_inputs": { "note": "no payloads" },
+  "historical_red_to_green": "preflightVideoProcessorHealth hard + mux healthProbe"
+}

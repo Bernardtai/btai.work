@@ -1,0 +1,102 @@
+/* Semantic component tokens — showcase (purple studio) default */
+
+[data-theme="showcase"],
+:root {
+  --ref-accent-rgb: 138 85 245;
+  --ref-accent-light-rgb: 190 140 255;
+  --ref-accent-deep-rgb: 74 40 130;
+  --ref-accent-mid-rgb: 124 80 232;
+  --ref-accent-vivid-rgb: 101 59 172;
+  --ref-accent-hex: #8a55f5;
+
+  --ref-sem-eyebrow-border: rgb(var(--ref-accent-light-rgb) / 0.28);
+  --ref-sem-eyebrow-bg: rgb(var(--ref-accent-rgb) / 0.12);
+  --ref-sem-theme-dot-glow: rgb(var(--ref-accent-rgb) / 0.14);
+  --ref-sem-toggle-icon-bg: linear-gradient(
+    145deg,
+    rgb(var(--ref-accent-light-rgb) / 0.22),
+    rgb(var(--ref-accent-rgb) / 0.08)
+  );
+  --ref-sem-switch-shadow: 0 3px 8px rgb(var(--ref-accent-deep-rgb) / 0.32);
+
+  --ref-sem-avatar-ring: linear-gradient(145deg, #d8c9ff, #7a49d7);
+  --ref-sem-avatar-shadow: 0 5px 14px rgb(var(--ref-accent-deep-rgb) / 0.28);
+  --ref-sem-avatar-lg-ring: linear-gradient(145deg, #caa8ff, #8650e8);
+  --ref-sem-avatar-thumb-bg: linear-gradient(
+    145deg,
+    rgb(var(--ref-accent-light-rgb) / 0.2),
+    rgb(var(--ref-accent-rgb) / 0.1)
+  );
+
+  --ref-sem-credit-btn: linear-gradient(135deg, #7950e7 0%, #bd7dff 100%);
+  --ref-sem-credit-btn-shadow: 0 7px 18px rgb(var(--ref-accent-mid-rgb) / 0.3);
+  --ref-sem-credit-plus-color: var(--ref-accent-hex);
+
+  --ref-sem-action-primary: linear-gradient(145deg, #c38dff 0%, #7041e8 100%);
+  --ref-sem-action-green: linear-gradient(145deg, #2cdeb0 0%, #009f69 100%);
+  --ref-sem-action-orange: linear-gradient(145deg, #ff9d48 0%, #ff3e3e 100%);
+
+  --ref-sem-chip-primary: linear-gradient(135deg, #b882fa, #8152e9);
+  --ref-sem-chip-yellow: linear-gradient(135deg, #ffc866, #ff9a38);
+  --ref-sem-chip-blue: linear-gradient(135deg, #69c0ff, #2387ea);
+  --ref-sem-chip-green: linear-gradient(135deg, #31dab0, #00a76e);
+  --ref-sem-chip-red: linear-gradient(135deg, #f07178, #e8454c);
+
+  --ref-sem-feature-bg:
+    radial-gradient(circle at 82% 38%, rgb(255 255 255 / 0.34), transparent 5.5rem),
+    linear-gradient(155deg, #ffd06a 0%, #ff8a2c 100%);
+  --ref-sem-feature-shadow: 0 10px 24px rgb(255 126 45 / 0.26), inset 0 -5px 0 rgb(191 72 5 / 0.16);
+
+  --ref-sem-class-primary: linear-gradient(135deg, #b882fa, #8152e9);
+  --ref-sem-class-yellow: linear-gradient(135deg, #ffc866, #ff9a38);
+  --ref-sem-class-blue: linear-gradient(135deg, #69c0ff, #2387ea);
+  --ref-sem-class-green: linear-gradient(135deg, #31dab0, #00a76e);
+
+  --ref-sem-stat-primary: linear-gradient(155deg, #b684fb, #7040e8);
+  --ref-sem-stat-yellow: linear-gradient(155deg, #ffd166, #ff9f37);
+  --ref-sem-stat-green: linear-gradient(155deg, #42ddb7, #00a86f);
+
+  --ref-sem-badge-primary: linear-gradient(145deg, #ff8ba6, #ffc55e);
+  --ref-sem-badge-green: linear-gradient(145deg, #6fe8c5, #17b688);
+  --ref-sem-badge-blue: linear-gradient(145deg, #6dd2ff, #3478ef);
+  --ref-sem-badge-purple: linear-gradient(145deg, #f27dea, #7c5bee);
+
+  --ref-sem-market-header: linear-gradient(180deg, rgb(var(--ref-accent-rgb) / 0.55) 0 3.8rem, var(--ref-surface) 3.8rem);
+  --ref-sem-market-cta: linear-gradient(160deg, #b97dfa, #8552ed);
+  --ref-sem-market-cta-shadow: 0 7px 16px rgb(var(--ref-accent-mid-rgb) / 0.25);
+
+  --ref-sem-detail-icon: linear-gradient(145deg, var(--ref-purple-light), var(--ref-purple));
+  --ref-sem-detail-icon-shadow: 0 7px 14px rgb(var(--ref-accent-mid-rgb) / 0.25);
+
+  --ref-sem-panel-accent-bar: linear-gradient(180deg, rgb(var(--ref-accent-rgb) / 0.55) 0 100%);
+  --ref-sem-white-btn: linear-gradient(145deg, var(--ref-purple), #7042d8);
+
+  --ref-sem-badge-card-border: rgb(var(--ref-accent-rgb) / 0.46);
+  --ref-sem-badge-card-shadow: 0 12px 26px rgb(var(--ref-accent-vivid-rgb) / 0.15);
+  --ref-sem-explore-dashed: 1px dashed rgb(var(--ref-accent-rgb) / 0.28);
+
+  --ref-sem-focus-border: rgb(var(--ref-accent-rgb) / 0.55);
+  --ref-sem-focus-glow: 0 0 0 3px rgb(var(--ref-accent-rgb) / 0.12);
+  --ref-sem-scrollbar: rgb(var(--ref-accent-rgb) / 0.35);
+
+  --ref-sem-chat-worker-border: 1px solid rgb(var(--ref-accent-rgb) / 0.35);
+  --ref-sem-chat-worker-bg: linear-gradient(
+    145deg,
+    rgb(var(--ref-accent-rgb) / 0.16),
+    rgb(var(--ref-accent-vivid-rgb) / 0.08)
+  );
+  --ref-sem-chat-worker-hover-border: rgb(var(--ref-accent-rgb) / 0.65);
+
+  --ref-sem-chip-pulse: rgb(255 154 56 / 0.35);
+  --ref-sem-chip-pulse-mid: rgb(255 154 56 / 0.16);
+
+  --ref-sem-panel-inset: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --ref-sem-atmosphere-primary: rgb(var(--ref-accent-rgb) / 0.2);
+  --ref-sem-atmosphere-cta: rgb(255 122 61 / 0.11);
+}
+
+[data-theme="showcase"][data-mode="light"],
+:root[data-mode="light"] {
+  --ref-sem-atmosphere-primary: rgb(var(--ref-accent-rgb) / 0.12);
+  --ref-sem-atmosphere-cta: rgb(255 122 61 / 0.09);
+}

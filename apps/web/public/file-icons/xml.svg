@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <path d="M22,8 H60 L74,22 V84 A4,4 0 0 1 70,88 H22 A4,4 0 0 1 18,84 V12 A4,4 0 0 1 22,8 Z" fill="#f2f0ea"/>
+  <path d="M60,8 L74,22 H62 A2,2 0 0 1 60,20 Z" fill="#dcd8ce"/>
+  <path d="M40,27 L31,36 L40,45" fill="none" stroke="#d98a2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M52,26 L46,46" fill="none" stroke="#d98a2b" stroke-width="3" stroke-linecap="round"/><path d="M58,27 L67,36 L58,45" fill="none" stroke="#d98a2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18,62 H74 V84 A4,4 0 0 1 70,88 H22 A4,4 0 0 1 18,84 Z" fill="#d98a2b"/>
+  <text x="46" y="80.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif"
+        font-size="16" font-weight="700" fill="#ffffff" letter-spacing="1">XML</text>
+</svg>

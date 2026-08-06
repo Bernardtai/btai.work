@@ -1,0 +1,26 @@
+QA-Polished Brief Pack — sample preview
+
+# Cedar Steam Cafe Autumn Launch Brief
+
+## Goal
+Increase weekend foot traffic at Cedar Steam Cafe through an autumn-themed launch, relying on organic community engagement rather than paid advertising.
+
+## Audience
+- Neighborhood regulars: existing customers who visit frequently and value a cozy, local atmosphere.
+- Nearby remote workers: individuals who use the cafe as a workspace during weekdays and may be encouraged to visit on weekends for a change of pace.
+
+## Requirements
+- Plan and execute an autumn launch event that highlights seasonal offerings (e.g., pumpkin spice beverages, spiced baked goods).
+- Design the event to be family-friendly, with a dedicated kids craft corner to attract parents.
+
+— QA Checklist excerpt —
+# QA Checklist
+
+## Verdict
+PASS_WITH_GAPS
+
+## Coverage
+- **Goal:** Yes — Clear objective (increase weekend foot traffic) and method (organic community engagement) stated.
+- **Audience:** Yes — Two distinct segments identified with motivations.
+- **Requirements:** Yes — Four concrete requirements covering event, family-friendliness, promotion channels, and brand alignment.
+- **Constraints:** Yes — Fictional-only, no paid ads, no celebrity/influencer, no major capital.

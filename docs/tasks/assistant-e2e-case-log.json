@@ -1,0 +1,67 @@
+{
+  "generated_at": "2026-08-03T05:58:45.497Z",
+  "cases": [
+    {
+      "id": "A",
+      "prompt": "請幫我做一份含插圖的繁中推廣計劃 PDF，主題是社區咖啡店週末活動，約兩頁。",
+      "pass": true,
+      "duration_ms": 4486,
+      "credits_before": 2000000,
+      "credits_after": 1995903,
+      "credits_delta": 4097,
+      "artifact_bytes": 2877,
+      "artifact_pdf": true,
+      "grill_answered": true
+    },
+    {
+      "id": "B",
+      "prompt": "把這張照片轉成水彩風格，輸出 PNG",
+      "pass": true,
+      "asset_id": "6a235741-4733-4ef1-a514-f2bc7537301b",
+      "duration_ms": 3092,
+      "credits_delta": 3333,
+      "artifact_ok": true,
+      "run_visible": true,
+      "not_solid_blue": true
+    },
+    {
+      "id": "D",
+      "pass": true,
+      "observation": "測試模式：scripted planner + mock providers — 結果非 live AI\n工作台\n我的團隊\n團隊市場\nE2E Test User\n繁\n1,992,570\n新建會話\n⌘\nK\n對話\npdf\n做一份含插圖的 PDF 推廣計劃，主題是台北 independently coffee，需要作家\nJust now\npng\n風格轉換\nJust now\npdf\n請幫我做一份含插圖的繁中推廣計劃 PDF，主題是社區咖啡店週末活動，約兩頁。\nJust now\nmd\nmidfail\nJust now\npdf\nbroke\nJust now\nmp4\ni2v\nJust now\npng\ni2i\nJust now\npdf\napi-pdf\nJust now\nmd\n雪景短片\n6 min\nmd\n影片聲音增強器\n6 min\nmd\n雪景短片\n6 min\nmd\n雪景短片\n6 min\nmd\n雪景短片\n6 min\nmd\n雪景短片\n6 min\nmd\n雪景短片\n7 min\nmd\n雪景短片\n7 min\nmd\n雪景短片\n7 min\nmd\n雪景短片\n7 min\nmd\n雪景短片\n8 min\nmd\n影片聲音增強器\n8"
+    },
+    {
+      "id": "E",
+      "pass": true,
+      "balance": 1992570,
+      "reserved": 0,
+      "chat_create_status": 201,
+      "note": "Reserved must stay 0 before Start; insufficiency checked when Start attempted with low balance."
+    },
+    {
+      "id": "F",
+      "pass": true,
+      "before": 1992570,
+      "after": 1992570
+    },
+    {
+      "id": "G",
+      "pass": true
+    },
+    {
+      "id": "C",
+      "pass": true,
+      "asset_id": "f5bf902e-2167-4b6a-bf74-e66d7b3c1fc1",
+      "has_run": true,
+      "artifact_ok": true,
+      "duration_ms": 999
+    },
+    {
+      "id": "D-midfail",
+      "pass": true,
+      "task_id": "e9c7b82d-e27c-4d79-a501-c726a0aad07c",
+      "reserved": 0,
+      "preserved_artifacts": 1,
+      "duration_ms": 4434
+    }
+  ]
+}

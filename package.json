@@ -1,0 +1,50 @@
+{
+  "name": "btai-work-v2",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --config wrangler.jsonc",
+    "dev:e2e": "wrangler dev --config wrangler.jsonc --port 8788 --persist-to .wrangler/state-e2e --var MOCK_AI_PROVIDERS:1 --var SCRIPTED_PLANNER:1",
+    "dev:admin": "npm run dev --prefix apps/admin",
+    "dev:web": "npm run dev --prefix apps/web",
+    "dev:web:e2e": "VITE_API_URL=http://localhost:8788/v1 npm run dev --prefix apps/web -- --port 5174 --strictPort",
+    "deploy": "wrangler deploy --env production --config wrangler.jsonc",
+    "db:migrate:local": "wrangler d1 migrations apply btai-work-v2 --local --config wrangler.jsonc",
+    "db:migrate:e2e": "wrangler d1 migrations apply btai-work-v2 --local --config wrangler.jsonc --persist-to .wrangler/state-e2e",
+    "db:migrate:remote": "wrangler d1 migrations apply btai-work-v2 --remote --env production --config wrangler.jsonc",
+    "db:generate-mvp-seed": "node scripts/generate-mvp-seed.mjs",
+    "types": "wrangler types --config wrangler.jsonc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test --project=chromium-mock",
+    "test:e2e:live": "PLAYWRIGHT_LIVE=1 PLAYWRIGHT_REUSE_DEV=1 playwright test --project=chromium-live",
+    "skill:smoke": "npx tsx scripts/skill-smoke.mts",
+    "research:smoke": "npx tsx scripts/research-smoke.mts",
+    "coming-soon:deploy": "bash coming-soon/deploy.sh",
+    "secrets:prod": "bash scripts/setup-secrets.sh",
+    "prototype:i2v": "node prototype/i2v-snow/run.mjs",
+    "prototype:pdf": "npm install --prefix prototype/pdf-pipeline --silent && node prototype/pdf-pipeline/run.mjs --sample=A1-long",
+    "video-processor:server": "node containers/video-processor/server.mjs",
+    "video-processor:smoke": "npx tsx scripts/video-processor-smoke.mts",
+    "snow:e2e:smoke": "npx tsx scripts/snow-e2e-smoke.mts",
+    "assets:seed:local": "npx tsx scripts/seed-platform-assets.mts",
+    "assets:seed:remote": "npx tsx scripts/seed-platform-assets.mts --remote",
+    "crew:lifecycle-check": "npx tsx scripts/official-crew-lifecycle-check.mts",
+    "crew:scaffold": "npx tsx scripts/official-crew-scaffold.mts",
+    "crew:incident-run": "npx tsx scripts/official-crew-incident-run.mts",
+    "assistant:official-tools-eval": "npx tsx scripts/assistant-official-tools-eval.mts"
+  },
+  "dependencies": {
+    "@cloudflare/containers": "^0.3.7",
+    "hono": "^4.9.6"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260722.1",
+    "@playwright/test": "^1.55.0",
+    "sql.js": "^1.14.1",
+    "typescript": "^5.9.2",
+    "vitest": "^4.1.0",
+    "wrangler": "^4.114.0"
+  }
+}

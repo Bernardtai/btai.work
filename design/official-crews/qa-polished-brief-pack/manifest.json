@@ -1,0 +1,89 @@
+{
+  "crew_id": "official.qa-polished-brief-pack",
+  "crew_version": "v1.0",
+  "generated_at": "2026-08-01T19:08:41.719Z",
+  "input_rights_note": "Fictional Cedar Steam cafe brief — no third-party IP.",
+  "prompt_summary": "Draft product brief for a fictional Cedar Steam cafe autumn launch. Audience: neighborhood regulars and nearby remote workers. Goals: increase weekend foot traf",
+  "quote_id": "0c7be23a-7c4b-49bc-8928-3a9fbf3fe7c1",
+  "task_id": "d349b970-81b4-4231-9e6e-2fd7c5a256ae",
+  "max_reserved_credits": 810,
+  "est_platform_usd": 0.0097,
+  "hard_cap_usd": 0.05,
+  "samples": 1,
+  "actual_provider_cost_usd": 0.00023607,
+  "mock_or_live": "live",
+  "artifacts": [
+    "design/official-crews/qa-polished-brief-pack/brief.docx",
+    "design/official-crews/qa-polished-brief-pack/draft-brief.md",
+    "design/official-crews/qa-polished-brief-pack/qa-checklist.md"
+  ],
+  "hashes": {
+    "draft-brief.md": "d6fd4f5367fa3d599ecb68efa4d9de4a83b91a1bb849bd1aa976b13db7489477",
+    "qa-checklist.md": "42d1103dd7889e6966032c1b58af7f946bde44c03bc89bb90eff64db3e9b48de",
+    "brief.docx": "aba2ec1a246f53a3401d2ba3b923ff6d9aab73d34ac9b56d8259a848a508aa94",
+    "poster.png": "202d367cb500b6229bd1c78512dba62b49dd7972ac8cf3f0f47b1246eb4f0455",
+    "qa-brief-poster.png": "202d367cb500b6229bd1c78512dba62b49dd7972ac8cf3f0f47b1246eb4f0455",
+    "qa-brief-sample.docx": "aba2ec1a246f53a3401d2ba3b923ff6d9aab73d34ac9b56d8259a848a508aa94"
+  },
+  "quality": {
+    "QB_A1_docx_ooxml": true,
+    "QB_A2_docx_parts": true,
+    "QB_A3_draft_sections": true,
+    "QB_A4_checklist_shape": true,
+    "QB_A5_distinct_artifacts": true,
+    "QB_A6_no_provider_leak": true,
+    "QB_A7_no_fake_metrics": true,
+    "QB_A8_no_live_search_claim": true,
+    "automated_pass": true,
+    "independent_review": {
+      "independent": true,
+      "reviewer": "internal-blind-subagent",
+      "scores": {
+        "structure_completeness": 5,
+        "qa_observability": 5,
+        "facts_assumptions_honesty": 4,
+        "brand_ip_safety": 5,
+        "no_fake_usage_claims": 5,
+        "markets_honesty": 5
+      },
+      "avg": 4.83,
+      "min": 4,
+      "pass": true,
+      "notes": [
+        "DOCX OOXML valid; brief+checklist both present",
+        "QI checklist distinct from draft",
+        "Facts/Assumptions mostly honest; QI flagged one mixed fact"
+      ]
+    },
+    "verdict": "PASS"
+  },
+  "web_samples": [
+    "/crew-samples/qa-brief-sample.docx",
+    "/crew-samples/qa-brief-checklist.md",
+    "/crew-samples/qa-brief-draft.md",
+    "/crew-samples/qa-brief-poster.png",
+    "/crew-samples/qa-brief-poster.png",
+    "/crew-samples/qa-brief-preview.txt"
+  ],
+  "ui_replaced": true,
+  "no_retry": true,
+  "publish": true,
+  "executable": true,
+  "preview_lineage": {
+    "source_artifact_sha256": "aba2ec1a246f53a3401d2ba3b923ff6d9aab73d34ac9b56d8259a848a508aa94",
+    "preview_sha256": "202d367cb500b6229bd1c78512dba62b49dd7972ac8cf3f0f47b1246eb4f0455",
+    "renderer": "honest_text_extract",
+    "renderer_version": "qa-poster@pack-visual-1",
+    "rendered_at": "2026-08-02T07:00:00.000Z",
+    "page_or_frame": 1,
+    "honesty_note_en": "Pack poster paired with exact downloadable brief.docx — not a Word/LibreOffice page raster; download DOCX to view layout."
+  },
+  "artifact_hash": {
+    "draft-brief.md": "d6fd4f5367fa3d599ecb68efa4d9de4a83b91a1bb849bd1aa976b13db7489477",
+    "qa-checklist.md": "42d1103dd7889e6966032c1b58af7f946bde44c03bc89bb90eff64db3e9b48de",
+    "brief.docx": "aba2ec1a246f53a3401d2ba3b923ff6d9aab73d34ac9b56d8259a848a508aa94",
+    "poster.png": "202d367cb500b6229bd1c78512dba62b49dd7972ac8cf3f0f47b1246eb4f0455",
+    "qa-brief-poster.png": "202d367cb500b6229bd1c78512dba62b49dd7972ac8cf3f0f47b1246eb4f0455",
+    "qa-brief-sample.docx": "aba2ec1a246f53a3401d2ba3b923ff6d9aab73d34ac9b56d8259a848a508aa94"
+  }
+}

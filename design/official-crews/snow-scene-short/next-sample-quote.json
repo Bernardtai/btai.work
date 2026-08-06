@@ -1,0 +1,128 @@
+{
+  "document": "snow-next-sample-quote",
+  "updated_at": "2026-08-02T08:00:25.768Z",
+  "session_paid_spend_usd": 0.3424626,
+  "status": "LIVE_EXECUTED_FAIL_TECHNICAL",
+  "policy": {
+    "no_paid_call_this_session": false,
+    "no_auto_retry": true,
+    "no_model_swap": true,
+    "no_multi_seed": true,
+    "face_lock_claim_forbidden": true,
+    "prefer_no_people_landscape": true,
+    "executed_once": true
+  },
+  "ledger": {
+    "batch_ceiling_usd": 4.5,
+    "total_actual_provider_usd": 2.3532586,
+    "remaining_usd": 2.146741
+  },
+  "current_live_sample": {
+    "source": "design/official-crews/snow-scene-short/source-aurora-1080x1920.jpg",
+    "source_sha256": "94010325b3759df65f0090d9bc90d4fc30437c7df418d8fc974b150c043cc771",
+    "derived_from": "design/official-crews/mobile-wallpaper-outpaint/size-1080x1920.png",
+    "sample_mp4_sha256": "470d3b18cc9c51d8e95f0e28d9d10d40712d87281bf096c6cd950872a5a763c0",
+    "verdict": "PASS",
+    "note": "Already published Markets live PASS with BGM — do not re-run as if unpublished."
+  },
+  "blocked_sources": [
+    {
+      "path": "design/snow/*",
+      "reason": "Likeness / people / minors in owned photos; multiple ByteDance invalidProviderContent FAILs; source-provenance avoids all design/snow photos"
+    },
+    {
+      "path": "design/snow/IMG20260717095318.jpg",
+      "reason": "Historical FAIL_CONTENT_MODERATION — no paid retry"
+    },
+    {
+      "path": "design/snow/IMG20260626160103.jpg",
+      "reason": "Historical FAIL_CONTENT_MODERATION / people — superseded by aurora path"
+    },
+    {
+      "path": "design/snow/alternate.jpg",
+      "reason": "Known alternate likeness / moderation-risk photo — no paid retry"
+    },
+    {
+      "path": "design/snow/seedream-50-pro-86dfa286.jpg",
+      "reason": "Contains person (back/side) — higher moderation risk than abstract landscape"
+    }
+  ],
+  "recommended_candidate": {
+    "rank": 1,
+    "path": "design/official-crews/mobile-wallpaper-outpaint/wallpaper.png",
+    "sha256": "33992907d50755ca027f52a74e520803e1c9520fe5fa632c5bb2c7a281dde522",
+    "width": 1024,
+    "height": 1024,
+    "rights": "First-party Official Crew sample (aurora wallpaper base); no people/brands",
+    "why": "Rights-clear abstract aurora landscape; different aspect/crop from already-used size-1080x1920 JPEG; lower moderation risk than design/snow likeness photos",
+    "prep_note": "Convert to JPEG for I2V input if provider requires image/jpeg; keep provenance chain in source-provenance.json"
+  },
+  "alternate_candidates": [
+    {
+      "rank": 2,
+      "path": "design/official-crews/mobile-wallpaper-outpaint/size-720x1280.png",
+      "sha256": "b23e0f20aba1f8fc351531f64f04318d027752d9689b11d3015b858c34799253",
+      "width": 720,
+      "height": 1280,
+      "why": "Same aurora family, portrait phone size; still no people"
+    },
+    {
+      "rank": 3,
+      "path": "design/official-crews/idea-to-video-concept/style-frame.png",
+      "sha256": "d83eae0b0c0c5b9c75e9dc0fb743280c15b21975777a795e04538535c5146f22",
+      "why": "No people (origami still life); weaker snow-atmosphere fit — use only if aurora family exhausted"
+    }
+  ],
+  "quote": {
+    "samples": 1,
+    "resolution": "480p",
+    "duration_target_seconds": "4-6 (catalog default 5)",
+    "estimated_credits": 64639,
+    "max_reserved_credits": 64639,
+    "est_platform_usd": 0.775668,
+    "hard_cap_usd": 0.9,
+    "line_items": [
+      {
+        "label": "視覺分析",
+        "credits": 2634
+      },
+      {
+        "label": "終場景圖",
+        "credits": 12000
+      },
+      {
+        "label": "首尾幀 I2V",
+        "credits": 50000
+      },
+      {
+        "label": "靜音 + BGM mux",
+        "credits": 5
+      }
+    ],
+    "source": "computeSnowQuote() 2026-08-02 local — no provider call"
+  },
+  "blockers_before_live": [
+    "Human approval of Quote + hard_cap_usd ≤ 0.90",
+    "Confirm video_processor health if BGM required (current Markets sample has audio)",
+    "Single paid sample only after approval — no silent retry on moderation fail"
+  ],
+  "not_executed": false,
+  "last_live_attempt": {
+    "at": "2026-08-02T07:59:21.454Z",
+    "source": "design/official-crews/mobile-wallpaper-outpaint/wallpaper.png",
+    "source_sha256": "33992907d50755ca027f52a74e520803e1c9520fe5fa632c5bb2c7a281dde522",
+    "quote_id": "11bebeb2-10e2-41f9-a15d-62902916c010",
+    "task_id": "1a4f78df-84ea-4332-b8a5-1e4773c45da8",
+    "max_reserved_credits": 64639,
+    "captured_credits": 64639,
+    "actual_provider_usd": 0.3424626,
+    "hard_cap_usd": 0.9,
+    "verdict": "FAIL_TECHNICAL",
+    "fail_reason": "S_A3_480p_preset false — output 640×640 (square I2V from 1024² source); height>540",
+    "sample_mp4_sha256": "c1a48e57c91ea19cb85ca1ee1a7f672dedc9ddd60ac72abb0d7c75f064778d32",
+    "staging_dir": ".scratch/snow-wallpaper-live-attempt-20260802",
+    "markets_sample_replaced": false,
+    "published_sample_sha256": "470d3b18cc9c51d8e95f0e28d9d10d40712d87281bf096c6cd950872a5a763c0",
+    "no_retry": true
+  }
+}

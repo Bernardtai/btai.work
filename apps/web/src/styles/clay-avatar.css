@@ -1,0 +1,41 @@
+/* Spritesheet row animation for clay avatars (4 cols per emotion row) */
+
+@keyframes clay-sprite-walk {
+  0% {
+    background-position: 0% var(--clay-sprite-y, 0%);
+  }
+
+  33% {
+    background-position: 33.333% var(--clay-sprite-y, 0%);
+  }
+
+  66% {
+    background-position: 66.666% var(--clay-sprite-y, 0%);
+  }
+
+  100% {
+    background-position: 100% var(--clay-sprite-y, 0%);
+  }
+}
+
+[data-theme="3dtheme"] .clay-sprite-sheet.clay-avatar-animate {
+  animation: clay-sprite-walk 1.2s steps(1) infinite;
+}
+
+[data-theme="3dtheme"] .clay-sprite-sheet[data-clay-row='1'] {
+  --clay-sprite-y: 33.333%;
+}
+
+[data-theme="3dtheme"] .clay-sprite-sheet[data-clay-row='2'] {
+  --clay-sprite-y: 66.666%;
+}
+
+[data-theme="3dtheme"] .clay-sprite-sheet[data-clay-row='3'] {
+  --clay-sprite-y: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="3dtheme"] .clay-sprite-sheet.clay-avatar-animate {
+    animation: none;
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "at": "2026-08-02",
+  "action": "byte_identical_dedupe",
+  "deleted": [
+    "brand-visual-poster.png",
+    "brand-visual-preview.png",
+    "social-post-poster.png",
+    "social-post-preview.png",
+    "wallpaper-outpaint-poster.png",
+    "wallpaper-outpaint-preview.png",
+    "illustrated-pdf-poster.png",
+    "photo-restyle-poster.png",
+    "photo-restyle-preview.png",
+    "knowledge-brief-poster.png",
+    "document-intelligence-poster.png",
+    "idea-to-video-preview.jpg",
+    "snow-scene-preview.jpg",
+    "qa-brief-preview.png"
+  ],
+  "rewrites": {
+    "brand-visual-poster.png": "brand-visual-key.png",
+    "brand-visual-preview.png": "brand-visual-key.png",
+    "social-post-poster.png": "social-post-post-1.png",
+    "social-post-preview.png": "social-post-post-1.png",
+    "wallpaper-outpaint-poster.png": "wallpaper-outpaint.png",
+    "wallpaper-outpaint-preview.png": "wallpaper-outpaint.png",
+    "illustrated-pdf-poster.png": "illustrated-pdf-preview.png",
+    "photo-restyle-poster.png": "photo-restyle-restyle.png",
+    "photo-restyle-preview.png": "photo-restyle-restyle.png",
+    "knowledge-brief-poster.png": "knowledge-brief-preview.png",
+    "document-intelligence-poster.png": "document-intelligence-preview.png",
+    "idea-to-video-preview.jpg": "idea-to-video-poster.jpg",
+    "snow-scene-preview.jpg": "snow-scene-poster.jpg",
+    "qa-brief-preview.png": "qa-brief-poster.png"
+  },
+  "bytes_freed": 19102357,
+  "kept_large_illustrated": [
+    "illustrated-pdf-illus-1.png",
+    "illustrated-pdf-illus-2.png",
+    "illustrated-pdf-sample.pdf"
+  ],
+  "note": "Did not recompress; only deleted SHA-identical copies after URL rewrite to canonical."
+}
