@@ -1181,6 +1181,7 @@ function CrewPlanCard({
         onStart={() => void handleStart()}
         geoRemapNotice={quoteState.geoRemapNotice}
         geoRemapNoticeLabel={quoteState.geoRemapNotice?.length ? t(locale, 'geo.remapAlternative') : null}
+        geoRemapNoticeRequoteLabel={quoteState.geoRemapNotice?.length ? t(locale, 'geo.requestNewQuote') : null}
         waitingStatusCopy={
           workers.some(w => w.waitingReason)
             ? Object.fromEntries(

@@ -240,6 +240,7 @@ export function ChatWorkerSequence({
   skin = 'showcase',
   geoRemapNotice,
   geoRemapNoticeLabel,
+  geoRemapNoticeRequoteLabel,
   waitingStatusCopy,
 }: {
   workers: ChatWorkerStep[];
@@ -268,6 +269,8 @@ export function ChatWorkerSequence({
   geoRemapNotice?: Array<{ original_worker_ref: string; remapped_worker_ref: string; capability_class?: string }> | null;
   /** i18n label for geo remap notice (e.g. t('geo.remapAlternative')). */
   geoRemapNoticeLabel?: string | null;
+  /** Optional re-quote CTA appended to the remap notice when a re-quote path exists. */
+  geoRemapNoticeRequoteLabel?: string | null;
   /** Optional per-worker waiting status copy (overrides the default status label). */
   waitingStatusCopy?: Record<string, string> | null;
 }) {
@@ -344,6 +347,15 @@ export function ChatWorkerSequence({
           role="status"
         >
           {geoRemapNoticeLabel}
+          {geoRemapNoticeRequoteLabel ? (
+            <button
+              type="button"
+              className="ml-1 underline text-xs ref-type-accent"
+              data-testid="geo-remap-requote-btn"
+            >
+              {geoRemapNoticeRequoteLabel}
+            </button>
+          ) : null}
         </div>
       ) : null}
 
