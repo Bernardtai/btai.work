@@ -1,6 +1,6 @@
 {
   "name": "btai-work-v2",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,8 @@
     "dev:web": "npm run --prefix apps/web dev -- --port 5173 --strictPort",
     "dev:web:e2e": "VITE_API_URL=http://localhost:8788/v1 npm run --prefix apps/web dev -- --port 5174 --strictPort",
     "deploy": "wrangler deploy --env production --config wrangler.jsonc",
+    "release": "bash scripts/release.sh",
+    "release:check": "bash scripts/release.sh --check",
     "db:migrate:local": "wrangler d1 migrations apply btai-work-v2 --local --config wrangler.jsonc",
     "db:migrate:e2e": "wrangler d1 migrations apply btai-work-v2 --local --config wrangler.jsonc --persist-to .wrangler/state-e2e",
     "db:migrate:remote": "wrangler d1 migrations apply btai-work-v2 --remote --env production --config wrangler.jsonc",

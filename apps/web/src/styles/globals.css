@@ -412,6 +412,8 @@ body {
 }
 
 .app-history-panel-inner {
+  display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
   border-radius: 0 !important;

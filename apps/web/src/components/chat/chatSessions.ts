@@ -864,3 +864,16 @@ export async function buildCrewFromChatSession(
     return { error: 'Failed to draft crew.' };
   }
 }
+
+/**
+ * TEST-ONLY helper: replace the entire sessions store.
+ * Never call this in production code.
+ * Guards: only exported for test files that import it directly.
+ */
+export function __setChatSessionsForTest(sessions: ChatSession[]): void {
+  sessionsById.clear();
+  for (const session of sessions) {
+    sessionsById.set(session.id, session);
+  }
+  notifySessionListeners();
+}
