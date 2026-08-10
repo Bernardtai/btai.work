@@ -73,10 +73,15 @@ export class InlineTaskQueue {
 
   /** Wait until all fire-and-forget handlers settle (tests / local helpers). */
   async drain(): Promise<void> {
-    // Handlers may enqueue more work; loop until idle.
-    while (this.pending.length > 0) {
-      const batch = this.pending.slice();
-      await Promise.all(batch);
+    // Handlers may enqueue more work; loop until idle — and confirm idle holds for
+    // a macrotask tick, so work scheduled after the last handler resolves is caught.
+    for (;;) {
+      while (this.pending.length > 0) {
+        const batch = this.pending.slice();
+        await Promise.all(batch);
+      }
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      if (this.pending.length === 0) return;
     }
   }
 
