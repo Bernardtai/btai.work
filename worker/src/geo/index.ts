@@ -52,3 +52,9 @@ export {
   geoContextFromMockCountry,
   summarizeGeoTelemetry,
 } from './location-context';
+export {
+  autoRemapDeniedWorkers,
+  computeShadowRemaps,
+  type AutoRemapRecord,
+  type AutoRemapResult,
+} from './auto-remap';

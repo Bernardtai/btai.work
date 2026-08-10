@@ -5,7 +5,7 @@ import { apiError, apiSuccess } from '../http/envelope';
 import { InsufficientCreditsError } from '../ledger/errors';
 import { CatalogUnavailableForQuoteError, createQuote, getQuote, QuoteValidationError } from './service';
 import { assertOwnedReadyAssets, AssetOwnershipError, ALLOWED_EXECUTE_MIMES } from '../assets/ownership';
-import { WORKER_GEO_UNAVAILABLE_CODE, geoContextFromRequest } from '../geo';
+import { WORKER_GEO_UNAVAILABLE_CODE, NEEDS_REQUOTE_CODE, geoContextFromRequest } from '../geo';
 
 export const quoteRoutes = new Hono<HonoEnv>();
 
@@ -59,6 +59,9 @@ quoteRoutes.post('/quotes', requireAuth, async (c) => {
         error.message === WORKER_GEO_UNAVAILABLE_CODE
           ? (error.userMessage ??
             'This Crew includes a role that is not available in your region. Edit the Crew or request a new Quote.')
+          : error.message === NEEDS_REQUOTE_CODE
+            ? (error.userMessage ??
+              'The original provider cannot fulfill this role in your region. Please request a new Quote.')
           : error.message === 'DEPENDENCY_UNHEALTHY'
             ? (error.userMessage ??
               'Audio processing is temporarily unavailable. Your Credits are untouched — try again shortly or choose another Crew.')
@@ -66,7 +69,9 @@ quoteRoutes.post('/quotes', requireAuth, async (c) => {
       // Attach stable code for frontend localization override.
       const details = error.message === 'DEPENDENCY_UNHEALTHY'
         ? { ...error.details, error_code: 'DEPENDENCY_UNHEALTHY' as string }
-        : error.details;
+        : error.message === NEEDS_REQUOTE_CODE
+          ? { ...error.details, error_code: NEEDS_REQUOTE_CODE as string }
+          : error.details;
       return apiError(c, 400, error.message, message, details);
     }
     if (error instanceof Error && error.message === 'SOURCE_NOT_EXECUTABLE') {

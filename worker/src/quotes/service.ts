@@ -6,7 +6,12 @@ import {
   isWorkerGeoEligible,
   WORKER_GEO_UNAVAILABLE_CODE,
   WORKER_GEO_UNAVAILABLE_MESSAGE,
+  NEEDS_REQUOTE_CODE,
+  REGION_BLOCKED_NEEDS_REQUOTE_MESSAGE,
   type GeoPolicyContext,
+  autoRemapDeniedWorkers,
+  computeShadowRemaps,
+  type AutoRemapResult,
 } from '../geo';
 import { opaqueWorkerRef } from '../catalog/projection';
 import {
@@ -26,6 +31,8 @@ import {
   type CapabilityHealthMap,
 } from '../crew-lifecycle/dependency-quote-gate';
 import type { VideoProcessEnv } from '../media/video-process-runtime';
+import { emitProviderEvent } from '../telemetry/provider-events';
+import type { CatalogWorker } from '../catalog/document-types';
 
 export interface QuoteRecord {
   id: string;
@@ -36,6 +43,13 @@ export interface QuoteRecord {
   max_reserved_credits: number;
   expires_at: string;
   line_items?: Array<{ label: string; credits: number }>;
+  /** Geo remap notice — present when any step was auto-remapped due to geo policy. */
+  geo_remap_notice?: Array<{
+    step_order: number;
+    capability_class: string;
+    /** Role-forward: no model/provider/key. */
+    notice: string;
+  }>;
 }
 
 /** Server-side quote row fields needed for Task create / Capture. */
@@ -148,6 +162,57 @@ function parseStoredSnapshot(
   }
 }
 
+/** Resolve an opaque worker_ref back to a catalog worker_id. */
+async function resolveWorkerIdFromRef(
+  workerRef: string,
+  catalog: CatalogDocument,
+): Promise<string | null> {
+  const { resolveWorkerRef } = await import('../catalog/resolve-worker-ref');
+  const resolved = await resolveWorkerRef(catalog, workerRef);
+  return resolved?.worker_id ?? null;
+}
+
+/** Build a role-forward geo remap notice for a single-worker quote. */
+function buildSingleWorkerGeoRemapNotice(result: AutoRemapResult): QuoteRecord['geo_remap_notice'] {
+  if (result.remaps.length === 0) return undefined;
+  return result.remaps.map((r, i) => ({
+    step_order: i + 1,
+    capability_class: r.capability_class,
+    notice: 'Used an equivalent role for your region (price may change).',
+  }));
+}
+
+/** Build a role-forward geo remap notice from crew geo_remaps. */
+function buildCrewGeoRemapNotice(
+  geoRemaps: Array<{ step_order: number; capability_class: string }>,
+): QuoteRecord['geo_remap_notice'] {
+  if (geoRemaps.length === 0) return undefined;
+  return geoRemaps.map((r) => ({
+    step_order: r.step_order,
+    capability_class: r.capability_class,
+    notice: 'Used an equivalent role for your region (price may change).',
+  }));
+}
+
+/** Emit shadow-mode remap telemetry for crew quotes. */
+function emitShadowCrewRemapTelemetry(
+  geo: GeoPolicyContext,
+  remaps: number,
+  denied: number,
+): void {
+  if (remaps > 0 || denied > 0) {
+    emitProviderEvent({
+      kind: 'geo_shadow_remap',
+      provider: 'btai-geo',
+      signal: 'shadow_crew_auto_remap',
+      remaps_count: remaps,
+      denied_count: denied,
+      country: geo.normalized.country,
+      market_tier: geo.normalized.market_tier,
+    });
+  }
+}
+
 export async function createQuote(
   db: D1Database,
   userId: string,
@@ -185,6 +250,8 @@ export async function createQuote(
 
   let computation: ReturnType<typeof computeQuote>;
   let persistedSourceId = sourceId;
+  let singleWorkerGeoRemapNotice: QuoteRecord['geo_remap_notice'];
+  let crewGeoRemapNotice: QuoteRecord['geo_remap_notice'];
 
   // My Crew path: owned crew with steps_json (id or slug). Official crews stay on catalog.
   if (sourceType === 'crew') {
@@ -212,6 +279,20 @@ export async function createQuote(
         geo_remaps: resolved.geo_remaps,
       });
       persistedSourceId = myCrew.id;
+      crewGeoRemapNotice = buildCrewGeoRemapNotice(resolved.geo_remaps ?? []);
+      // Shadow-mode telemetry for My Crew — compute would-be remaps
+      if (opts?.geo && !opts.geo.apply) {
+        const planSteps = resolved.steps.map((s) => ({
+          worker_ref: s.worker_ref,
+          worker_id: s.worker_id,
+        }));
+        const shadow = await computeShadowRemaps({
+          planSteps,
+          workers: catalog.workers,
+          normalized: opts.geo.normalized,
+        });
+        emitShadowCrewRemapTelemetry(opts.geo, shadow.remaps.length, shadow.remaining_denied.length);
+      }
     } else {
       assertExecutableSource(catalog, sourceType, sourceId);
       computation = computeQuote(sourceType, sourceId, input, catalog);
@@ -231,31 +312,67 @@ export async function createQuote(
           );
         }
         computation = remapped.computation;
+        crewGeoRemapNotice = buildCrewGeoRemapNotice(remapped.geo_remaps);
+      } else if (opts?.geo && !opts.geo.apply) {
+        // Shadow-mode telemetry for official crews
+        emitShadowCrewRemapTelemetry(opts.geo, 0, 0);
       }
     }
   } else {
-    // Single Worker Quote: deny + suggestions — never silent remap (P0-C matrix).
+    // Single Worker Quote: auto-remap when enforce, deny+suggest when no candidate.
+    // Shadow mode: compute would-be remaps for telemetry, do NOT change behavior.
     assertExecutableSource(catalog, sourceType, sourceId);
     const geo = opts?.geo ?? null;
-    if (geo?.apply) {
-      const worker = catalog.workers.find((entry) => entry.id === sourceId);
-      if (worker && !isWorkerGeoEligible(worker, geo)) {
-        const deniedRef = await opaqueWorkerRef(sourceId);
-        const details = await buildGeoUnavailableDetails({
-          deniedWorkerId: sourceId,
-          deniedWorkerRef: deniedRef,
-          stepIndex: 0,
-          workers: catalog.workers ?? [],
-          geo,
-        });
-        throw new QuoteValidationError(
-          WORKER_GEO_UNAVAILABLE_CODE,
-          details,
-          WORKER_GEO_UNAVAILABLE_MESSAGE,
-        );
+    const worker = catalog.workers.find((entry) => entry.id === sourceId);
+    if (geo && worker) {
+      const result = await autoRemapDeniedWorkers({
+        planSteps: [{ worker_ref: await opaqueWorkerRef(sourceId), worker_id: sourceId }],
+        workers: catalog.workers,
+        normalized: geo.normalized,
+        geoApplies: geo.apply,
+      });
+
+      if (geo.apply) {
+        if (result.remaining_denied.length > 0) {
+          const denied = result.remaining_denied[0]!;
+          const details = await buildGeoUnavailableDetails({
+            deniedWorkerId: denied.worker_id,
+            deniedWorkerRef: denied.worker_ref,
+            stepIndex: 0,
+            workers: catalog.workers ?? [],
+            geo,
+          });
+          throw new QuoteValidationError(
+            NEEDS_REQUOTE_CODE,
+            details,
+            REGION_BLOCKED_NEEDS_REQUOTE_MESSAGE,
+          );
+        }
+        if (result.remaps.length > 0) {
+          // Re-quote with remapped worker
+          const remappedRef = result.remaps[0]!.remapped_worker_ref;
+          const remappedId = await resolveWorkerIdFromRef(remappedRef, catalog);
+          if (remappedId) {
+            computation = computeQuote(sourceType, remappedId, input, catalog);
+            singleWorkerGeoRemapNotice = buildSingleWorkerGeoRemapNotice(result);
+          }
+        }
+      } else {
+        // Shadow mode: log would-be remaps for telemetry
+        if (result.remaps.length > 0 || result.remaining_denied.length > 0) {
+          emitProviderEvent({
+            kind: 'geo_shadow_remap',
+            provider: 'btai-geo',
+            signal: 'shadow_auto_remap',
+            remaps_count: result.remaps.length,
+            denied_count: result.remaining_denied.length,
+            country: geo.normalized.country,
+            market_tier: geo.normalized.market_tier,
+          });
+        }
       }
     }
-    computation = computeQuote(sourceType, sourceId, input, catalog);
+    computation = computation ?? computeQuote(sourceType, sourceId, input, catalog);
   }
 
   let executionSnapshot: Record<string, unknown>;
@@ -307,6 +424,7 @@ export async function createQuote(
     )
     .run();
 
+  const geoRemapNotice = singleWorkerGeoRemapNotice ?? crewGeoRemapNotice;
   return {
     id: quoteId,
     source_type: sourceType,
@@ -316,6 +434,7 @@ export async function createQuote(
     max_reserved_credits: computation.max_reserved_credits,
     expires_at: expiresAt,
     line_items: computation.line_items,
+    ...(geoRemapNotice ? { geo_remap_notice: geoRemapNotice } : {}),
   };
 }
 
