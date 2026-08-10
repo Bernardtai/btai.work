@@ -28,8 +28,8 @@ export type ChatWorkerStep = {
   credits?: number;
   /** Human-readable activity label for the current phase (e.g. 組裝文件). */
   phaseLabel?: string | null;
-  /** Waiting sub-state: geo = region-unavailable, capacity = system-busy queue. */
-  waitingReason?: 'geo' | 'capacity' | null;
+  /** Waiting sub-state: geo_denied = role unavailable, geo_remapped = auto-remapped, capacity = system busy queue. */
+  waitingReason?: 'geo_denied' | 'geo_remapped' | 'capacity' | null;
 };
 
 export type ChatWorkerSequenceMode = 'plan' | 'running' | 'done';

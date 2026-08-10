@@ -3,11 +3,15 @@ import { getWaitingCopy, waitingReasonKey } from './waitingCopy';
 
 describe('waitingCopy', () => {
   describe('waitingReasonKey', () => {
-    it('returns geo key for geo reason', () => {
-      expect(waitingReasonKey('geo')).toBe('geo.unavailableSuggest');
+    it('returns unavailableSuggest for geo_denied', () => {
+      expect(waitingReasonKey('geo_denied')).toBe('geo.unavailableSuggest');
     });
 
-    it('returns capacity key for capacity reason', () => {
+    it('returns remapAlternative for geo_remapped', () => {
+      expect(waitingReasonKey('geo_remapped')).toBe('geo.remapAlternative');
+    });
+
+    it('returns capacityWaiting for capacity', () => {
       expect(waitingReasonKey('capacity')).toBe('geo.capacityWaiting');
     });
 
@@ -19,11 +23,15 @@ describe('waitingCopy', () => {
   describe('getWaitingCopy', () => {
     const t = (key: string) => `__${key}__`;
 
-    it('returns geo copy for geo reason', () => {
-      expect(getWaitingCopy('geo', t)).toBe('__geo.unavailableSuggest__');
+    it('returns geo denied copy for geo_denied', () => {
+      expect(getWaitingCopy('geo_denied', t)).toBe('__geo.unavailableSuggest__');
     });
 
-    it('returns capacity copy for capacity reason', () => {
+    it('returns geo remap copy for geo_remapped', () => {
+      expect(getWaitingCopy('geo_remapped', t)).toBe('__geo.remapAlternative__');
+    });
+
+    it('returns capacity copy for capacity', () => {
       expect(getWaitingCopy('capacity', t)).toBe('__geo.capacityWaiting__');
     });
 

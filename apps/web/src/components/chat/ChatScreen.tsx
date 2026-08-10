@@ -109,12 +109,20 @@ import { hasCrewPlanInMessages, shouldShowBuildCrewCta } from './buildCrewCtaVis
 import { CrewCtaProjection } from './CrewCtaProjection';
 import type { ConsumerTaskContract } from '../../lib/api';
 
-/** Derive a single waitingReason from the task's failure_envelope (only for non-terminal waiting state). */
-function deriveWaitingReason(task: { failure_envelope?: ConsumerTaskContract['failure_envelope'] | null }): 'geo' | 'capacity' | null {
+/** Derive a single waitingReason from the task's failure_envelope and geo_remap state. */
+function deriveWaitingReason(task: {
+  failure_envelope?: ConsumerTaskContract['failure_envelope'] | null;
+  /** If the back-end already performed an auto-remap for this step. */
+  geoRemapped?: boolean;
+}): 'geo_denied' | 'geo_remapped' | 'capacity' | null {
   const fe = task.failure_envelope;
   if (!fe) return null;
   const code = fe.error_code ?? '';
-  if (code === 'WORKER_GEO_UNAVAILABLE' || code === 'NEEDS_REQUOTE' || fe.failure_kind === 'geo') return 'geo';
+  // Geo-related codes
+  if (code === 'WORKER_GEO_UNAVAILABLE' || code === 'NEEDS_REQUOTE' || fe.failure_kind === 'geo') {
+    return task.geoRemapped ? 'geo_remapped' : 'geo_denied';
+  }
+  // Capacity-related codes
   if (code === 'RATE_LIMIT' || code === 'CAPACITY_WAITING' || code === 'QUEUED') return 'capacity';
   return null;
 }
@@ -122,7 +130,10 @@ function deriveWaitingReason(task: { failure_envelope?: ConsumerTaskContract['fa
 /** Apply waitingReason to waiting workers from a task's failure_envelope. */
 function withWaitingReason(
   workers: ChatWorkerStep[],
-  task: { failure_envelope?: ConsumerTaskContract['failure_envelope'] | null },
+  task: {
+    failure_envelope?: ConsumerTaskContract['failure_envelope'] | null;
+    geoRemapped?: boolean;
+  },
 ): ChatWorkerStep[] {
   const reason = deriveWaitingReason(task);
   if (!reason) return workers;
