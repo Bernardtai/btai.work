@@ -248,7 +248,7 @@ export async function createQuote(
     throw new QuoteValidationError(hardDep.code, hardDep.details, hardDep.message);
   }
 
-  let computation: ReturnType<typeof computeQuote>;
+  let computation: ReturnType<typeof computeQuote> | undefined;
   let persistedSourceId = sourceId;
   let singleWorkerGeoRemapNotice: QuoteRecord['geo_remap_notice'];
   let crewGeoRemapNotice: QuoteRecord['geo_remap_notice'];
