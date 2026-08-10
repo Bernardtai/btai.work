@@ -1,0 +1,59 @@
+# Production Crew Smoke Test — 常规 post-deploy 检查
+
+> 位置：`btai/Ops/production-crew-smoke-test-2026-08-11.md`
+> 目的：**每次生产 deploy（release.sh）后**，不只验 200，而是黑盒真实跑通生产链路：登录 → quote → task → 轮询 → 拉产物 → 评估质量。
+> 脚本：`scripts/production-crew-smoke.mts`（本 repo 内，已提交）。
+
+## 为什么需要它
+`/v1/health` 200 只说明服务活着。之前的手动验证也止于"端点可达 + fail-closed 401"。
+本测试真正让一份 crew **在生产真实执行**（mock_ai_providers:false），验证 AI 调用、队列、步骤推进、产物落 R2、鉴权下载——即"crew results quality in production"。
+
+## 现实约束（必须遵守）
+1. **认证只能真实 Google OAuth**——生产 `/auth/test-session` 是 **fail-closed（404）**，内部签发 token 的路径在生产不存在，**不绕过**（那是安全边界）。
+2. **真实消耗**：生产真实 AI provider + 真实 credits。选**纯文本 crew**（无需上传资产，链路最干净、成本最小）。
+3. **会话 cookie**：`btai_session`（HttpOnly, Secure in prod），7 天 TTL。从 `PROD_TEST_COOKIE` env 或 `.env` 读取。
+
+## 默认纯文本 crew（无资产上传）
+| crew | 输入 | 产出 | steps | tags |
+|---|---|---|---|---|
+| `official.research-brief` | Topic+notes | 简报+来源账本 | 2 | knowledge,brief,not-live-search |
+| `official.qa-polished-brief-pack` | 草稿笔记 | DOCX+QA清单 | 3 | brief,qa,docx |
+| `official.idea-to-video-concept` | Text idea | 风格帧+5s MP4 | 4 | idea,i2v |
+
+选这几个：都 `executable:true`、纯文本入参、无需 R2 资产预上传，可作为黑盒交付物真实验证。
+
+## 运行命令
+```bash
+# 完整跑（默认 3 crew，真实消耗 credits）
+PROD_TEST_COOKIE='btai_session=<copy-from-browser>' npx tsx scripts/production-crew-smoke.mts
+
+# 自定义 crew / 超时
+PROD_TEST_COOKIE='btai_session=...' npx tsx scripts/production-crew-smoke.mts \
+  --crews official.research-brief,official.qa-polished-brief-pack --timeout-sec 240
+```
+退出码：`0`=全部 crew 成功且有可下载产物；`1`=部分失败/超时；`2`=未认证。
+报告落盘：`.scratch/production-smoke/report-<ts>.json`（gitignored）。
+
+## 获取 cookie（二选一）
+- 桌面浏览器登录 btai.work → DevTools → Application → Cookies → `btai_session` 值
+- 或 `curl -c cookie.txt` 走一次 OAuth 后取出
+⚠️ cookie 含会话凭据：**只进 `.env`（已 gitignored），永不 hardcode 进脚本/提交**。
+
+## 常规流程（每次 deploy 后）
+1. `bash scripts/release.sh <version>` 完成 deploy + health 验。
+2. 拿有效 `btai_session` cookie（7 天可复用）。
+3. `PROD_TEST_COOKIE=... npx tsx scripts/production-crew-smoke.mts`
+4. 全绿（exit 0）→ pass；任一失败 → 看 report `<crew>.error/error_code` 判断是 crew 问题还是平台问题。
+
+## 结论评估标准
+- **成功**：`status=succeeded` 且有 ≥1 artifact 且 `download.ok=true`（HTTP 200 & ≥512B）。
+- **geo remap**：quote 带 `geo_remap_notice` → 标记但不视为 fail（预期行为）。
+- **失败分级**：`quote_failed/task_failed 4xx`=配置或 catalog 问题；`poll timeout` 或 5xx=平台执行问题；`download` 失败=产物/权限问题。
+
+## 已做验证（2026-08-11）
+- 脚本 fail 路径：无 cookie → 明确报错；假 cookie → 401 exit 2，**不误触发真实消耗** ✅
+- 生产确认：`test-session` 404（fail-closed）、`/auth/session` 401 为预期。
+
+## 后续
+- 首次真实跑需登录（用户在浏览器授权或提供 cookie）——待用户给定 token 后执行。
+- 该流程应纳入每次 release 的 check 清单（见 `production-ops-checklist`）。
