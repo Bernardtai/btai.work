@@ -295,7 +295,7 @@ describe('execute glue · Lane B dispatch', () => {
     expect(captured).toBe(0);
   });
 
-  it.skipIf(!process.env.OPENROUTER_API_KEY)(
+  it.skipIf(!(process.env.RUN_LIVE && process.env.OPENROUTER_API_KEY))(
     'Lane B live region: gemini writer fails closed without cross-model swap (or succeeds on primary)',
     async () => {
       clearProviderRegistryOverride();

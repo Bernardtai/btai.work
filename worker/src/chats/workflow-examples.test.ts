@@ -733,7 +733,7 @@ describe('Workflow Example B — shark boat I2V', () => {
 describe('Workflow live OpenRouter (optional)', () => {
   const liveKey = process.env.OPENROUTER_API_KEY?.trim();
 
-  it.skipIf(!liveKey)(
+  it.skipIf(!(process.env.RUN_LIVE && liveKey))(
     'live Example A drafts when available or fails closed without guessing',
     async () => {
       const db = await createTestDatabase(true);
