@@ -1,6 +1,6 @@
 {
   "name": "btai-work-v2",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -33,7 +33,8 @@
     "crew:lifecycle-check": "npx tsx scripts/official-crew-lifecycle-check.mts",
     "crew:scaffold": "npx tsx scripts/official-crew-scaffold.mts",
     "crew:incident-run": "npx tsx scripts/official-crew-incident-run.mts",
-    "assistant:official-tools-eval": "npx tsx scripts/assistant-official-tools-eval.mts"
+    "assistant:official-tools-eval": "npx tsx scripts/assistant-official-tools-eval.mts",
+    "media:baseline": "npx tsx scripts/media-baseline.mts"
   },
   "dependencies": {
     "@cloudflare/containers": "^0.3.7",

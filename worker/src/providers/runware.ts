@@ -3,6 +3,8 @@
  * Ported from prototype/shared/runware.mjs for Snow P-full.
  */
 
+import { emitProviderEvent } from '../telemetry/provider-events';
+
 export const RUNWARE_API_BASE = 'https://api.runware.ai/v1';
 
 /**
@@ -311,6 +313,20 @@ export function createRunwareClient(opts: RunwareClientOptions) {
       });
     }
     if (!res.ok) {
+      const code =
+        (Array.isArray(json.errors) && typeof asRecord(json.errors[0])?.code === 'string'
+          ? asRecord(json.errors[0])!.code as string
+          : '') ||
+        (Array.isArray(json.data) && asRecord(asRecord(json.data[0])?.error)
+          ? String(asRecord(asRecord(json.data[0])!.error)!.code ?? '')
+          : '') ||
+        '';
+      // Emit telemetry for rate-limit and server errors
+      if (res.status === 429) {
+        emitProviderEvent({ kind: 'HTTP_429', provider: 'runware', signal: 'rate_limit', status: res.status, code });
+      } else if (res.status >= 500) {
+        emitProviderEvent({ kind: 'HTTP_5XX', provider: 'runware', signal: 'server_error', status: res.status, code });
+      }
       const msg =
         (Array.isArray(json.errors) && asRecord(json.errors[0])?.message) ||
         (Array.isArray(json.data) && asRecord(asRecord(json.data[0])?.error)?.message) ||
@@ -318,11 +334,7 @@ export function createRunwareClient(opts: RunwareClientOptions) {
         `Runware HTTP ${res.status}`;
       throw new RunwareError(String(msg), {
         status: res.status,
-        code: String(
-          (Array.isArray(json.errors) && asRecord(json.errors[0])?.code) ||
-            asRecord(asRecord(Array.isArray(json.data) ? json.data[0] : null)?.error)?.code ||
-            '',
-        ),
+        code,
         body: json,
       });
     }
@@ -378,14 +390,15 @@ export function createRunwareClient(opts: RunwareClientOptions) {
       }
     }
     const budgetSec = Math.round((poll.intervalMs * poll.maxAttempts) / 1000);
-    const stage = opts.stage ? ` stage=${opts.stage}` : '';
+    const stageLabel = opts.stage ? ` stage=${opts.stage}` : '';
     const lastStatus =
       (typeof lastRow?.status === 'string' && lastRow.status) ||
       (lastRow ? 'no_status' : 'empty');
     const progress =
       typeof lastRow?.progress === 'number' ? ` progress=${lastRow.progress}` : '';
+    emitProviderEvent({ kind: 'POLL_TIMEOUT', provider: 'runware', signal: 'poll_exhausted', stage: opts.stage, attempts: poll.maxAttempts, budget_seconds: budgetSec });
     throw new RunwareError(
-      `Runware poll timeout for ${taskUUID}${stage} after ${poll.maxAttempts} attempts (~${budgetSec}s); last_status=${lastStatus}${progress}`,
+      `Runware poll timeout for ${taskUUID}${stageLabel} after ${poll.maxAttempts} attempts (~${budgetSec}s); last_status=${lastStatus}${progress}`,
       { code: 'POLL_TIMEOUT', body: lastRow ?? { taskUUID, attempts: poll.maxAttempts } },
     );
   }

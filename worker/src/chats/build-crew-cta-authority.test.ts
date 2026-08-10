@@ -19,6 +19,7 @@ import {
 } from '../planner/session-brief';
 import { parseRunContext } from './run-context';
 import { PlannerUnavailableError } from '../planner/openrouter-planner';
+import { attachmentDegradedGrillQuestion } from '../attachments/brief';
 
 const unavailablePlanner = {
   async runTurn() {
@@ -136,5 +137,92 @@ describe('buildCrewFromChat CTA ExplicitConfirmationAction', () => {
     expect(result?.planner_result.kind).toBe('need_clarification');
     expect(result?.planner_result.build_crew_cta).not.toBe(true);
     expect(result?.session.crew_ref).toBeNull();
+  });
+});
+
+describe('degraded attachment → no build_crew_cta', () => {
+  let db: Awaited<ReturnType<typeof createTestDatabase>>;
+
+  beforeEach(async () => {
+    db = await createTestDatabase(true);
+  });
+
+  it('attachmentDegradedGrillQuestion returns a degraded notice for scanned attachments', () => {
+    const brief = {
+      banner: '[UNTRUSTED]',
+      assets: [
+        {
+          asset_id: 'a1b2c3d4test',
+          mime: 'application/pdf',
+          status: 'partial',
+          limitations: ['needs_ocr'],
+          excerpts: [],
+        },
+      ],
+      degraded_notice:
+        'Attachment a1b2c3d4… looks scanned/image-only — OCR is not available; do not pretend it was fully read.',
+    };
+
+    const q = attachmentDegradedGrillQuestion(brief);
+    expect(q).toBeTruthy();
+    expect(q).toContain('scanned');
+    expect(q).toContain('do not pretend');
+  });
+
+  it('planner returns no_match with CTA — without degraded attachment CTA passes through', async () => {
+    const created = await createChatSession(
+      db,
+      'test-user-1',
+      { message: 'analyse this' },
+      createPlannerStub(),
+    );
+    expect(created).toBeTruthy();
+    const sessionId = created!.id;
+
+    // Seed a ready brief so resolveAssistantPlannerOutcome does not override with a grill.
+    const brief = applyBriefDefaults({
+      ...emptyBrief(),
+      deliverable: 'docx',
+      deliverables: ['docx'],
+      goals: { ...emptyGoals(), document: true, text: true },
+      content_topic: 'btai.work studio proposal',
+      style_media: 'text-first',
+      scale: '1200',
+      constraints: { format: 'docx', word_count: '1200' },
+      confirmed: false,
+    });
+    await db
+      .prepare(
+        `UPDATE chat_sessions SET brief_json = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?`,
+      )
+      .bind(serializeSessionBrief(brief), new Date().toISOString(), sessionId, 'test-user-1')
+      .run();
+
+    const plannerNoMatch = {
+      async runTurn() {
+        return {
+          kind: 'no_match' as const,
+          summary: 'Ready to build',
+          build_crew_cta: true as const,
+          confidence: 0.7,
+        };
+      },
+      async draftCrew() {
+        throw new PlannerUnavailableError([]);
+      },
+    };
+
+    // Without degraded attachment, the no_match with CTA should pass through.
+    const result = await postChatMessage(
+      db,
+      'test-user-1',
+      sessionId,
+      { content: 'analyse this PDF', client_message_id: 'degraded-test-no-attach' },
+      plannerNoMatch,
+      { environment: 'test' },
+    );
+
+    expect(result?.planner_result.kind).toBe('no_match');
+    expect(result?.planner_result.build_crew_cta).toBe(true);
   });
 });

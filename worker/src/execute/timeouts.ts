@@ -1,3 +1,5 @@
+import { emitProviderEvent } from '../telemetry/provider-events';
+
 /**
  * Attempt / step budgets — NOT durable generation deadlines.
  *
@@ -71,6 +73,13 @@ export function assertWithinWallBudget(
 ): void {
   const elapsed = Date.now() - startedAtMs;
   if (elapsed >= budgetMs) {
+    emitProviderEvent({
+      kind: 'TASK_WALL',
+      provider: 'local',
+      signal: 'wall_exceeded',
+      elapsed_ms: elapsed,
+      budget_ms: budgetMs,
+    });
     throw new TimeoutError(
       'TASK_TIMEOUT',
       `Task exceeded wall-clock budget of ${Math.round(budgetMs / 1000)}s.`,

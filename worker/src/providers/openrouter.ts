@@ -1,3 +1,5 @@
+import { emitProviderEvent } from '../telemetry/provider-events';
+
 export interface OpenRouterMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
@@ -69,6 +71,11 @@ export async function openRouterChatCompletion(
 
   const bodyText = await res.text();
   if (!res.ok) {
+    if (res.status === 429) {
+      emitProviderEvent({ kind: 'HTTP_429', provider: 'openrouter', signal: 'rate_limit', status: res.status });
+    } else if (res.status >= 500) {
+      emitProviderEvent({ kind: 'HTTP_5XX', provider: 'openrouter', signal: 'server_error', status: res.status });
+    }
     throw new OpenRouterError(res.status, bodyText);
   }
 

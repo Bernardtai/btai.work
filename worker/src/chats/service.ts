@@ -1402,27 +1402,29 @@ export async function postChatMessage(
   }
 
   // Honest Grill when attachments are degraded and planner did not already clarify about them.
-  if (
-    attachmentBrief?.degraded_notice &&
-    (!turnResult || turnResult.kind === 'no_match')
-  ) {
+  if (attachmentBrief?.degraded_notice) {
     const q = attachmentDegradedGrillQuestion(attachmentBrief);
     if (q) {
-      turnResult = {
-        kind: 'need_clarification',
-        question: q,
-        questions: [q],
-        recommendation: 'Share a born-digital PDF/DOCX/XLSX or paste the key text',
-        options: [
-          { id: 'paste_text', label: 'I will paste the key text' },
-          { id: 'retry_upload', label: 'I will upload another file' },
-          { id: 'continue_anyway', label: 'Continue without full document read' },
-        ],
-        brief_field: 'content_topic',
-        build_crew_cta: false,
-        confidence: 0.4,
-        brief,
-      };
+      const alreadyAskingDegraded =
+        turnResult?.kind === 'need_clarification' &&
+        (turnResult.question === q || turnResult.questions.includes(q));
+      if (!alreadyAskingDegraded) {
+        turnResult = {
+          kind: 'need_clarification',
+          question: q,
+          questions: [q],
+          recommendation: 'Share a born-digital PDF/DOCX/XLSX or paste the key text',
+          options: [
+            { id: 'paste_text', label: 'I will paste the key text' },
+            { id: 'retry_upload', label: 'I will upload another file' },
+            { id: 'continue_anyway', label: 'Continue without full document read' },
+          ],
+          brief_field: 'content_topic',
+          build_crew_cta: false,
+          confidence: 0.4,
+          brief,
+        };
+      }
     }
   }
 
