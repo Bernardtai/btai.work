@@ -33,6 +33,20 @@ export type HardDependencyQuoteResult =
       details: Record<string, unknown>;
     };
 
+/** Emit a structured observability line for hard-dependency health changes (no PII/secrets). */
+function emitDependencyHealthSignal(opts: {
+  crew: string;
+  healthy: boolean;
+  reason?: string;
+}): void {
+  console.info('[btai-dependency]', JSON.stringify({
+    crew: opts.crew,
+    healthy: opts.healthy,
+    ...(opts.reason ? { reason: opts.reason } : {}),
+    ts: Date.now(),
+  }));
+}
+
 export function requiresHardVideoProcessorDependency(
   sourceType: 'crew' | 'worker',
   sourceId: string,
@@ -62,6 +76,7 @@ export function assertHardDependencyQuoteable(opts: {
   }
 
   if (opts.capability_health == null) {
+    emitDependencyHealthSignal({ crew: opts.sourceId, healthy: false, reason: 'capability_health_missing' });
     return {
       ok: false,
       code: 'DEPENDENCY_UNHEALTHY',
@@ -80,8 +95,14 @@ export function assertHardDependencyQuoteable(opts: {
     { dependency: 'hard' },
   );
   if (preflight.ok) {
+    emitDependencyHealthSignal({ crew: opts.sourceId, healthy: true });
     return { ok: true, health: opts.capability_health };
   }
+  emitDependencyHealthSignal({
+    crew: opts.sourceId,
+    healthy: false,
+    reason: `adapter:${preflight.adapter_id ?? 'unknown'}`,
+  });
   return {
     ok: false,
     code: 'DEPENDENCY_UNHEALTHY',

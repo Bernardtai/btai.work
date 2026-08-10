@@ -61,9 +61,13 @@ quoteRoutes.post('/quotes', requireAuth, async (c) => {
             'This Crew includes a role that is not available in your region. Edit the Crew or request a new Quote.')
           : error.message === 'DEPENDENCY_UNHEALTHY'
             ? (error.userMessage ??
-              'A required processing dependency is unavailable. Try again later or choose another Crew.')
+              'Audio processing is temporarily unavailable. Your Credits are untouched — try again shortly or choose another Crew.')
           : (error.userMessage ?? 'My Crew cannot be quoted until steps pass validation.');
-      return apiError(c, 400, error.message, message, error.details);
+      // Attach stable code for frontend localization override.
+      const details = error.message === 'DEPENDENCY_UNHEALTHY'
+        ? { ...error.details, error_code: 'DEPENDENCY_UNHEALTHY' as string }
+        : error.details;
+      return apiError(c, 400, error.message, message, details);
     }
     if (error instanceof Error && error.message === 'SOURCE_NOT_EXECUTABLE') {
       return apiError(c, 400, 'SOURCE_NOT_EXECUTABLE', 'This catalog item cannot be executed.');

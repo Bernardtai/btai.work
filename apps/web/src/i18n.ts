@@ -428,8 +428,11 @@ const messages: Record<Locale, MessageTree> = {
     credits: {
       unit: 'Credits',
     },
+    quote: {
+      dependencyUnavailable:
+        'Audio processing is temporarily unavailable — your Credits are untouched. Try again or choose another Crew.',
+    },
     run: {
-      upload: 'Upload reference image',
       uploadHint: 'PNG or JPG, up to 10 MB',
       uploadOptional: 'Optional attachment',
       uploadOptionalHint: 'Optional .md / .txt notes (brief above is the primary input)',
@@ -1290,6 +1293,9 @@ const messages: Record<Locale, MessageTree> = {
     credits: {
       unit: 'Credits',
     },
+    quote: {
+      dependencyUnavailable: '音訊／影片處理暫時不可用，您的 Credits 未動用。請稍後再試或選擇其他 Crew。',
+    },
     run: {
       upload: '上傳參考圖片',
       uploadHint: 'PNG 或 JPG，最大 10 MB',
@@ -2143,6 +2149,9 @@ const messages: Record<Locale, MessageTree> = {
     },
     credits: {
       unit: 'Credits',
+    },
+    quote: {
+      dependencyUnavailable: '音频/视频处理暂时不可用，您的 Credits 未动用。请稍后再试或选择其他 Crew。',
     },
     run: {
       upload: '上传参考图片',
