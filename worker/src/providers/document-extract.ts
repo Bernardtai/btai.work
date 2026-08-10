@@ -213,7 +213,7 @@ function extractPdf(bytes: Buffer): DocumentExtractResult {
       .replace(/\\\)/g, ')')
       .replace(/\\\\/g, '\\')
       .replace(/\\(\d{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8)));
-    const cleaned = decoded.replace(/[^\x09\x0a\x0d\x20-\x7e\u00a0-\u024f]/g, '').trim();
+    const cleaned = decoded.replace(/[^\x09\x0a\x0d\x20-\x7e\u0080-\u024f\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef\u2018-\u201c]/g, '').trim();
     if (cleaned.length >= 2) strings.push(cleaned);
   }
 

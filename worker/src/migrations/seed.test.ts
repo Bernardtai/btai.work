@@ -14,7 +14,7 @@ const catalog = JSON.parse(
 describe('mvp seed catalog contract', () => {
   it('matches the executable worker and crew counts', () => {
     // Includes P1/P2 local tools (audio/text/transcript/media) as executable.
-    expect(catalog.workers.filter((worker) => worker.executable)).toHaveLength(42);
+    expect(catalog.workers.filter((worker) => worker.executable)).toHaveLength(43);
     expect(catalog.workers.filter((worker) => !worker.executable).length).toBeGreaterThanOrEqual(7);
     expect(catalog.crews.filter((crew) => crew.executable)).toHaveLength(12);
     expect(catalog.crews.filter((crew) => !crew.executable)).toHaveLength(0);
