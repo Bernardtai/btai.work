@@ -3104,6 +3104,11 @@ button.ref-activity {
   overflow-y: auto;
   padding: 0.15rem 0 0.85rem;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; /* hide visible scrollbar (Firefox) */
+}
+
+.ref-chat-list::-webkit-scrollbar {
+  display: none; /* hide visible scrollbar (WebKit/Blink) */
 }
 
 .ref-chat-list-empty {

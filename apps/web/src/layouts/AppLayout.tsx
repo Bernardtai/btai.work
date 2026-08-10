@@ -54,19 +54,19 @@ export function AppLayout() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden">
+    <div className="relative min-h-screen overflow-x-hidden lg:h-[100dvh] lg:overflow-hidden">
       <DevTestModeBanner />
       <div
         className={cn(
-          'min-h-screen',
+          'min-h-screen lg:min-h-0',
           showHistory
-            ? 'lg:grid lg:grid-cols-[15rem_280px_minmax(0,1fr)]'
-            : 'lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]',
+            ? 'lg:grid lg:h-[100dvh] lg:grid-cols-[15rem_280px_minmax(0,1fr)]'
+            : 'lg:grid lg:h-[100dvh] lg:grid-cols-[15rem_minmax(0,1fr)]',
         )}
       >
         <DesktopSidebar />
         {showHistory ? <DesktopHistoryPanel /> : null}
-        <div className="app-shell-column flex min-h-screen min-w-0 flex-col">
+        <div className="app-shell-column flex min-h-screen min-w-0 flex-col lg:min-h-0 lg:h-full">
           <InstallBanner />
           <main
             className={cn(
