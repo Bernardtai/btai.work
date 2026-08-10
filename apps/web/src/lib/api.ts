@@ -187,6 +187,12 @@ export type MyCrew = {
   updated_at: string;
 };
 
+export type GeoRemapNoticeEntry = {
+  original_worker_ref: string;
+  remapped_worker_ref: string;
+  capability_class?: string;
+};
+
 export type Quote = {
   id: string;
   source_type: 'crew' | 'worker';
@@ -196,6 +202,7 @@ export type Quote = {
   max_reserved_credits: number;
   expires_at: string;
   line_items?: Array<{ label: string; credits: number }>;
+  geo_remap_notice?: Array<GeoRemapNoticeEntry> | null;
 };
 
 export type TaskStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';

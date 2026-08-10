@@ -11,6 +11,7 @@ export type CrewQuoteState = {
   maxReservedCredits: number | null;
   expiresAt: string | null;
   error: string | null;
+  geoRemapNotice?: Array<{ original_worker_ref: string; remapped_worker_ref: string; capability_class?: string }> | null;
 };
 
 export function emptyCrewQuoteState(): CrewQuoteState {
@@ -107,6 +108,7 @@ export async function loadCrewQuotePreview(options: {
         maxReservedCredits: quote.max_reserved_credits,
         expiresAt: quote.expires_at,
         error: null,
+        geoRemapNotice: (quote as Record<string, unknown>).geo_remap_notice as CrewQuoteState['geoRemapNotice'] ?? null,
       };
       quotePreviewCache.set(cacheKey, next);
       return next;
@@ -118,6 +120,7 @@ export async function loadCrewQuotePreview(options: {
         maxReservedCredits: null,
         expiresAt: null,
         error: err instanceof Error ? err.message : 'QUOTE_FAILED',
+        geoRemapNotice: null,
       };
       quotePreviewCache.set(cacheKey, next);
       return next;

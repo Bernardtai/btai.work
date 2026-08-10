@@ -1,6 +1,7 @@
 import { Gem, Pencil, Play } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '../../lib/utils';
+import { getWaitingCopy } from '../../lib/waitingCopy';
 import { ClayWorkerAvatar } from '../3dtheme/ClayAvatar';
 import { workerSequenceSkin, type ChatSkin } from '../3dtheme/clayChatSkin';
 import { ShowcaseWorkerAvatar } from '../avatars/MiniavsAvatar';
@@ -27,6 +28,8 @@ export type ChatWorkerStep = {
   credits?: number;
   /** Human-readable activity label for the current phase (e.g. 組裝文件). */
   phaseLabel?: string | null;
+  /** Waiting sub-state: geo = region-unavailable, capacity = system-busy queue. */
+  waitingReason?: 'geo' | 'capacity' | null;
 };
 
 export type ChatWorkerSequenceMode = 'plan' | 'running' | 'done';
@@ -235,6 +238,9 @@ export function ChatWorkerSequence({
   planKicker,
   labels,
   skin = 'showcase',
+  geoRemapNotice,
+  geoRemapNoticeLabel,
+  waitingStatusCopy,
 }: {
   workers: ChatWorkerStep[];
   mode?: ChatWorkerSequenceMode;
@@ -258,6 +264,12 @@ export function ChatWorkerSequence({
   planKicker?: string;
   labels?: ChatWorkerSequenceLabels;
   skin?: ChatSkin;
+  /** Role-forward notice when auto-remap happened on this quote. */
+  geoRemapNotice?: Array<{ original_worker_ref: string; remapped_worker_ref: string; capability_class?: string }> | null;
+  /** i18n label for geo remap notice (e.g. t('geo.remapAlternative')). */
+  geoRemapNoticeLabel?: string | null;
+  /** Optional per-worker waiting status copy (overrides the default status label). */
+  waitingStatusCopy?: Record<string, string> | null;
 }) {
   const c = workerSequenceSkin(skin);
   const reducedMotion = useReducedMotion();
@@ -323,6 +335,15 @@ export function ChatWorkerSequence({
               ) : null}
             </div>
           ) : null}
+        </div>
+      ) : null}
+      {geoRemapNotice && geoRemapNotice.length > 0 && geoRemapNoticeLabel ? (
+        <div
+          className="ref-geo-remap-notice text-xs ref-type-muted mt-2"
+          data-testid="geo-remap-notice"
+          role="status"
+        >
+          {geoRemapNoticeLabel}
         </div>
       ) : null}
 
@@ -398,7 +419,7 @@ export function ChatWorkerSequence({
                   <WorkerStatusBadge
                     status={worker.status}
                     mode={mode}
-                    queuedLabel={queuedLabel}
+                    queuedLabel={waitingStatusCopy?.[worker.id] ?? queuedLabel}
                     skin={skin}
                     statusLabels={labels?.status}
                   />

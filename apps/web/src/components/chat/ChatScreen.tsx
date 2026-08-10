@@ -99,6 +99,7 @@ import {
   shouldRefreshCrewQuote,
   type CrewQuoteState,
 } from './crewQuoteHelpers';
+import { getWaitingCopy, waitingReasonKey } from '../../lib/waitingCopy';
 import {
   NeedsRequotePanel,
   buildNeedsRequoteView,
@@ -107,6 +108,28 @@ import { CrewBuildSkeleton } from './CrewBuildSkeleton';
 import { hasCrewPlanInMessages, shouldShowBuildCrewCta } from './buildCrewCtaVisibility';
 import { CrewCtaProjection } from './CrewCtaProjection';
 import type { ConsumerTaskContract } from '../../lib/api';
+
+/** Derive a single waitingReason from the task's failure_envelope (only for non-terminal waiting state). */
+function deriveWaitingReason(task: { failure_envelope?: ConsumerTaskContract['failure_envelope'] | null }): 'geo' | 'capacity' | null {
+  const fe = task.failure_envelope;
+  if (!fe) return null;
+  const code = fe.error_code ?? '';
+  if (code === 'WORKER_GEO_UNAVAILABLE' || code === 'NEEDS_REQUOTE' || fe.failure_kind === 'geo') return 'geo';
+  if (code === 'RATE_LIMIT' || code === 'CAPACITY_WAITING' || code === 'QUEUED') return 'capacity';
+  return null;
+}
+
+/** Apply waitingReason to waiting workers from a task's failure_envelope. */
+function withWaitingReason(
+  workers: ChatWorkerStep[],
+  task: { failure_envelope?: ConsumerTaskContract['failure_envelope'] | null },
+): ChatWorkerStep[] {
+  const reason = deriveWaitingReason(task);
+  if (!reason) return workers;
+  return workers.map(w =>
+    w.status === 'waiting' ? { ...w, waitingReason: reason } : w,
+  );
+}
 
 export type ChatScreenProps = {
   className?: string;
@@ -498,7 +521,7 @@ function CrewPlanCard({
       if (runIdRef.current !== runId) return;
 
       if (task.status === 'failed' || task.status === 'cancelled') {
-        const nextWorkers = crewPlanWorkersFromResult(liveResult, task);
+        const nextWorkers = withWaitingReason(crewPlanWorkersFromResult(liveResult, task), task);
         const message =
           task.error_message || task.error_code || t(locale, 'chat.runFailed');
         setWorkers(nextWorkers);
@@ -532,7 +555,7 @@ function CrewPlanCard({
         outputArtifactIds: task.output_artifact_ids ?? [],
         checkpoints: task.checkpoints,
       });
-      const nextWorkers = crewPlanWorkersFromResult(liveResult, task);
+      const nextWorkers = withWaitingReason(crewPlanWorkersFromResult(liveResult, task), task);
       setResultArtifactIds(artifactIds);
       setWorkers(nextWorkers);
       setMode('done');
@@ -584,7 +607,7 @@ function CrewPlanCard({
       let task = await api.getTask(taskId);
       if (runIdRef.current !== runId) return;
 
-      const afterFetch = crewPlanWorkersFromResult(liveResult, task);
+      const afterFetch = withWaitingReason(crewPlanWorkersFromResult(liveResult, task), task);
       const seeded =
         afterFetch.some((w) => w.status === 'running' || w.status === 'done' || w.status === 'failed')
           ? afterFetch
@@ -617,7 +640,7 @@ function CrewPlanCard({
             artifactId: null,
             status: 'failed',
             error: stuck,
-            workers: crewPlanWorkersFromResult(liveResult, task),
+            workers: withWaitingReason(crewPlanWorkersFromResult(liveResult, task), task)
           });
           return;
         }
@@ -638,11 +661,11 @@ function CrewPlanCard({
             artifactId: null,
             status: 'failed',
             error: message,
-            workers: crewPlanWorkersFromResult(liveResult, task),
+            workers: withWaitingReason(crewPlanWorkersFromResult(liveResult, task), task)
           });
           return;
         }
-        const nextWorkers = crewPlanWorkersFromResult(liveResult, task);
+        const nextWorkers = withWaitingReason(crewPlanWorkersFromResult(liveResult, task), task);
         setWorkers(nextWorkers);
         persistRun({
           taskId: task.id,
@@ -1156,6 +1179,17 @@ function CrewPlanCard({
         labels={sequenceLabels}
         onEdit={() => void handleEdit()}
         onStart={() => void handleStart()}
+        geoRemapNotice={quoteState.geoRemapNotice}
+        geoRemapNoticeLabel={quoteState.geoRemapNotice?.length ? t(locale, 'geo.remapAlternative') : null}
+        waitingStatusCopy={
+          workers.some(w => w.waitingReason)
+            ? Object.fromEntries(
+                workers
+                  .filter(w => w.waitingReason)
+                  .map(w => [w.id, getWaitingCopy(w.waitingReason, (key) => t(locale, key)) ?? ''])
+              )
+            : null
+        }
       />
       {runError && !needsRequoteView ? (
         <p className="ref-type-muted mt-2 text-xs text-[var(--color-danger,var(--color-accent))]">

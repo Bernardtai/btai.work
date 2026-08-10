@@ -26,6 +26,7 @@ backup/*.sql
 
 # Obsidian vault — track the notes (SSOT), not per-machine UI/workspace state
 btai/.obsidian/workspace.json
+btai/.obsidian/graph.json
 
 # logs
 *.log
