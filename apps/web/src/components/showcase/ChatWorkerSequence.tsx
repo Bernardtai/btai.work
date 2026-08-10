@@ -25,6 +25,8 @@ export type ChatWorkerStep = {
   description: string;
   status: ChatWorkerStatus;
   credits?: number;
+  /** Human-readable activity label for the current phase (e.g. 組裝文件). */
+  phaseLabel?: string | null;
 };
 
 export type ChatWorkerSequenceMode = 'plan' | 'running' | 'done';
@@ -78,6 +80,8 @@ function workerKicker(
   }
 
   const runningSeq = workers.indexOf(running) + 1;
+  const total = workers.length;
+  const kOverN = total > 0 ? `${runningSeq}/${total}` : String(runningSeq);
   const waiting = workers
     .filter((worker) => worker.status === 'waiting')
     .map((worker) => workers.indexOf(worker) + 1);
@@ -87,7 +91,7 @@ function workerKicker(
     : L.noPending;
 
   return L.inProgress
-    .replace('{n}', String(runningSeq))
+    .replace('{n}', kOverN)
     .replace('{upNext}', upNext);
 }
 
@@ -379,6 +383,11 @@ export function ChatWorkerSequence({
                 <p className={c.prompt} data-testid="crew-worker-summary" title={worker.description}>
                   {worker.description}
                 </p>
+                {rowStatus === 'running' && worker.phaseLabel ? (
+                  <p className={c.phaseLabel} data-testid="crew-worker-phase">
+                    {worker.phaseLabel}
+                  </p>
+                ) : null}
                 <div className={c.meta}>
                   {worker.credits ? (
                     <span className={isClay ? c.credit : undefined}>

@@ -472,6 +472,13 @@ const messages: Record<Locale, MessageTree> = {
         done: 'Done',
         failed: 'Failed',
       },
+      phase: {
+        assemble_document: 'Assembling document',
+        generate_image: 'Generating image',
+        process_audio: 'Processing audio',
+        generate_video: 'Generating video',
+        extract: 'Extracting content',
+      },
     },
     install: {
       title: 'Install btai.work',
@@ -1337,6 +1344,13 @@ const messages: Record<Locale, MessageTree> = {
         done: '完成',
         failed: '失敗',
       },
+      phase: {
+        assemble_document: '組裝文件',
+        generate_image: '產生圖像',
+        process_audio: '處理音訊',
+        generate_video: '產生影片',
+        extract: '抽取內容',
+      },
     },
     install: {
       title: '安裝 btai.work',
@@ -2193,6 +2207,13 @@ const messages: Record<Locale, MessageTree> = {
         running: '制作中',
         done: '完成',
         failed: '失败',
+      },
+      phase: {
+        assemble_document: '组装文件',
+        generate_image: '生成图像',
+        process_audio: '处理音频',
+        generate_video: '生成视频',
+        extract: '提取内容',
       },
     },
     install: {
