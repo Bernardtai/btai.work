@@ -660,6 +660,11 @@ const messages: Record<Locale, MessageTree> = {
       quoteStaleRetry: 'That Credits quote expired or was already used. Tap Start again for a fresh estimate.',
       quoteSnapshotInvalid: 'This Crew quote is no longer valid. Edit the Crew or tap Start to requote.',
       taskIdempotencyConflict: 'A conflicting start request was detected. Wait a moment and try Start again.',
+      projectionObjective: 'Objective',
+      projectionDeliverable: 'Deliverable',
+      projectionAssumptions: 'Assumptions',
+      projectionAvoid: 'Avoid',
+      projectionUnconfirmed: 'Some details may need your confirmation',
     },
     history: {
       tab: {
@@ -1504,6 +1509,11 @@ const messages: Record<Locale, MessageTree> = {
       quoteStaleRetry: '這筆 Credits 報價已過期或已使用。請再按一次開始製作以取得新報價。',
       quoteSnapshotInvalid: '此 Crew 報價已失效。請編輯 Crew 或再按開始製作以重新報價。',
       taskIdempotencyConflict: '偵測到衝突的開始請求。請稍候再按一次開始製作。',
+      projectionObjective: '目標',
+      projectionDeliverable: '交付物',
+      projectionAssumptions: '假設',
+      projectionAvoid: '避免',
+      projectionUnconfirmed: '部分細節可能需要您確認',
     },
     history: {
       tab: {
@@ -2346,6 +2356,11 @@ const messages: Record<Locale, MessageTree> = {
       quoteStaleRetry: '这笔 Credits 报价已过期或已使用。请再按一次开始制作以取得新报价。',
       quoteSnapshotInvalid: '此 Crew 报价已失效。请编辑 Crew 或再按开始制作以重新报价。',
       taskIdempotencyConflict: '检测到冲突的开始请求。请稍候再按一次开始制作。',
+      projectionObjective: '目标',
+      projectionDeliverable: '交付物',
+      projectionAssumptions: '假设',
+      projectionAvoid: '避免',
+      projectionUnconfirmed: '部分细节可能需要您确认',
     },
     history: {
       tab: {

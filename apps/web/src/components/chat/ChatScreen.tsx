@@ -105,6 +105,8 @@ import {
 } from '../tasks/NeedsRequotePanel';
 import { CrewBuildSkeleton } from './CrewBuildSkeleton';
 import { hasCrewPlanInMessages, shouldShowBuildCrewCta } from './buildCrewCtaVisibility';
+import { CrewCtaProjection } from './CrewCtaProjection';
+import type { ConsumerTaskContract } from '../../lib/api';
 
 export type ChatScreenProps = {
   className?: string;
@@ -1219,6 +1221,7 @@ function PlannerExtras({
   choiceError,
   assetIds,
   onModifyRequirement,
+  taskContract,
 }: {
   result?: PlannerResult | null;
   messageId: string;
@@ -1232,6 +1235,7 @@ function PlannerExtras({
   choiceError?: string | null;
   assetIds?: string[];
   onModifyRequirement: () => void;
+  taskContract?: ConsumerTaskContract | null;
 }) {
   const locale = useLocale();
   if (!result) return null;
@@ -1311,6 +1315,7 @@ function PlannerExtras({
     return (
       <div className="mt-3 flex flex-col gap-2">
         <p className="ref-type-muted text-sm">{t(locale, 'chat.buildCrewReady')}</p>
+        <CrewCtaProjection contract={taskContract ?? null} />
         <PixelButton
           variant="primary"
           className="min-h-[45px] w-full sm:w-auto"
@@ -1845,6 +1850,7 @@ export function ChatScreen({
                           choiceError={choiceError}
                           assetIds={sessionAssetIds}
                           onModifyRequirement={() => composerRef.current?.focus()}
+                          taskContract={chatSession?.taskContract ?? null}
                         />
                       </div>
                     ) : (
@@ -1866,6 +1872,7 @@ export function ChatScreen({
                         choiceError={choiceError}
                         assetIds={sessionAssetIds}
                         onModifyRequirement={() => composerRef.current?.focus()}
+                        taskContract={chatSession?.taskContract ?? null}
                       />
                     )
                   ) : null}
