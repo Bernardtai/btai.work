@@ -24,6 +24,9 @@ playwright-report/
 backup/
 backup/*.sql
 
+# Obsidian vault — track the notes (SSOT), not per-machine UI/workspace state
+btai/.obsidian/workspace.json
+
 # logs
 *.log
 

@@ -233,6 +233,8 @@ export type Task = {
     }>;
     recovery_choices: Array<'retry_same' | 'replan_remaining' | 'edit_requirement'>;
     message?: string;
+    failure_kind?: string;
+    needs_requote?: boolean;
   } | null;
   checkpoints?: Array<{
     step_order: number;

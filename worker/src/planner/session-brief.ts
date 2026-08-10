@@ -544,12 +544,12 @@ export function formatBriefConfirmationRecommendation(
   const style = localizeGeneratedStyle(filled.style_media, locale);
   const scale = localizeGeneratedScale(filled.scale, locale);
   if (locale === 'zh-CN') {
-    return `确认需求：交付物=${filled.deliverable}；主题=${filled.content_topic}；风格=${style}；规模=${scale}。确认后我会起草私有 My Crew。`;
+    return `确认需求：交付物=${filled.deliverable}；主题=${filled.content_topic}；风格=${style}；规模=${scale}。点「建立 Crew」后我再起草私有 My Crew。`;
   }
   if (locale === 'zh-TW') {
-    return `確認需求：交付物=${filled.deliverable}；主題=${filled.content_topic}；風格=${style}；規模=${scale}。確認後我會起草私有 My Crew。`;
+    return `確認需求：交付物=${filled.deliverable}；主題=${filled.content_topic}；風格=${style}；規模=${scale}。點「建立 Crew」後我再起草私有 My Crew。`;
   }
-  return `Confirm brief: deliverable=${filled.deliverable}; topic=${filled.content_topic}; style=${style}; scale=${scale}. After you confirm I will draft a private My Crew.`;
+  return `Confirm brief: deliverable=${filled.deliverable}; topic=${filled.content_topic}; style=${style}; scale=${scale}. Tap Build Crew when you want me to draft a private My Crew.`;
 }
 
 export function briefWantsIllustrations(brief: SessionBrief): boolean {
@@ -721,8 +721,10 @@ export function applyChoiceToBrief(
 
   if (field === 'confirm') {
     if (id === 'confirm' || id === 'ready' || id === 'yes') {
+      // Legacy confirm choice: apply defaults but do not elevate brief.confirmed —
+      // new crews draft only via POST build-crew CTA.
       next = applyBriefDefaults(next);
-      next.confirmed = true;
+      next.confirmed = false;
       return mergeBrief(next, {});
     }
     if (id === 'edit' || id === 'no' || id === 'revise') {

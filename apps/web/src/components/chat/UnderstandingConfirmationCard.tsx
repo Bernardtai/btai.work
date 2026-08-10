@@ -1,3 +1,4 @@
+/** Diagnostic-only: safe projection UI — not rendered in production ChatScreen. */
 import { CheckCircle2, CircleHelp } from 'lucide-react';
 import type { ConsumerTaskContract } from '../../lib/api';
 import { PixelButton } from '../buttons/PixelButton';
@@ -91,6 +92,41 @@ function FactList({
   );
 }
 
+function deliverableLabel(
+  deliverable: ConsumerTaskContract['deliverables'][number],
+  locale: Locale,
+): string {
+  const format = deliverable.mime.includes('wordprocessingml')
+    ? 'DOCX'
+    : deliverable.mime.includes('pdf')
+      ? 'PDF'
+      : deliverable.mime;
+  const purpose =
+    deliverable.purpose === 'editable_business_proposal'
+      ? locale === 'en'
+        ? 'editable proposal'
+        : locale === 'zh-CN'
+          ? '可编辑提案'
+          : '可編輯提案'
+      : deliverable.purpose.replaceAll('_', ' ');
+  return `${format} · ${purpose}`;
+}
+
+function preferenceLabel(value: string, locale: Locale): string {
+  const labels: Record<string, [string, string, string]> = {
+    economy: ['Economy', '精簡', '精简'],
+    balanced: ['Balanced', '平衡', '平衡'],
+    premium: ['Premium', '高品質', '高质量'],
+    lowest_cost: ['Lowest cost', '優先節省 Credits', '优先节省 Credits'],
+    highest_quality: ['Highest quality', '優先品質', '优先质量'],
+    fast: ['Fast', '優先速度', '优先速度'],
+    normal: ['Normal timing', '一般速度', '一般速度'],
+  };
+  const label = labels[value];
+  if (!label) return value.replaceAll('_', ' ');
+  return locale === 'en' ? label[0] : locale === 'zh-CN' ? label[2] : label[1];
+}
+
 export function UnderstandingConfirmationCard({
   contract,
   locale,
@@ -168,7 +204,7 @@ export function UnderstandingConfirmationCard({
             <ul className="space-y-1">
               {contract.deliverables.map((deliverable, index) => (
                 <li className="break-words text-sm" key={`${deliverable.purpose}-${index}`}>
-                  {deliverable.purpose} · {deliverable.mime}
+                  {deliverableLabel(deliverable, locale)}
                 </li>
               ))}
             </ul>
@@ -195,12 +231,13 @@ export function UnderstandingConfirmationCard({
         <div className="min-w-0">
           <dt className="font-semibold">{copy.preferences}</dt>
           <dd className="mt-1 break-words text-sm">
-            {contract.preferences.quality_tier} · {contract.preferences.optimize_for}
+            {preferenceLabel(contract.preferences.quality_tier, locale)} ·{' '}
+            {preferenceLabel(contract.preferences.optimize_for, locale)}
             {contract.preferences.max_credits != null
               ? ` · ${contract.preferences.max_credits.toLocaleString()} Credits`
               : ''}
             {contract.preferences.latency_preference
-              ? ` · ${contract.preferences.latency_preference}`
+              ? ` · ${preferenceLabel(contract.preferences.latency_preference, locale)}`
               : ''}
           </dd>
         </div>

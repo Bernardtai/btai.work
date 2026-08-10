@@ -1,3 +1,7 @@
+/**
+ * Production Chat build-crew CTA — not rendered in ChatScreen (diagnostic component only).
+ * ChatScreen uses server build_crew_cta + POST build-crew; see ChatScreen.buildCrew.test.tsx.
+ */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -36,11 +40,11 @@ const contract: ConsumerTaskContract = {
     optimize_for: 'balanced',
     latency_preference: 'normal',
   },
-  assumptions: ['preferences.quality_tier'],
-  unconfirmed_facts: ['must_avoid.0'],
+  assumptions: ['Balanced quality'],
+  unconfirmed_facts: ['Unverified claims'],
 };
 
-describe('UnderstandingConfirmationCard', () => {
+describe('UnderstandingConfirmationCard (diagnostic — not production Chat render)', () => {
   it.each([
     ['zh-TW' as const, '理解確認', '尚未確認', '確認理解', '修改需求'],
     ['zh-CN' as const, '理解确认', '尚未确认', '确认理解', '修改需求'],
@@ -90,6 +94,22 @@ describe('UnderstandingConfirmationCard', () => {
       }),
     );
     expect(confirmed).toContain('Confirmed by you');
+  });
+
+  it('localizes preference labels without leaking internal enum keys', () => {
+    const html = renderToStaticMarkup(
+      createElement(UnderstandingConfirmationCard, {
+        contract,
+        locale: 'zh-TW',
+        canConfirm: true,
+        onConfirm: () => undefined,
+        onModify: () => undefined,
+      }),
+    );
+    expect(html).toContain('平衡');
+    expect(html).toContain('一般速度');
+    expect(html).not.toContain('latency_preference');
+    expect(html).not.toContain('quality_tier');
   });
 
   it('uses headings, lists, and native buttons for accessible structure', () => {

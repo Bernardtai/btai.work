@@ -103,6 +103,7 @@ async function advanceBriefToCrewPlan(
             options?: Array<{ id: string; label: string }>;
             crew_id?: string;
             steps?: unknown[];
+            build_crew_cta?: boolean;
           } | null;
         }>;
       };
@@ -114,6 +115,50 @@ async function advanceBriefToCrewPlan(
       return {
         planner_result: pr,
         session: { crew_ref: pr.crew_id ?? null } };
+    }
+    if (pr.kind === 'no_match' && pr.build_crew_cta) {
+      const build = await app.request(
+        `/v1/chats/${sessionId}/actions/build-crew`,
+        {
+          method: 'POST',
+          headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        },
+        env,
+      );
+      if (build.status === 201) {
+        const body = (await build.json()) as {
+          data: {
+            crew_id: string;
+            assistant_message: { planner_result?: { kind: string; crew_id?: string; steps?: unknown[] } };
+          };
+        };
+        const plan = body.data.assistant_message.planner_result;
+        expect(plan?.kind).toBe('crew_plan');
+        return {
+          planner_result: plan ?? { kind: 'crew_plan', crew_id: body.data.crew_id },
+          session: { crew_ref: body.data.crew_id },
+        };
+      }
+      if (build.status === 400) {
+        const err = (await build.json()) as {
+          code: string;
+          message: string;
+          details?: { questions?: string[] };
+        };
+        if (err.code === 'NEED_CLARIFICATION') {
+          return {
+            planner_result: {
+              kind: 'need_clarification',
+              question: err.message,
+              questions: err.details?.questions ?? [err.message],
+              build_crew_cta: false,
+            },
+            session: { crew_ref: null },
+          };
+        }
+      }
+      expect(build.status).toBe(201);
     }
     if (pr.kind !== 'need_clarification') {
       throw new Error(`unexpected planner kind ${pr.kind}`);
@@ -138,6 +183,7 @@ async function advanceBriefToCrewPlan(
         data: {
           planner_result: {
             kind: string;
+            build_crew_cta?: boolean;
             crew_id?: string;
             steps?: unknown[];
             question?: string;
@@ -145,7 +191,31 @@ async function advanceBriefToCrewPlan(
           session: { crew_ref: string | null };
         };
       };
-      return body.data;
+      if (body.data.planner_result.kind === 'crew_plan') {
+        return body.data;
+      }
+      expect(body.data.planner_result.build_crew_cta).toBe(true);
+      const build = await app.request(
+        `/v1/chats/${sessionId}/actions/build-crew`,
+        {
+          method: 'POST',
+          headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        },
+        env,
+      );
+      expect(build.status).toBe(201);
+      const built = (await build.json()) as {
+        data: {
+          crew_id: string;
+          assistant_message: { planner_result?: { kind: string; crew_id?: string; steps?: unknown[] } };
+        };
+      };
+      const plan = built.data.assistant_message.planner_result;
+      return {
+        planner_result: plan ?? { kind: 'crew_plan', crew_id: built.data.crew_id },
+        session: { crew_ref: built.data.crew_id },
+      };
     }
 
     let choice = pr.options?.[0];
@@ -367,10 +437,10 @@ function stubOpenRouterWorkflowPlanner() {
             : undefined;
       content = {
         kind: 'need_clarification',
-        question: '以上需求是否正确？确认后将自动安排 Crew。',
-        recommendation: '准备好了就确认',
-        options: [{ id: 'confirm', label: '准备好了，开始安排' }],
-        questions: ['以上需求是否正确？确认后将自动安排 Crew。'],
+        question: '以上需求是否正确？点「建立 Crew」后我再起草。',
+        recommendation: '点「建立 Crew」后再起草',
+        options: [{ id: 'confirm', label: '建立 Crew' }],
+        questions: ['以上需求是否正确？点「建立 Crew」后我再起草。'],
         brief_field: 'confirm',
         build_crew_cta: false,
         ...(briefPatch ? { brief: briefPatch } : {}),
@@ -503,11 +573,11 @@ describe('Workflow Example A — promo plan PDF', () => {
     };
     const sessionId = created.data.id;
 
-    // P0: first turn must grill — never crew_plan yet.
+    // P0: first turn must grill or ready CTA — never crew_plan yet.
     expect(created.data.crew_ref).toBeNull();
-    expect(
-      created.data.messages.find((m) => m.role === 'assistant')?.planner_result?.kind,
-    ).toBe('need_clarification');
+    const firstKindA = created.data.messages.find((m) => m.role === 'assistant')?.planner_result
+      ?.kind;
+    expect(['need_clarification', 'no_match']).toContain(firstKindA);
 
     const confirmBody = await advanceBriefToCrewPlan(sessionId, cookie, env, 'wf-a');
     expect(confirmBody.planner_result.kind).toBe('crew_plan');
@@ -600,9 +670,9 @@ describe('Workflow Example B — shark boat I2V', () => {
     };
 
     expect(created.data.crew_ref).toBeNull();
-    expect(
-      created.data.messages.find((m) => m.role === 'assistant')?.planner_result?.kind,
-    ).toBe('need_clarification');
+    const firstKindB = created.data.messages.find((m) => m.role === 'assistant')?.planner_result
+      ?.kind;
+    expect(['need_clarification', 'no_match']).toContain(firstKindB);
 
     const confirmBody = await advanceBriefToCrewPlan(created.data.id, cookie, env, 'wf-b');
     expect(confirmBody.planner_result.kind).toBe('crew_plan');
@@ -749,9 +819,9 @@ describe('Workflow Example C — T2I wallpaper', () => {
     };
 
     expect(created.data.crew_ref).toBeNull();
-    expect(
-      created.data.messages.find((m) => m.role === 'assistant')?.planner_result?.kind,
-    ).toBe('need_clarification');
+    const firstKindB = created.data.messages.find((m) => m.role === 'assistant')?.planner_result
+      ?.kind;
+    expect(['need_clarification', 'no_match']).toContain(firstKindB);
 
     const confirmBody = await advanceBriefToCrewPlan(created.data.id, cookie, env, 'wf-c');
     expect(confirmBody.planner_result.kind).toBe('crew_plan');

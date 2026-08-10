@@ -208,7 +208,7 @@ test.describe('Markets official catalog', () => {
     await expect(page.locator('.app-markets h3')).toHaveCount(MARKETS_EXECUTABLE_COUNT);
     await expect(page.locator('.app-markets').getByText(/雪景短片|Snow Scene/i).first()).toBeVisible();
     await expect(
-      page.locator('.app-markets img[src*="snow-scene-before"], .app-markets img[src*="snow-scene-after"]')
+      page.locator('.app-markets img[src*="snow-scene-poster"], .app-markets img[src*="snow-scene-sample"]')
         .first(),
     ).toBeVisible();
 

@@ -497,8 +497,15 @@
 .ref-white-button.ref-inline {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.3rem;
   margin-top: 0;
+  /* 45px headroom: Playwright boundingBox can report ~43.7 under zh-CN / DPR */
+  min-height: 45px;
+  min-width: 45px;
+  padding: 0.7rem 1rem;
+  box-sizing: border-box;
+  line-height: 1.25;
 }
 
 .ref-white-button.ref-inline svg {
@@ -514,9 +521,13 @@
 .ref-secondary-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.3rem;
   margin-top: 0;
-  padding: 0.55rem 0.85rem;
+  min-height: 45px;
+  min-width: 45px;
+  padding: 0.7rem 1rem;
+  box-sizing: border-box;
   border: 0;
   border-radius: 999px;
   background: linear-gradient(135deg, #69c0ff, #4da8ff);
@@ -525,6 +536,7 @@
   font: inherit;
   font-size: 0.72rem;
   font-weight: 750;
+  line-height: 1.25;
   cursor: pointer;
 }
 

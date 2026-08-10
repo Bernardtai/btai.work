@@ -8,7 +8,7 @@ import type {
   PlannerTurnInput,
   SessionBrief,
 } from '../planner';
-import { createChatSession, postChatMessage } from './service';
+import { createChatSession, postChatMessage, buildCrewFromChat } from './service';
 
 const OWNER = 'test-user-1';
 
@@ -209,27 +209,42 @@ async function createAndConfirm(
     planner,
     { environment: 'test' },
   );
-  expect(first?.planner_result.kind).toBe('need_clarification');
-  expect(first?.planner_result.kind === 'need_clarification'
-    ? first.planner_result.brief_field
-    : null).toBe('confirm');
+  const firstPr = first?.planner_result;
+  expect(['need_clarification', 'no_match']).toContain(firstPr?.kind);
+  if (firstPr?.kind === 'need_clarification') {
+    expect(firstPr.brief_field).toBe('confirm');
+  } else {
+    expect(firstPr?.build_crew_cta).toBe(true);
+  }
 
-  const confirmed = await postChatMessage(
+  const built = await buildCrewFromChat(
     db,
     OWNER,
-    session.id,
-    {
-      content: 'Confirm',
-      choice_id: 'confirm',
-      choice_label: 'Confirm',
-      client_message_id: crypto.randomUUID(),
-    },
+    session!.id,
+    {},
     planner,
     { environment: 'test' },
   );
-  expect(confirmed?.planner_result.kind).toBe('crew_plan');
-  expect(confirmed?.crew).toBeTruthy();
-  return { sessionId: session.id, first: first!, confirmed: confirmed! };
+  expect(built?.crew).toBeTruthy();
+  const confirmed = {
+    planner_result: {
+      kind: 'crew_plan' as const,
+      crew_id: built!.crew_id,
+      title: built!.crew.title,
+      summary: built!.crew.description ?? '',
+      steps: built!.crew.steps.map((s) => ({
+        worker_ref: s.worker_ref,
+        role_label: s.role_label,
+        prompt: s.prompt,
+        reads: s.reads,
+        writes: s.writes,
+      })),
+      build_crew_cta: false as const,
+    },
+    crew: built!.crew,
+    session: built!.session,
+  };
+  return { sessionId: session!.id, first: first!, confirmed };
 }
 
 describe('language-agnostic semantic Turn → service topology', () => {

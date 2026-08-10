@@ -7,8 +7,9 @@ const typedFailure = {
   error_code: 'WORKER_GEO_UNAVAILABLE',
   error_message: 'region blocked by provider internal route',
   failure_envelope: {
-    class: 'region_policy',
     error_code: 'WORKER_GEO_UNAVAILABLE',
+    failure_kind: 'NEEDS_REQUOTE',
+    needs_requote: true,
     retryable: false,
     failed_step_order: 2,
     failed_worker_ref: 'writer.mid.internal-model',
@@ -56,8 +57,26 @@ describe('NeedsRequotePanel', () => {
     expect(
       buildNeedsRequoteView({
         locale: 'en',
+        failure_envelope: { needs_requote: true },
+      }),
+    ).not.toBeNull();
+    expect(
+      buildNeedsRequoteView({
+        locale: 'en',
+        failure_envelope: { failure_kind: 'NEEDS_REQUOTE' },
+      }),
+    ).not.toBeNull();
+    expect(
+      buildNeedsRequoteView({
+        locale: 'en',
         error_code: 'SOMETHING_ELSE',
         failure_envelope: null,
+      }),
+    ).toBeNull();
+    expect(
+      buildNeedsRequoteView({
+        locale: 'en',
+        failure_envelope: { class: 'region_policy' } as { class: string },
       }),
     ).toBeNull();
   });

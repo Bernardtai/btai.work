@@ -92,9 +92,15 @@ export async function projectConsumerTaskContract(
   });
   const trackedFacts: Array<[string, RequirementFact<unknown>]> = [
     ['objective', storedContract.objective],
-    ...storedContract.must_include.map((fact, index) => [`must_include.${index}`, fact] as const),
-    ...storedContract.must_avoid.map((fact, index) => [`must_avoid.${index}`, fact] as const),
-    ...storedContract.acceptance.map((fact, index) => [`acceptance.${index}`, fact] as const),
+    ...storedContract.must_include.map(
+      (fact, index): [string, RequirementFact<unknown>] => [`must_include.${index}`, fact],
+    ),
+    ...storedContract.must_avoid.map(
+      (fact, index): [string, RequirementFact<unknown>] => [`must_avoid.${index}`, fact],
+    ),
+    ...storedContract.acceptance.map(
+      (fact, index): [string, RequirementFact<unknown>] => [`acceptance.${index}`, fact],
+    ),
     ['preferences.quality_tier', storedContract.preferences.quality_tier],
     ['preferences.optimize_for', storedContract.preferences.optimize_for],
   ];
@@ -107,6 +113,15 @@ export async function projectConsumerTaskContract(
       storedContract.preferences.latency_preference,
     ]);
   }
+
+  const preferenceKeys = new Set([
+    'preferences.quality_tier',
+    'preferences.optimize_for',
+    'preferences.max_credits',
+    'preferences.latency_preference',
+  ]);
+  // Preferences already projected under `preferences` — omit from list noise.
+  const nonPreferenceFacts = trackedFacts.filter(([key]) => !preferenceKeys.has(key));
 
   return {
     version: 1,
@@ -138,11 +153,11 @@ export async function projectConsumerTaskContract(
         ? { latency_preference: storedContract.preferences.latency_preference.value }
         : {}),
     },
-    assumptions: trackedFacts
+    assumptions: nonPreferenceFacts
       .filter(([, fact]) => fact.source === 'system_default' || fact.source === 'inferred')
-      .map(([key]) => key),
-    unconfirmed_facts: trackedFacts
+      .map(([, fact]) => String(fact.value)),
+    unconfirmed_facts: nonPreferenceFacts
       .filter(([, fact]) => factConfirmation(fact) !== 'user_confirmed')
-      .map(([key]) => key),
+      .map(([, fact]) => String(fact.value)),
   };
 }

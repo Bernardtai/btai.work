@@ -77,16 +77,22 @@
   "env": {
     "production": {
       "name": "btai-work-v2-api",
+      // Environments do not inherit top-level observability (CF docs).
+      "observability": {
+        "enabled": true
+      },
       "vars": {
         "ENVIRONMENT": "production",
         "PUBLIC_APP_URL": "https://btai.work",
         "PUBLIC_API_URL": "https://api.btai.work",
         "PUBLIC_ADMIN_URL": "https://admin.btai.work",
+        // Public OAuth redirect (also may exist as secret; var keeps deploy warning-free).
+        "GOOGLE_REDIRECT_URI": "https://api.btai.work/v1/auth/google/callback",
         "TASK_QUEUE_MODE": "cloudflare",
         "GENERATION_ORCHESTRATOR": "off",
         "SUBSCRIPTIONS_ENABLED": "off",
         "GEO_ROUTING_MODE": "shadow",
-    "ATTACHMENT_TO_MARKDOWN": "off"
+        "ATTACHMENT_TO_MARKDOWN": "off"
       },
       "workflows": [
         {

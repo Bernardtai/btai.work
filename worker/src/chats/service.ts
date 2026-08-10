@@ -634,15 +634,7 @@ async function resolveAssistantPlannerOutcome(
         : applyBriefDefaults({ ...brief, confirmed: true });
       if (plannerUnavailable) {
         return {
-          plannerResult: {
-            kind: 'no_match',
-            summary:
-              localeFromUserText(latestUserText) === 'en'
-                ? 'The assistant planner is temporarily unavailable. Your previous crew is unchanged — try again shortly.'
-                : '助理規劃暫時無法使用。既有 My Crew 未變更，請稍後再試。',
-            build_crew_cta: true,
-            brief: editBrief,
-          },
+          plannerResult: plannerUnavailablePlannerResult(latestUserText, true),
           brief: editBrief,
         };
       }
@@ -668,62 +660,29 @@ async function resolveAssistantPlannerOutcome(
     }
   }
 
-  // P0 gate: never draft until brief.confirmed === true.
-  if (!brief.confirmed) {
-    if (!isBriefReadyToConfirm(brief)) {
-      const missing = missingBriefFields(brief)[0];
-      // Prefer Turn grill ONLY when it targets the next missing field and carries brief patch.
-      if (
-        turnResult?.kind === 'need_clarification' &&
-        turnResult.brief_field === missing &&
-        turnResult.brief
-      ) {
-        const normalized = normalizeClarificationGrill(turnResult) ?? grillForMissingField(brief, latestUserText);
-        return { plannerResult: normalized, brief };
-      }
-      return { plannerResult: grillForMissingField(brief, latestUserText), brief };
+  // New crew: message path never auto-drafts — only build-crew CTA when slots are full.
+  if (!isBriefReadyToConfirm(brief)) {
+    const missing = missingBriefFields(brief)[0];
+    // Prefer Turn grill ONLY when it targets the next missing field and carries brief patch.
+    if (
+      turnResult?.kind === 'need_clarification' &&
+      turnResult.brief_field === missing &&
+      turnResult.brief
+    ) {
+      const normalized = normalizeClarificationGrill(turnResult) ?? grillForMissingField(brief, latestUserText);
+      return { plannerResult: normalized, brief };
     }
-    // Ready to confirm — ALWAYS summary confirmation; generic Turn clarification must not win.
-    return { plannerResult: summaryConfirmClarification(brief, latestUserText), brief };
+    return { plannerResult: grillForMissingField(brief, latestUserText), brief };
   }
 
-  // Confirmed → hybrid draft from brief only.
   if (plannerUnavailable) {
     return {
-      plannerResult: {
-        kind: 'no_match',
-        summary:
-          localeFromUserText(latestUserText) === 'en'
-            ? 'The assistant planner is temporarily unavailable. Please try again shortly.'
-            : '助理規劃暫時無法使用，請稍後再試。',
-        build_crew_cta: true,
-        brief,
-      },
+      plannerResult: plannerUnavailablePlannerResult(latestUserText, false),
       brief,
     };
   }
 
-  const drafted = await draftAndPersistMyCrew(
-    db,
-    ownerUserId,
-    requirementSummary,
-    history,
-    planner,
-    options,
-    null,
-    brief,
-    assetIds,
-  );
-
-  if (!drafted.ok) {
-    return { plannerResult: drafted.result, brief };
-  }
-
-  return {
-    plannerResult: crewToPlannerResult(drafted.crew),
-    crew: drafted.crew,
-    brief,
-  };
+  return { plannerResult: readyToBuildPlannerResult(brief, latestUserText), brief };
 }
 
 function rowToSummary(
@@ -877,39 +836,46 @@ function grillForMissingField(brief: SessionBrief, userText: string): PlannerRes
   return buildMissingFieldGrill(brief, userText);
 }
 
-function summaryConfirmClarification(brief: SessionBrief, userText: string): PlannerResult {
+/** Ready-to-build: sanitized summary + server-derived build-crew CTA (no message-path draft). */
+function readyToBuildPlannerResult(brief: SessionBrief, userText: string): PlannerResult {
   const locale = localeFromUserText(userText || brief.content_topic || '');
-  const filled = applyBriefDefaults(brief);
   const summary = formatBriefConfirmationRecommendation(brief, locale);
+  return {
+    kind: 'no_match',
+    summary,
+    build_crew_cta: true,
+    brief: { ...applyBriefDefaults(brief), confirmed: false },
+  };
+}
+
+/** Planner/provider down — never masquerade as ready_to_build (invariant: no build_crew_cta). */
+function plannerUnavailablePlannerResult(
+  userText: string,
+  existingCrew: boolean,
+): PlannerResult {
+  const locale = localeFromUserText(userText || '');
   const question =
-    locale === 'zh-CN'
-      ? '以上需求是否正确？确认后将自动安排 Crew。'
-      : locale === 'zh-TW'
-        ? '以上需求是否正確？確認後將自動安排 Crew。'
-        : 'Does this look right? Confirm and I will arrange the Crew.';
+    locale === 'en'
+      ? existingCrew
+        ? 'The assistant planner is temporarily unavailable. Your previous crew is unchanged — try again shortly.'
+        : 'The assistant planner is temporarily unavailable. I cannot draft a crew right now — try again shortly.'
+      : existingCrew
+        ? '助理規劃暫時無法使用。既有 My Crew 未變更，請稍後再試。'
+        : locale === 'zh-CN'
+          ? '助理规划暂时无法使用，目前无法起草 Crew，请稍后再试。'
+          : '助理規劃暫時無法使用，目前無法起草 Crew，請稍後再試。';
+  const recommendation =
+    locale === 'en'
+      ? 'Wait a moment and try again'
+      : locale === 'zh-CN'
+        ? '请稍后再试'
+        : '請稍後再試';
   return {
     kind: 'need_clarification',
     question,
-    recommendation: summary,
-    options: [
-      {
-        id: 'confirm',
-        label:
-          locale === 'zh-CN'
-            ? '准备好了，开始安排'
-            : locale === 'zh-TW'
-              ? '準備好了，開始安排'
-              : 'Ready — arrange crew',
-      },
-      {
-        id: 'edit',
-        label: locale === 'zh-CN' ? '还要修改' : locale === 'zh-TW' ? '還要修改' : 'I need to edit',
-      },
-    ],
     questions: [question],
-    brief_field: 'confirm',
+    recommendation,
     build_crew_cta: false,
-    brief: { ...filled, confirmed: false },
   };
 }
 
@@ -1500,16 +1466,6 @@ export async function postChatMessage(
   }
 
   // No keyword applyExplicitUserOverrides on production path.
-
-  // Server-validated confirm text may set brief.confirmed for draft UX —
-  // but Task Contract elevation still requires ExplicitConfirmationAction below.
-  if (
-    !brief.confirmed &&
-    isCrewConfirmText(content) &&
-    isBriefReadyToConfirm(brief)
-  ) {
-    brief = applyBriefDefaults({ ...brief, confirmed: true });
-  }
 
   // Typed asset presence → I2I transform (not language keyword routing).
   const hasReadyImageAsset = ownedSessionAssets.some((a) =>

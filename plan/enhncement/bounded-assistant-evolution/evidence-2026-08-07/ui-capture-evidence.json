@@ -1,0 +1,11 @@
+{
+  "path": "ui-markets-run",
+  "crew_id": "official.document-intelligence",
+  "task_id": "d2217881-f812-4fd2-8a93-0e8e8160ecc7",
+  "available_before": 101186,
+  "available_after": 101185,
+  "delta_available": -1,
+  "capture_amount": -1,
+  "status": "succeeded",
+  "mock_ai_providers": false
+}

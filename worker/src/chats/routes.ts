@@ -9,6 +9,7 @@ import {
 } from '../planner';
 import { MOCK_E2E_INTENT_FIXTURES } from '../planner/mock-e2e-fixtures';
 import { createD1PlannerAttemptSink } from '../planner/attempts';
+import { withIdempotency } from '../http/idempotency';
 import { PlannerUnavailableError } from '../planner/openrouter-planner';
 import {
   buildCrewFromChat,
@@ -263,31 +264,49 @@ chatRoutes.post('/chats/:sessionId/messages', requireAuth, async (c) => {
  */
 chatRoutes.post('/chats/:sessionId/actions/build-crew', requireAuth, async (c) => {
   const user = getAuthUser(c);
+  const sessionId = c.req.param('sessionId');
+  const idempotencyKey = c.req.header('Idempotency-Key');
   try {
     const body = (await c.req.json<BuildCrewFromChatInput>().catch(() => ({}))) ?? {};
-    const result = await buildCrewFromChat(
+    const result = await withIdempotency(
       c.env.DB,
       user.id,
-      c.req.param('sessionId'),
+      `chats.build_crew:${sessionId}`,
+      idempotencyKey,
       body,
-      plannerForEnv(c.env, { sessionId: c.req.param('sessionId'), ownerUserId: user.id }),
-      {
-        environment: c.env.ENVIRONMENT,
-        kv: c.env.KV,
-        geo: geoContextFromRequest(c.req.raw, c.env.GEO_ROUTING_MODE),
-        videoProcessEnv: {
-          VIDEO_PROCESSOR_HTTP_URL: c.env.VIDEO_PROCESSOR_HTTP_URL ?? c.env.SNOW_MUX_HTTP_URL,
-          VIDEO_PROCESSOR: c.env.VIDEO_PROCESSOR ?? c.env.SNOW_MUX,
-          SNOW_MUX_HTTP_URL: c.env.SNOW_MUX_HTTP_URL,
-          SNOW_MUX: c.env.SNOW_MUX,
-        },
-      },
+      () =>
+        buildCrewFromChat(
+          c.env.DB,
+          user.id,
+          sessionId,
+          body,
+          plannerForEnv(c.env, { sessionId, ownerUserId: user.id }),
+          {
+            environment: c.env.ENVIRONMENT,
+            kv: c.env.KV,
+            geo: geoContextFromRequest(c.req.raw, c.env.GEO_ROUTING_MODE),
+            videoProcessEnv: {
+              VIDEO_PROCESSOR_HTTP_URL: c.env.VIDEO_PROCESSOR_HTTP_URL ?? c.env.SNOW_MUX_HTTP_URL,
+              VIDEO_PROCESSOR: c.env.VIDEO_PROCESSOR ?? c.env.SNOW_MUX,
+              SNOW_MUX_HTTP_URL: c.env.SNOW_MUX_HTTP_URL,
+              SNOW_MUX: c.env.SNOW_MUX,
+            },
+          },
+        ),
     );
     if (!result) {
       return apiError(c, 404, 'NOT_FOUND', 'Chat session not found.');
     }
     return apiSuccess(c, result, 201);
   } catch (error) {
+    if (error instanceof Error && error.message === 'IDEMPOTENCY_CONFLICT') {
+      return apiError(
+        c,
+        409,
+        'IDEMPOTENCY_CONFLICT',
+        'Idempotency key reused with different payload.',
+      );
+    }
     return handleChatError(c, error);
   }
 });

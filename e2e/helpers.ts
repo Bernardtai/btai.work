@@ -41,7 +41,7 @@ export function isLiveSmokeEnabled(): boolean {
 export async function loginViaTestSession(
   request: APIRequestContext,
   context: BrowserContext,
-  opts?: { credits?: number; email?: string },
+  opts?: { credits?: number; email?: string; locale?: string },
 ): Promise<{ cookieHeader: string; userId: string; email: string }> {
   const secret = loadTestSessionSecret();
   const res = await request.post(`${API_V1}/auth/test-session`, {
@@ -50,7 +50,7 @@ export async function loginViaTestSession(
       'X-Test-Session-Secret': secret,
     },
     data: {
-      locale: 'zh-TW',
+      locale: opts?.locale ?? 'zh-TW',
       ...(opts?.credits != null ? { credits: opts.credits } : {}),
       ...(opts?.email ? { email: opts.email } : {}),
     },
@@ -65,15 +65,17 @@ export async function loginViaTestSession(
   expect(match, 'Set-Cookie must include btai_session').toBeTruthy();
   const token = match![1]!;
 
-  await context.addCookies([
-    {
+  // API cookie for credentialed fetch; web cookie helps AuthGuard first paint on :5173.
+  const cookieUrls = Array.from(new Set([API_BASE, WEB_BASE]));
+  await context.addCookies(
+    cookieUrls.map((url) => ({
       name: 'btai_session',
       value: token,
-      url: API_BASE,
+      url,
       httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ]);
+      sameSite: 'Lax' as const,
+    })),
+  );
 
   return {
     cookieHeader: `btai_session=${token}`,
@@ -85,7 +87,11 @@ export async function loginViaTestSession(
 export async function getWallet(
   request: APIRequestContext,
   cookieHeader: string,
-): Promise<{ balance_credits: number; reserved_credits: number }> {
+): Promise<{
+  balance_credits: number;
+  available_credits: number;
+  reserved_credits: number;
+}> {
   const res = await request.get(`${API_V1}/wallet`, {
     headers: { Cookie: cookieHeader },
   });
@@ -97,10 +103,33 @@ export async function getWallet(
       reserved_credits: number;
     };
   };
+  const available = body.data.available_credits ?? body.data.balance_credits ?? 0;
   return {
-    balance_credits: body.data.balance_credits ?? body.data.available_credits ?? 0,
+    balance_credits: body.data.balance_credits ?? available,
+    available_credits: available,
     reserved_credits: body.data.reserved_credits ?? 0,
   };
+}
+
+export type LedgerEntry = {
+  id: string;
+  entry_type: string;
+  amount_credits: number;
+  reference_id: string | null;
+  task_id: string | null;
+  crew_id: string | null;
+};
+
+export async function getWalletLedger(
+  request: APIRequestContext,
+  cookieHeader: string,
+): Promise<LedgerEntry[]> {
+  const res = await request.get(`${API_V1}/wallet/ledger`, {
+    headers: { Cookie: cookieHeader },
+  });
+  expect(res.ok(), `ledger: ${res.status()} ${await res.text()}`).toBeTruthy();
+  const body = (await res.json()) as { data: { entries: LedgerEntry[] } };
+  return body.data.entries ?? [];
 }
 
 export const PROVIDER_ID_LEAK =

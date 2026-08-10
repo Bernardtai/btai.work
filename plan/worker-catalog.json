@@ -11800,49 +11800,34 @@
       },
       "poster": {
         "kind": "image",
-        "url": "/crew-samples/snow-scene-after.jpg",
+        "url": "/crew-samples/snow-scene-poster.jpg",
         "download_url": "/crew-samples/snow-scene-sample.mp4",
-        "is_scaffold": true,
+        "is_scaffold": false,
         "alt": {
-          "en": "After: portrait in snowfall (design illustration)",
-          "zh-TW": "後：人像下雪示意（設計展示）",
-          "zh-CN": "后：人像下雪示意（设计展示）"
+          "en": "Live aurora snow-scene sample frame (video_frame_extract)",
+          "zh-TW": "極光雪景 live 樣本影格（video_frame_extract）",
+          "zh-CN": "极光雪景 live 样本帧（video_frame_extract）"
         },
         "caption": {
-          "en": "Markets card illustration (design/snow before→after). Live executable sample remains the aurora MP4 with BGM — not a portrait moderation PASS claim.",
-          "zh-TW": "Markets 卡片示意（design/snow 前→後）。可執行 live 樣本仍為含 BGM 的極光 MP4 — 不宣稱人像 moderation PASS。",
-          "zh-CN": "Markets 卡片示意（design/snow 前→后）。可执行 live 样本仍为含 BGM 的极光 MP4 — 不宣称人像 moderation PASS。"
+          "en": "Markets poster from downloadable aurora MP4 with BGM — not a portrait moderation PASS claim.",
+          "zh-TW": "Markets 海報取自可下載極光 MP4（含 BGM）— 不宣稱人像 moderation PASS。",
+          "zh-CN": "Markets 海报取自可下载极光 MP4（含 BGM）— 不宣称人像 moderation PASS。"
         }
       },
       "samples": [
         {
           "kind": "image",
-          "url": "/crew-samples/snow-scene-before.jpg",
-          "is_scaffold": true,
+          "url": "/crew-samples/snow-scene-poster.jpg",
+          "is_scaffold": false,
           "alt": {
-            "en": "Before: clear-weather portrait",
-            "zh-TW": "前：一般天氣人像",
-            "zh-CN": "前：一般天气人像"
+            "en": "Live sample poster frame from aurora MP4",
+            "zh-TW": "極光 MP4 live 樣本海報影格",
+            "zh-CN": "极光 MP4 live 样本海报帧"
           },
           "caption": {
-            "en": "Design illustration — clear weather before snowfall transform",
-            "zh-TW": "設計示意 — 下雪轉換前的一般天氣",
-            "zh-CN": "设计示意 — 下雪转换前的一般天气"
-          }
-        },
-        {
-          "kind": "image",
-          "url": "/crew-samples/snow-scene-after.jpg",
-          "is_scaffold": true,
-          "alt": {
-            "en": "After: same portrait with snowfall",
-            "zh-TW": "後：同一人像加上雪景",
-            "zh-CN": "后：同一人像加上雪景"
-          },
-          "caption": {
-            "en": "Design illustration — snowfall after (not aurora live PASS artifact)",
-            "zh-TW": "設計示意 — 下雪後（非極光 live PASS 成品）",
-            "zh-CN": "设计示意 — 下雪后（非极光 live PASS 成品）"
+            "en": "Preview lineage: video_frame_extract from snow-scene-sample.mp4",
+            "zh-TW": "預覽譜系：自 snow-scene-sample.mp4 擷取",
+            "zh-CN": "预览谱系：自 snow-scene-sample.mp4 截取"
           }
         },
         {

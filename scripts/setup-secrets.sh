@@ -35,9 +35,16 @@ export CLOUDFLARE_API_TOKEN
 put_secret AUTH_SESSION_SECRET "${AUTH_SESSION_SECRET:-}"
 put_secret GOOGLE_CLIENT_ID "${GOOGLE_CLIENT_ID:-}"
 put_secret GOOGLE_CLIENT_SECRET "${GOOGLE_CLIENT_SECRET:-}"
+# Prefer non-secret var in wrangler.jsonc env.production; secret kept for legacy overrides.
 put_secret GOOGLE_REDIRECT_URI "${GOOGLE_REDIRECT_URI:-https://api.btai.work/v1/auth/google/callback}"
+
+# Admin bootstrap uses ADMIN_LOGIN / ADMIN_PASS (worker/src/admin-auth). Never set TEST_SESSION_SECRET here.
+put_secret ADMIN_LOGIN "${ADMIN_LOGIN:-}"
+put_secret ADMIN_PASS "${ADMIN_PASS:-}"
+# Legacy names (ignored by current AdminAuth code) — keep only if ops still need them elsewhere.
 put_secret BOOTSTRAP_ADMIN_EMAIL "${BOOTSTRAP_ADMIN_EMAIL:-}"
 put_secret BOOTSTRAP_ADMIN_PASSWORD "${BOOTSTRAP_ADMIN_PASSWORD:-${ADMIN_PASS:-}}"
+
 put_secret EMAIL_FROM "${EMAIL_FROM:-noreply@btai.work}"
 put_secret OPENROUTER_API_KEY "${OPENROUTER_API_KEY:-}"
 put_secret RUNWARE_API_KEY "${RUNWARE_API_KEY:-}"
@@ -52,3 +59,4 @@ put_secret TELEGRAM_BOT_TOKEN "${TELEGRAM_BOT_TOKEN:-}"
 put_secret TELEGRAM_CHAT_ID "${TELEGRAM_CHAT_ID:-}"
 
 echo "Secrets uploaded to btai-work-v2-api (production)."
+echo "NOTE: Do NOT upload TEST_SESSION_SECRET / MOCK_AI_PROVIDERS / SCRIPTED_PLANNER to production."

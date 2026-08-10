@@ -50,6 +50,10 @@ describe('projectConsumerTaskContract', () => {
       limitations: ['Scanned pages may be incomplete'],
       coverage: 'Launch notes',
     });
+    expect(projection?.preferences.quality_tier).toBe('balanced');
+    expect(projection?.assumptions).not.toContain('balanced');
+    expect(projection?.unconfirmed_facts).not.toContain('balanced');
+    expect(projection?.unconfirmed_facts).not.toContain('preferences.quality_tier');
     expect(JSON.stringify(projection)).not.toMatch(
       /authority|source_ref|contract_hash|artifact_ref|parser|provider|model/i,
     );

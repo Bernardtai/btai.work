@@ -339,7 +339,7 @@ describe('F11 — replay chat_05a16fe63c434e94 end-to-end brief→crew', () => {
     brief = applyChoiceToBrief(brief, 'confirm', 'confirm')!;
     brief = normalizeConfirmedBrief(brief);
 
-    expect(brief.confirmed).toBe(true);
+    expect(brief.confirmed).toBe(false);
     expect(brief.goals.image).toBe(false);
     expect(brief.goals.document).toBe(true);
     expect(brief.goals.text).toBe(true);

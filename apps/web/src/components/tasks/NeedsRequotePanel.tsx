@@ -8,8 +8,9 @@ type NeedsRequoteInput = {
   error_code?: string | null;
   error_message?: string | null;
   failure_envelope?: {
-    class?: string;
     error_code?: string;
+    failure_kind?: string;
+    needs_requote?: boolean;
     completed_artifact_ids?: string[];
     recovery_choices?: readonly string[];
   } | null;
@@ -73,14 +74,18 @@ const COPY = {
   }
 >;
 
-export function buildNeedsRequoteView(input: NeedsRequoteInput): NeedsRequoteView | null {
+function isTypedNeedsRequote(input: NeedsRequoteInput): boolean {
   const code = (input.error_code ?? input.failure_envelope?.error_code ?? '').toUpperCase();
-  const typed =
-    code === 'NEEDS_REQUOTE' ||
-    code === 'WORKER_GEO_UNAVAILABLE' ||
-    input.failure_envelope?.class === 'NEEDS_REQUOTE' ||
-    input.failure_envelope?.class === 'region_policy';
-  if (!typed) return null;
+  if (code === 'NEEDS_REQUOTE' || code === 'WORKER_GEO_UNAVAILABLE') return true;
+  const envelope = input.failure_envelope;
+  if (!envelope) return false;
+  if (envelope.needs_requote === true) return true;
+  const kind = (envelope.failure_kind ?? '').toUpperCase();
+  return kind === 'NEEDS_REQUOTE';
+}
+
+export function buildNeedsRequoteView(input: NeedsRequoteInput): NeedsRequoteView | null {
+  if (!isTypedNeedsRequote(input)) return null;
 
   const artifacts = new Set([
     ...(input.failure_envelope?.completed_artifact_ids ?? []),

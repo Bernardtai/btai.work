@@ -114,12 +114,57 @@ async function advanceBriefToCrewPlan(
         session: { crew_ref: pr.crew_id ?? null },
       };
     }
+    if (pr.kind === 'no_match' && pr.build_crew_cta) {
+      const build = await app.request(
+        `/v1/chats/${sessionId}/actions/build-crew`,
+        {
+          method: 'POST',
+          headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        },
+        env,
+      );
+      if (build.status === 201) {
+        const body = (await build.json()) as {
+          data: {
+            crew_id: string;
+            assistant_message: { planner_result?: { kind: string; crew_id?: string; steps?: unknown[] } };
+          };
+        };
+        const plan = body.data.assistant_message.planner_result;
+        expect(plan?.kind).toBe('crew_plan');
+        return {
+          planner_result: plan ?? { kind: 'crew_plan', crew_id: body.data.crew_id },
+          session: { crew_ref: body.data.crew_id },
+        };
+      }
+      if (build.status === 400) {
+        const err = (await build.json()) as {
+          code: string;
+          message: string;
+          details?: { questions?: string[] };
+        };
+        if (err.code === 'NEED_CLARIFICATION') {
+          return {
+            planner_result: {
+              kind: 'need_clarification',
+              question: err.message,
+              questions: err.details?.questions ?? [err.message],
+              build_crew_cta: false,
+            },
+            session: { crew_ref: null },
+          };
+        }
+      }
+      expect(build.status).toBe(201);
+    }
     if (pr.kind !== 'need_clarification') {
       throw new Error(`unexpected planner kind ${pr.kind}`);
     }
 
     const field = pr.brief_field ?? 'deliverable';
     if (field === 'confirm') {
+      // Legacy confirm grill → build-crew CTA path (no message-path auto-draft).
       const res = await app.request(
         `/v1/chats/${sessionId}/messages`,
         {
@@ -137,12 +182,35 @@ async function advanceBriefToCrewPlan(
       expect(res.status).toBe(201);
       const body = (await res.json()) as {
         data: {
-          planner_result: { kind: string; crew_id?: string; steps?: unknown[] };
+          planner_result: { kind: string; build_crew_cta?: boolean; crew_id?: string; steps?: unknown[] };
           session: { crew_ref: string | null };
-          assistant_message?: { planner_result?: { kind: string; steps?: unknown[] } };
         };
       };
-      return body.data;
+      if (body.data.planner_result.kind === 'crew_plan') {
+        return body.data;
+      }
+      expect(body.data.planner_result.build_crew_cta).toBe(true);
+      const build = await app.request(
+        `/v1/chats/${sessionId}/actions/build-crew`,
+        {
+          method: 'POST',
+          headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        },
+        env,
+      );
+      expect(build.status).toBe(201);
+      const built = (await build.json()) as {
+        data: {
+          crew_id: string;
+          assistant_message: { planner_result?: { kind: string; crew_id?: string; steps?: unknown[] } };
+        };
+      };
+      const plan = built.data.assistant_message.planner_result;
+      return {
+        planner_result: plan ?? { kind: 'crew_plan', crew_id: built.data.crew_id },
+        session: { crew_ref: built.data.crew_id },
+      };
     }
 
     let choice = pr.options?.[0];
@@ -555,6 +623,146 @@ describe('Chats API + OpenRouter planner', () => {
     expect(afterLedger).toBe(beforeLedger);
   });
 
+  it('ready slots emit build_crew_cta without drafting until POST build-crew', async () => {
+    const cookie = await cookieFor(db, env);
+    const create = await app.request(
+      '/v1/chats',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: '画一张赛博朋克风格的城市夜景壁纸',
+          client_message_id: 'cta-ready-1',
+        }),
+      },
+      env,
+    );
+    expect(create.status).toBe(201);
+    const created = (await create.json()) as {
+      data: {
+        id: string;
+        crew_ref: string | null;
+        messages: Array<{
+          role: string;
+          planner_result?: { kind: string; build_crew_cta?: boolean };
+        }>;
+      };
+    };
+    const ready = created.data.messages.find((m) => m.role === 'assistant')?.planner_result;
+    expect(ready?.kind).toBe('no_match');
+    expect(ready?.build_crew_cta).toBe(true);
+    expect(created.data.crew_ref).toBeNull();
+
+    const build = await app.request(
+      `/v1/chats/${created.data.id}/actions/build-crew`,
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      },
+      env,
+    );
+    expect(build.status).toBe(201);
+  });
+
+  it('confirm text on message path does not auto-draft when build_crew_cta is shown', async () => {
+    const cookie = await cookieFor(db, env);
+    const create = await app.request(
+      '/v1/chats',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: '画一张赛博朋克风格的城市夜景壁纸',
+          client_message_id: 'cta-no-autodraft-1',
+        }),
+      },
+      env,
+    );
+    const sessionId = ((await create.json()) as { data: { id: string } }).data.id;
+
+    const confirm = await app.request(
+      `/v1/chats/${sessionId}/messages`,
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: '準備好了，開始建立 Crew',
+          client_message_id: 'cta-no-autodraft-confirm',
+        }),
+      },
+      env,
+    );
+    expect(confirm.status).toBe(201);
+    const body = (await confirm.json()) as {
+      data: {
+        planner_result: { kind: string; build_crew_cta?: boolean };
+        session: { crew_ref: string | null };
+      };
+    };
+    expect(body.data.session.crew_ref).toBeNull();
+    expect(body.data.planner_result.kind).toBe('no_match');
+    expect(body.data.planner_result.build_crew_cta).toBe(true);
+  });
+
+  it('build-crew idempotency key replays same crew without duplicate draft', async () => {
+    const cookie = await cookieFor(db, env);
+    const create = await app.request(
+      '/v1/chats',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: '画一张赛博朋克风格的城市夜景壁纸',
+          client_message_id: 'idem-ready-1',
+        }),
+      },
+      env,
+    );
+    expect(create.status).toBe(201);
+    const sessionId = ((await create.json()) as { data: { id: string } }).data.id;
+    const idemKey = 'build-crew-idem-1';
+
+    const build1 = await app.request(
+      `/v1/chats/${sessionId}/actions/build-crew`,
+      {
+        method: 'POST',
+        headers: {
+          Cookie: cookie,
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idemKey,
+        },
+        body: JSON.stringify({}),
+      },
+      env,
+    );
+    expect(build1.status).toBe(201);
+    const crew1 = (await build1.json()) as { data: { crew_id: string } };
+
+    const build2 = await app.request(
+      `/v1/chats/${sessionId}/actions/build-crew`,
+      {
+        method: 'POST',
+        headers: {
+          Cookie: cookie,
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idemKey,
+        },
+        body: JSON.stringify({}),
+      },
+      env,
+    );
+    expect(build2.status).toBe(201);
+    const crew2 = (await build2.json()) as { data: { crew_id: string } };
+    expect(crew2.data.crew_id).toBe(crew1.data.crew_id);
+
+    const crewCount = await db
+      .prepare(`SELECT COUNT(*) AS n FROM crews WHERE owner_user_id = ?`)
+      .bind('test-user-1')
+      .first<{ n: number }>();
+    expect(Number(crewCount?.n ?? 0)).toBe(1);
+  });
+
   it('returns clarification options for short prompts (no auto-draft)', async () => {
     const cookie = await cookieFor(db, env);
     const create = await app.request(
@@ -957,34 +1165,30 @@ describe('Chats API + OpenRouter planner', () => {
         };
       };
     };
-    expect(scaled.data.planner_result.kind).toBe('need_clarification');
-    expect(scaled.data.planner_result.brief_field).toBe('confirm');
-    expect(scaled.data.planner_result.recommendation).toMatch(/插图|图文/);
-    expect(scaled.data.planner_result.recommendation).not.toMatch(/无需插图/);
-    expect(scaled.data.planner_result.build_crew_cta).toBe(false);
+    expect(scaled.data.planner_result.kind).toBe('no_match');
+    expect(scaled.data.planner_result.build_crew_cta).toBe(true);
+    expect(JSON.stringify(scaled.data.planner_result)).toMatch(/插图|图文/);
 
-    const confirm = await app.request(
-      `/v1/chats/${created.data.id}/messages`,
+    const build = await app.request(
+      `/v1/chats/${created.data.id}/actions/build-crew`,
       {
         method: 'POST',
         headers: { Cookie: cookie, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          content: '准备好了，开始建立',
-          choice_id: 'confirm',
-          choice_label: '准备好了，开始建立',
-          client_message_id: 'illustrated-recipe-confirm',
-        }),
+        body: JSON.stringify({}),
       },
       env,
     );
-    expect(confirm.status).toBe(201);
-    const confirmed = (await confirm.json()) as {
+    expect(build.status).toBe(201);
+    const confirmed = (await build.json()) as {
       data: {
-        planner_result: {
-          kind: string;
-          build_crew_cta?: boolean;
-          estimated_credits?: number;
-          steps?: Array<{ role_label?: string }>;
+        crew_id: string;
+        assistant_message: {
+          planner_result: {
+            kind: string;
+            build_crew_cta?: boolean;
+            estimated_credits?: number;
+            steps?: Array<{ role_label?: string }>;
+          };
         };
         session: {
           crew_ref: string | null;
@@ -992,16 +1196,15 @@ describe('Chats API + OpenRouter planner', () => {
         };
       };
     };
-    expect(confirmed.data.planner_result.kind).toBe('crew_plan');
-    expect(confirmed.data.planner_result.build_crew_cta).toBe(false);
+    const plan = confirmed.data.assistant_message.planner_result;
+    expect(plan.kind).toBe('crew_plan');
+    expect(plan.build_crew_cta).toBeFalsy();
     expect(confirmed.data.session.crew_ref).toMatch(/^crew_/);
     expect(
-      typeof confirmed.data.planner_result.estimated_credits === 'number' ||
+      typeof plan.estimated_credits === 'number' ||
         Boolean(confirmed.data.session.run_context?.last_quote_id),
     ).toBeTruthy();
-    // Quote preview must not touch wallet — tested via wallet endpoints elsewhere;
-    // here we only assert quote id lands in run_context when quote succeeds.
-    const steps = confirmed.data.planner_result.steps ?? [];
+    const steps = plan.steps ?? [];
     expect(steps).toHaveLength(3);
     expect(steps[0]?.role_label).toMatch(/作家|文員|文员|writer/i);
     expect(steps[1]?.role_label).toMatch(/设计|設計|designer/i);
@@ -1040,49 +1243,42 @@ describe('Chats API + OpenRouter planner', () => {
       env,
     );
     expect(scale.status).toBe(201);
+    const scaledBody = (await scale.json()) as {
+      data: { planner_result: { kind: string; build_crew_cta?: boolean } };
+    };
+    expect(scaledBody.data.planner_result.kind).toBe('no_match');
+    expect(scaledBody.data.planner_result.build_crew_cta).toBe(true);
 
     openDesignerCircuit(env);
-    const confirm = await app.request(
-      `/v1/chats/${sessionId}/messages`,
+    const build = await app.request(
+      `/v1/chats/${sessionId}/actions/build-crew`,
       {
         method: 'POST',
         headers: { Cookie: cookie, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          content: '准备好了，开始建立',
-          choice_id: 'confirm',
-          choice_label: '准备好了，开始建立',
-          client_message_id: 'illustrated-gap-confirm',
-        }),
+        body: JSON.stringify({}),
       },
       env,
     );
-    expect(confirm.status).toBe(201);
-    const body = (await confirm.json()) as {
-      data: {
-        planner_result: {
-          kind: string;
-          recommendation?: string;
-          brief_field?: string;
-          options?: Array<{ id: string; label: string }>;
-          build_crew_cta?: boolean;
-        };
-        session: { crew_ref: string | null };
-        crew?: unknown;
-      };
+    expect(build.status).toBe(400);
+    const err = (await build.json()) as {
+      code: string;
+      message: string;
+      details?: { draft_kind?: string; questions?: string[] };
     };
-    expect(body.data.planner_result.kind).toBe('need_clarification');
-    expect(body.data.planner_result.brief_field).toBe('style_media');
-    expect(body.data.planner_result.recommendation).toMatch(/插圖|影像設計師|设计师/i);
-    expect(body.data.planner_result.options?.map((option) => option.id)).toContain(
-      'ack_capability_gap',
+    expect(err.code).toBe('NEED_CLARIFICATION');
+    expect(err.message).toMatch(/插圖|影像設計師|设计师/i);
+    expect(err.details?.draft_kind).toBe('need_clarification');
+    expect(err.message).not.toMatch(/deepseek|gemini|openrouter|runware/i);
+
+    const detail = await app.request(
+      `/v1/chats/${sessionId}`,
+      { headers: { Cookie: cookie } },
+      env,
     );
-    expect(body.data.planner_result.options?.map((option) => option.id)).toContain(
-      'confirm_downgrade_no_images',
-    );
-    expect(body.data.planner_result.options?.map((option) => option.id)).not.toContain('text-only');
-    expect(body.data.planner_result.build_crew_cta).toBe(false);
-    expect(body.data.session.crew_ref).toBeNull();
-    expect(body.data.crew).toBeUndefined();
+    const body = (await detail.json()) as {
+      data: { crew_ref: string | null };
+    };
+    expect(body.data.crew_ref).toBeNull();
   });
 
   it('follow-up chat PATCHes existing My Crew (same crew_id, no new crew)', async () => {
@@ -1115,31 +1311,15 @@ describe('Chats API + OpenRouter planner', () => {
       };
     };
     expect(created.data.crew_ref).toBeNull();
-    expect(
-      created.data.messages.find((m) => m.role === 'assistant')?.planner_result?.kind,
-    ).toBe('need_clarification');
+    const firstPlanner = created.data.messages.find((m) => m.role === 'assistant')?.planner_result;
+    expect(['need_clarification', 'no_match']).toContain(firstPlanner?.kind);
+    if (firstPlanner?.kind === 'no_match') {
+      expect(firstPlanner.build_crew_cta).toBe(true);
+    }
 
-    const confirm = await app.request(
-      `/v1/chats/${created.data.id}/messages`,
-      {
-        method: 'POST',
-        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          content: '準備好了，開始建立 Crew',
-          client_message_id: 'local-t2i-confirm',
-        }),
-      },
-      env,
-    );
-    expect(confirm.status).toBe(201);
-    const confirmBody = (await confirm.json()) as {
-      data: {
-        planner_result: { kind: string; crew_id?: string };
-        session: { crew_ref: string | null };
-      };
-    };
-    const crewId = confirmBody.data.session.crew_ref;
-    expect(confirmBody.data.planner_result.kind).toBe('crew_plan');
+    const confirmBody = await advanceBriefToCrewPlan(created.data.id, cookie, env, 'local-t2i');
+    const crewId = confirmBody.session.crew_ref;
+    expect(confirmBody.planner_result.kind).toBe('crew_plan');
     expect(crewId).toMatch(/^crew_/);
 
     const crewCountBefore = await db

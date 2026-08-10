@@ -103,7 +103,8 @@ import {
   NeedsRequotePanel,
   buildNeedsRequoteView,
 } from '../tasks/NeedsRequotePanel';
-import { UnderstandingConfirmationCard } from './UnderstandingConfirmationCard';
+import { CrewBuildSkeleton } from './CrewBuildSkeleton';
+import { hasCrewPlanInMessages, shouldShowBuildCrewCta } from './buildCrewCtaVisibility';
 
 export type ChatScreenProps = {
   className?: string;
@@ -128,7 +129,6 @@ function isLatestAiMessage(messages: ChatMessage[], messageId: string): boolean 
   return false;
 }
 
-/** Hide choice pills once the user has replied after this AI message. */
 function clarificationStillOpen(messages: ChatMessage[], messageId: string): boolean {
   const idx = messages.findIndex((m) => m.id === messageId);
   if (idx < 0) return false;
@@ -1088,7 +1088,7 @@ function CrewPlanCard({
   ]);
 
   // Product: never auto-run after crew_plan — show Edit + Start and wait for user.
-  // Auto-build already happened server-side on Grill confirm; Quote is preview-only.
+  // Crew already persisted server-side via POST build-crew; Quote is preview-only.
 
   const failed = Boolean(runError) && mode === 'done' && resultArtifactIds.length === 0;
   const showActions =
@@ -1114,10 +1114,7 @@ function CrewPlanCard({
     ? buildNeedsRequoteView({
         locale: locale === 'zh-CN' || locale === 'en' ? locale : 'zh-TW',
         error_code: recoveryOffer.error_code,
-        failure_envelope: {
-          error_code: recoveryOffer.error_code ?? '',
-          completed_artifact_ids: recoveryOffer.preserved_artifact_ids,
-        },
+        failure_envelope: recoveryOffer.failure_envelope,
       })
     : null;
 
@@ -1299,23 +1296,48 @@ function PlannerExtras({
   }
 
   if (result.kind === 'no_match' && result.build_crew_cta) {
-    // Retry-only path (planner unavailable). Happy path auto-builds on confirm —
-    // never require a separate Build Crew click. capability_gap must not offer this.
+    if (
+      !shouldShowBuildCrewCta({
+        result,
+        messages,
+        messageId,
+        building: Boolean(building),
+        isLatestAiMessage: isLatestAiMessage(messages, messageId),
+      })
+    ) {
+      return null;
+    }
+
     return (
       <div className="mt-3 flex flex-col gap-2">
+        <p className="ref-type-muted text-sm">{t(locale, 'chat.buildCrewReady')}</p>
         <PixelButton
           variant="primary"
-          className="w-full sm:w-auto"
+          className="min-h-[45px] w-full sm:w-auto"
           disabled={!sessionId || building}
           onClick={() => onBuildCrew?.()}
-          data-testid="crew-arrange-retry"
+          data-testid="build-crew-cta"
         >
           {building ? t(locale, 'chat.buildCrewBuilding') : t(locale, 'chat.buildCrewCta')}
         </PixelButton>
         {buildError ? (
-          <p className="ref-type-muted text-xs text-[var(--color-danger,var(--color-accent))]">
-            {buildError}
-          </p>
+          <div className="flex flex-col gap-2">
+            <p
+              className="ref-type-muted text-xs text-[var(--color-danger,var(--color-accent))]"
+              role="alert"
+            >
+              {buildError}
+            </p>
+            <PixelButton
+              variant="secondary"
+              className="min-h-[45px] w-full sm:w-auto"
+              disabled={!sessionId || building}
+              onClick={() => onBuildCrew?.()}
+              data-testid="build-crew-retry"
+            >
+              {t(locale, 'chat.buildCrewErrorRetry')}
+            </PixelButton>
+          </div>
         ) : null}
       </div>
     );
@@ -1361,7 +1383,9 @@ export function ChatScreen({
   const [building, setBuilding] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
   const [choiceError, setChoiceError] = useState<string | null>(null);
-  const [arrangingCrew, setArrangingCrew] = useState(false);
+  const buildingRef = useRef(false);
+  const buildIdempotencyRef = useRef(crypto.randomUUID());
+  const crewPlanFocusRef = useRef<HTMLDivElement>(null);
   const [sessionAssetIds, setSessionAssetIds] = useState<string[]>(() => {
     const fromSession = sessionId ? getChatSessionAssetIds(sessionId) : [];
     return [...new Set([...(initialAssetIds ?? []), ...fromSession])];
@@ -1416,7 +1440,7 @@ export function ChatScreen({
 
   const headerTitle =
     chatSession?.title?.trim() ||
-    (sending || arrangingCrew ? t(locale, 'chat.thinking') : t(locale, 'chat.untitled'));
+    (sending ? t(locale, 'chat.thinking') : t(locale, 'chat.untitled'));
   const headerTypeLabel = (
     chatSession?.expectedOutputType ||
     chatSession?.outputMimeType ||
@@ -1501,11 +1525,6 @@ export function ChatScreen({
 
       setDraft('');
       setChoiceError(null);
-      const isConfirmChoice =
-        choice?.choice_id === 'confirm' ||
-        choice?.choice_id === 'ready' ||
-        choice?.choice_id === 'yes';
-      if (isConfirmChoice) setArrangingCrew(true);
       if (!sessionId) {
         const now = formatChatTime(new Date());
         setMessages((current) => [
@@ -1555,30 +1574,42 @@ export function ChatScreen({
         setChoiceError(msg);
         setMessages((current) => current.filter((m) => m.id !== pendingId));
       }
-      setArrangingCrew(false);
       setSending(false);
     },
     [sessionId, sending, locale],
   );
 
   const handleBuildCrew = useCallback(async () => {
-    if (!sessionId || building) return;
+    if (!sessionId || buildingRef.current) return;
+    buildingRef.current = true;
     setBuilding(true);
     setBuildError(null);
-    const result = await buildCrewFromChatSession(sessionId);
-    const cached = getChatSession(sessionId)?.messages;
-    if (cached?.length) setMessages(cached);
-    setBuilding(false);
-    if (!result) {
-      setBuildError(t(locale, 'chat.buildCrewFailed'));
-      return;
+    const idempotencyKey = crypto.randomUUID();
+    buildIdempotencyRef.current = idempotencyKey;
+    try {
+      const result = await buildCrewFromChatSession(sessionId, idempotencyKey);
+      const cached = getChatSession(sessionId)?.messages;
+      if (cached?.length) setMessages(cached);
+      if (!result) {
+        setBuildError(t(locale, 'chat.buildCrewFailed'));
+        return;
+      }
+      if ('error' in result) {
+        setBuildError(result.error || t(locale, 'chat.buildCrewFailed'));
+        return;
+      }
+      requestAnimationFrame(() => {
+        const start =
+          crewPlanFocusRef.current?.querySelector<HTMLElement>('[data-testid="crew-run-start"]') ??
+          crewPlanFocusRef.current?.querySelector<HTMLElement>('[data-testid="crew-plan-card"]') ??
+          crewPlanFocusRef.current;
+        start?.focus({ preventScroll: false });
+      });
+    } finally {
+      buildingRef.current = false;
+      setBuilding(false);
     }
-    if ('error' in result) {
-      setBuildError(result.error || t(locale, 'chat.buildCrewFailed'));
-      return;
-    }
-    // Stay in chat — crew_plan UI renders from the new assistant message.
-  }, [sessionId, building, locale]);
+  }, [sessionId, locale]);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -1634,23 +1665,7 @@ export function ChatScreen({
   const composerPlaceholder = latestCrewPlan
     ? t(locale, 'chat.composerReadyPlaceholder')
     : t(locale, 'chat.composerPlaceholder');
-  const thinkingLabel = arrangingCrew
-    ? t(locale, 'chat.arrangingCrew')
-    : t(locale, 'chat.thinking');
-  const latestClarification = [...messages]
-    .reverse()
-    .find(
-      (message) =>
-        message.sender === 'ai' &&
-        message.plannerResult?.kind === 'need_clarification' &&
-        clarificationStillOpen(messages, message.id),
-    );
-  const contractConfirmOption =
-    latestClarification?.plannerResult?.kind === 'need_clarification'
-      ? latestClarification.plannerResult.options?.find((option) =>
-          option.id === 'confirm' || option.id === 'ready' || option.id === 'yes',
-        )
-      : undefined;
+  const thinkingLabel = t(locale, 'chat.thinking');
 
   async function handleToggleFavorite() {
     if (!linkedCrewId || favoritePending) return;
@@ -1809,25 +1824,50 @@ export function ChatScreen({
                   </span>
                   <p className="whitespace-pre-wrap">{message.text}</p>
                   {message.sender === 'ai' ? (
-                    <PlannerExtras
-                      result={message.plannerResult}
-                      messageId={message.id}
-                      messages={messages}
-                      sessionId={sessionId}
-                      sending={sending}
-                      onBuildCrew={() => void handleBuildCrew()}
-                      onChoice={(choice) =>
-                        void submitText(choice.label, {
-                          choice_id: choice.id,
-                          choice_label: choice.label,
-                        })
-                      }
-                      building={building}
-                      buildError={buildError}
-                      choiceError={choiceError}
-                      assetIds={sessionAssetIds}
-                      onModifyRequirement={() => composerRef.current?.focus()}
-                    />
+                    message.plannerResult?.kind === 'crew_plan' &&
+                    message.id === latestCrewPlan?.id ? (
+                      <div ref={crewPlanFocusRef} tabIndex={-1} className="outline-none">
+                        <PlannerExtras
+                          result={message.plannerResult}
+                          messageId={message.id}
+                          messages={messages}
+                          sessionId={sessionId}
+                          sending={sending}
+                          onBuildCrew={() => void handleBuildCrew()}
+                          onChoice={(choice) =>
+                            void submitText(choice.label, {
+                              choice_id: choice.id,
+                              choice_label: choice.label,
+                            })
+                          }
+                          building={building}
+                          buildError={buildError}
+                          choiceError={choiceError}
+                          assetIds={sessionAssetIds}
+                          onModifyRequirement={() => composerRef.current?.focus()}
+                        />
+                      </div>
+                    ) : (
+                      <PlannerExtras
+                        result={message.plannerResult}
+                        messageId={message.id}
+                        messages={messages}
+                        sessionId={sessionId}
+                        sending={sending}
+                        onBuildCrew={() => void handleBuildCrew()}
+                        onChoice={(choice) =>
+                          void submitText(choice.label, {
+                            choice_id: choice.id,
+                            choice_label: choice.label,
+                          })
+                        }
+                        building={building}
+                        buildError={buildError}
+                        choiceError={choiceError}
+                        assetIds={sessionAssetIds}
+                        onModifyRequirement={() => composerRef.current?.focus()}
+                      />
+                    )
                   ) : null}
                 </div>
               </motion.article>
@@ -1836,28 +1876,13 @@ export function ChatScreen({
         </AnimatePresence>
 
         <AnimatePresence>
-          {sending || building ? (
+          {building && !hasCrewPlanInMessages(messages) ? (
+            <CrewBuildSkeleton key="crew-build" locale={locale} />
+          ) : sending ? (
             <ChatTypingIndicator key="thinking" label={thinkingLabel} />
           ) : null}
         </AnimatePresence>
       </div>
-
-      {chatSession?.taskContract ? (
-        <UnderstandingConfirmationCard
-          contract={chatSession.taskContract}
-          locale={locale}
-          canConfirm={Boolean(contractConfirmOption)}
-          busy={sending || arrangingCrew}
-          onConfirm={() => {
-            if (!contractConfirmOption) return;
-            void submitText(contractConfirmOption.label, {
-              choice_id: contractConfirmOption.id,
-              choice_label: contractConfirmOption.label,
-            });
-          }}
-          onModify={() => composerRef.current?.focus()}
-        />
-      ) : null}
 
       <form className="ref-chat-composer" onSubmit={sendMessage}>
         <textarea

@@ -3,15 +3,31 @@
  * and dual-write ConfirmationReceipt — not merely set brief.confirmed.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createTestDatabase, createTestEnv } from '../test/sqlite-db';
+import { createTestDatabase } from '../test/sqlite-db';
 import { createPlannerStub } from '../planner/stub';
 import {
   buildCrewFromChat,
   createChatSession,
   getChatSessionDetail,
+  postChatMessage,
 } from './service';
-import { serializeSessionBrief, emptyBrief, emptyGoals } from '../planner/session-brief';
+import {
+  serializeSessionBrief,
+  emptyBrief,
+  emptyGoals,
+  applyBriefDefaults,
+} from '../planner/session-brief';
 import { parseRunContext } from './run-context';
+import { PlannerUnavailableError } from '../planner/openrouter-planner';
+
+const unavailablePlanner = {
+  async runTurn() {
+    throw new PlannerUnavailableError([]);
+  },
+  async draftCrew() {
+    throw new PlannerUnavailableError([]);
+  },
+};
 
 describe('buildCrewFromChat CTA ExplicitConfirmationAction', () => {
   let db: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -61,7 +77,8 @@ describe('buildCrewFromChat CTA ExplicitConfirmationAction', () => {
 
     const detail = await getChatSessionDetail(db, 'test-user-1', sessionId);
     expect(detail).toBeTruthy();
-    const run = detail!.run_context ?? parseRunContext(
+    // Consumer detail intentionally strips raw contract/receipt internals.
+    const run = parseRunContext(
       (
         await db
           .prepare(`SELECT run_context_json FROM chat_sessions WHERE id = ?`)
@@ -79,5 +96,45 @@ describe('buildCrewFromChat CTA ExplicitConfirmationAction', () => {
     };
     expect(contract.objective?.source).toBe('user');
     expect(contract.objective?.authority).toBe('control');
+  });
+
+  it('does not emit build_crew_cta when planner is unavailable on a ready brief', async () => {
+    const created = await createChatSession(
+      db,
+      'test-user-1',
+      { message: 'seed brief' },
+      createPlannerStub(),
+    );
+    expect(created).toBeTruthy();
+    const sessionId = created!.id;
+    const brief = applyBriefDefaults({
+      ...emptyBrief(),
+      deliverable: 'docx',
+      deliverables: ['docx'],
+      goals: { ...emptyGoals(), document: true, text: true },
+      content_topic: 'btai.work studio proposal',
+      style_media: 'text-first',
+      scale: '1200',
+      constraints: { format: 'docx', word_count: '1200' },
+      confirmed: false,
+    });
+    await db
+      .prepare(
+        `UPDATE chat_sessions SET brief_json = ?, updated_at = ? WHERE id = ? AND owner_user_id = ?`,
+      )
+      .bind(serializeSessionBrief(brief), new Date().toISOString(), sessionId, 'test-user-1')
+      .run();
+
+    const result = await postChatMessage(
+      db,
+      'test-user-1',
+      sessionId,
+      { content: '需求已齊全', client_message_id: 'planner-down-ready' },
+      unavailablePlanner,
+      { environment: 'test' },
+    );
+    expect(result?.planner_result.kind).toBe('need_clarification');
+    expect(result?.planner_result.build_crew_cta).not.toBe(true);
+    expect(result?.session.crew_ref).toBeNull();
   });
 });

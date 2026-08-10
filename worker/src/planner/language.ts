@@ -114,9 +114,9 @@ const READY_SUMMARY: Record<PlannerContentLocale, string> = {
 };
 
 const READY_SUMMARY_GENERIC: Record<PlannerContentLocale, string> = {
-  en: 'I have enough to draft a custom My Crew from this chat. Confirm and I will save it privately.',
-  'zh-CN': '信息已足够，我可以根据这次对话起草自定义 My Crew。确认后会私密保存。',
-  'zh-TW': '資訊已足夠，我可以根據這次對話起草自訂 My Crew。確認後會私密保存。',
+  en: 'I have enough to draft a custom My Crew from this chat. Tap Build Crew when you are ready.',
+  'zh-CN': '信息已足够，我可以根据这次对话起草自定义 My Crew。点「建立 Crew」后再起草。',
+  'zh-TW': '資訊已足夠，我可以根據這次對話起草自訂 My Crew。點「建立 Crew」後再起草。',
 };
 
 export function localizedOutputClarification(

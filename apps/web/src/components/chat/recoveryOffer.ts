@@ -28,6 +28,14 @@ export type RecoveryOfferView = {
   target_aspect?: string;
   /** Prior successful artifact ids preserved across failure. */
   preserved_artifact_ids?: string[];
+  /** Typed envelope fields for NEEDS_REQUOTE routing (no class-based inference). */
+  failure_envelope?: {
+    error_code?: string;
+    failure_kind?: string;
+    needs_requote?: boolean;
+    completed_artifact_ids?: string[];
+    recovery_choices?: Array<'retry_same' | 'replan_remaining' | 'edit_requirement'>;
+  } | null;
   /** Failed task id for server-side replan_remaining. */
   task_id?: string | null;
   /** Opaque swap candidates (excludes failed worker). */
@@ -247,6 +255,9 @@ export function buildLocalRecoveryOffer(opts: {
     failed_worker_ref?: string;
     candidate_worker_refs?: string[];
     candidate_options?: RecoveryCandidateOption[];
+    error_code?: string;
+    failure_kind?: string;
+    needs_requote?: boolean;
   } | null;
 }): RecoveryOfferView {
   const reason = inferRecoveryReason({
@@ -381,6 +392,15 @@ export function buildLocalRecoveryOffer(opts: {
     error_message: opts.error_message,
     target_aspect: reason === 'wrong_aspect' ? '9:16' : undefined,
     preserved_artifact_ids: preserved,
+    failure_envelope: opts.failure_envelope
+      ? {
+          error_code: opts.failure_envelope.error_code ?? opts.error_code ?? undefined,
+          failure_kind: opts.failure_envelope.failure_kind,
+          needs_requote: opts.failure_envelope.needs_requote,
+          completed_artifact_ids: preserved,
+          recovery_choices: choices,
+        }
+      : null,
     task_id: opts.task_id ?? null,
     swap_candidates,
     no_swap_available,

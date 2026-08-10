@@ -1,0 +1,20 @@
+{
+  "path": "api",
+  "crew_id": "official.document-intelligence",
+  "mock_ai_providers": false,
+  "quote_id": "d4b33eea-1fc7-42ca-96eb-682146bfa46d",
+  "task_id": "c3135342-2340-4fa4-ab42-bdb35dc77c4c",
+  "estimated_credits": 1,
+  "max_reserved_credits": 1,
+  "available_before": 101187,
+  "available_after": 101186,
+  "delta_available": -1,
+  "reserved_after": 0,
+  "reserve_amount": -1,
+  "capture_amount": -1,
+  "artifact_ids": [
+    "88d64a84-80b7-410c-a526-5fd6499c5246",
+    "cbb1819b-2116-4201-90dc-802efc1b43d4"
+  ],
+  "status": "succeeded"
+}

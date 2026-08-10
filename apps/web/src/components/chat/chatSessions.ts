@@ -306,6 +306,7 @@ function summaryToSession(
     lastQuoteExpiresAt,
     outputMimeType: summary.output_mime_type ?? prior?.outputMimeType ?? null,
     expectedOutputType: summary.expected_output_type ?? prior?.expectedOutputType ?? null,
+    taskContract: prior?.taskContract ?? null,
   };
 }
 
@@ -830,13 +831,14 @@ export async function flushOptimisticMessages(sessionId: string): Promise<void> 
 /** B-draft: POST build-crew → upsert My Crew store → return crew id for navigation. */
 export async function buildCrewFromChatSession(
   sessionId: string,
+  idempotencyKey = crypto.randomUUID(),
 ): Promise<{ crewId: string } | { error: string } | null> {
   const local = sessionsById.get(sessionId);
   if (!local) return null;
 
   try {
     const { api } = await import('../../lib/api');
-    const result = await api.buildCrewFromChat(sessionId);
+    const result = await api.buildCrewFromChat(sessionId, {}, idempotencyKey);
 
     const prior = sessionsById.get(sessionId);
     const next: ChatSession = {

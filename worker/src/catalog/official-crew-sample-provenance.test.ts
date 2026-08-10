@@ -21,11 +21,12 @@ describe('official crew sample provenance', () => {
     const snow = loadSeedCatalog().crews.find((c) => c.id === OFFICIAL_SNOW_CREW_ID)!;
     expect(snow.executable).toBe(true);
     expect(snow.featured_rank).toBe(12);
-    // Markets card poster may be a design before/after illustration; live MP4 stays in samples.
+    // Markets poster must be live non-scaffold (publish_invariant); design before/after kept as optional assets only.
+    expect(snow.poster?.is_scaffold).toBe(false);
+    expect(snow.poster?.url).toBe('/crew-samples/snow-scene-poster.jpg');
     expect(snow.samples?.some((s) => s.kind === 'video' && s.is_scaffold === false)).toBe(true);
-    expect(snow.poster?.url).toBe('/crew-samples/snow-scene-after.jpg');
-    expect(snow.samples?.[0]?.url).toBe('/crew-samples/snow-scene-before.jpg');
-    expect(snow.samples?.[1]?.url).toBe('/crew-samples/snow-scene-after.jpg');
+    expect(snow.samples?.[0]?.url).toBe('/crew-samples/snow-scene-poster.jpg');
+    expect(snow.samples?.[0]?.is_scaffold).toBe(false);
     const liveMp4 = snow.samples?.find((s) => s.kind === 'video');
     expect(liveMp4?.url).toBe('/crew-samples/snow-scene-sample.mp4');
     expect(liveMp4?.poster_url).toBe('/crew-samples/snow-scene-poster.jpg');
@@ -38,6 +39,7 @@ describe('official crew sample provenance', () => {
       silent?: boolean;
       mux_deferred?: boolean;
       artifact_hash?: Record<string, string>;
+      preview_lineage?: { preview_sha256?: string; source_artifact_sha256?: string };
     };
     expect(body.ui_replaced).toBe(true);
     expect(body.quality?.verdict).toBe('PASS');
@@ -46,10 +48,9 @@ describe('official crew sample provenance', () => {
     expect(body.silent).toBe(false);
     expect(body.mux_deferred).toBe(false);
     expect(body.artifact_hash?.['sample.mp4']).toMatch(/^[a-f0-9]{64}$/);
+    expect(body.preview_lineage?.source_artifact_sha256).toBe(body.artifact_hash?.['sample.mp4']);
     expect(existsSync(join(root, 'apps/web/public/crew-samples/snow-scene-sample.mp4'))).toBe(true);
     expect(existsSync(join(root, 'apps/web/public/crew-samples/snow-scene-poster.jpg'))).toBe(true);
-    expect(existsSync(join(root, 'apps/web/public/crew-samples/snow-scene-before.jpg'))).toBe(true);
-    expect(existsSync(join(root, 'apps/web/public/crew-samples/snow-scene-after.jpg'))).toBe(true);
     const mp4 = readFileSync(join(root, 'apps/web/public/crew-samples/snow-scene-sample.mp4'));
     expect(mp4.includes(Buffer.from('ftyp'))).toBe(true);
   });
@@ -331,8 +332,9 @@ describe('official crew sample provenance', () => {
     expect(executable).toHaveLength(12);
     for (const crew of executable) {
       expect(crew.samples?.length).toBeGreaterThan(0);
+      expect(crew.poster?.is_scaffold).toBe(false);
       const media = [crew.poster, ...(crew.samples ?? [])].filter(Boolean);
-      // Allow design-illustration scaffolds on Markets cards, but require ≥1 live sample.
+      // publish_invariant: poster must be live; require ≥1 non-scaffold media overall.
       expect(media.some((m) => m && m.is_scaffold === false)).toBe(true);
       const dir = crew.id.replace(/^official\./, '');
       // Map catalog ids to design dirs

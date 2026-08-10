@@ -71,28 +71,28 @@ export function createPlannerStub(options?: {
           kind: 'need_clarification',
           question:
             locale === 'zh-CN'
-              ? '以上需求是否正确？确认后将自动安排 Crew。'
+              ? '以上需求是否正确？点「建立 Crew」后我再起草。'
               : locale === 'zh-TW'
-                ? '以上需求是否正確？確認後將自動安排 Crew。'
-                : 'Does this look right? Confirm and I will arrange the Crew.',
+                ? '以上需求是否正確？點「建立 Crew」後我再起草。'
+                : 'Does this look right? Tap Build Crew when you want me to draft the plan.',
           recommendation: localizedReadySummary(locale, 'specific'),
           options: [
             {
               id: 'confirm',
               label:
                 locale === 'zh-CN'
-                  ? '准备好了，开始安排'
+                  ? '建立 Crew'
                   : locale === 'zh-TW'
-                    ? '準備好了，開始安排'
-                    : 'Ready — arrange crew',
+                    ? '建立 Crew'
+                    : 'Build Crew',
             },
           ],
           questions: [
             locale === 'zh-CN'
-              ? '以上需求是否正确？确认后将自动安排 Crew。'
+              ? '以上需求是否正确？点「建立 Crew」后我再起草。'
               : locale === 'zh-TW'
-                ? '以上需求是否正確？確認後將自動安排 Crew。'
-                : 'Does this look right? Confirm and I will arrange the Crew.',
+                ? '以上需求是否正確？點「建立 Crew」後我再起草。'
+                : 'Does this look right? Tap Build Crew when you want me to draft the plan.',
           ],
           build_crew_cta: false,
           brief: { ...filled, confirmed: false },
@@ -240,10 +240,10 @@ export function formatPlannerReply(result: PlannerResult): string {
     case 'no_match': {
       const cta =
         locale === 'zh-CN'
-          ? '准备好后，我可以从可用 Workers 为你起草私有 My Crew。'
+          ? '点「建立 Crew」后，我可以从可用 Workers 为你起草私有 My Crew。'
           : locale === 'zh-TW'
-            ? '準備好後，我可以從可用 Workers 為你起草私有 My Crew。'
-            : 'I can draft a private My Crew from runtime-ready workers when you are ready.';
+            ? '點「建立 Crew」後，我可以從可用 Workers 為你起草私有 My Crew。'
+            : 'Tap Build Crew when you want me to draft a private My Crew from runtime-ready workers.';
       return `${result.summary}\n\n${cta}`;
     }
     case 'crew_plan': {
