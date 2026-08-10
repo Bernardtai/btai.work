@@ -27,16 +27,41 @@ const typedFailure = {
   ],
 };
 
+const capacityFailure = {
+  error_code: 'CAPACITY_WAITING',
+  error_message: 'System is busy, please wait',
+  failure_envelope: {
+    error_code: 'CAPACITY_WAITING',
+    failure_kind: 'CAPACITY',
+    needs_requote: false,
+    retryable: true,
+    failed_step_order: 1,
+    completed_artifact_ids: ['cp1'],
+    recovery_choices: ['wait'] as const,
+    message: 'System is busy, please wait',
+  },
+  checkpoints: [
+    {
+      step_order: 1,
+      worker_ref: 'writer.mid.deepseek-v4-flash',
+      artifact_id: 'cp1',
+      mime: 'text/markdown',
+    },
+  ],
+};
+
 describe('NeedsRequotePanel', () => {
   it.each([
-    ['zh-TW' as const, '需要新的 Quote', '已完成的 1 個階段成果仍會保留', '重新 Quote'],
-    ['zh-CN' as const, '需要新的 Quote', '已完成的 1 个阶段成果仍会保留', '重新 Quote'],
-    ['en' as const, 'A new Quote is required', '1 completed checkpoint is still preserved', 'Get a new Quote'],
-  ])('renders typed recovery in %s', (locale, title, checkpoint, requote) => {
+    ['zh-TW' as const, '此角色在您的區域暫不可用', '同等角色', '已完成的 1 個階段成果仍會保留', '重新報價'],
+    ['zh-CN' as const, '此角色在您的区域暂不可用', '同等角色', '已完成的 1 个阶段成果仍会保留', '重新报价'],
+    ['en' as const, 'This role is not available in your region', 'equivalent role', '1 completed checkpoint is still preserved', 'Get a new Quote'],
+  ])('renders typed recovery in %s', (locale, title, reason, checkpoint, requote) => {
     const view = buildNeedsRequoteView({ ...typedFailure, locale });
+    expect(view).not.toBeNull();
+    expect(view!.kind).toBe('geo');
     const html = renderToStaticMarkup(
       createElement(NeedsRequotePanel, {
-        view,
+        view: view!,
         onRequote: () => undefined,
         onEdit: () => undefined,
         onBack: () => undefined,
@@ -44,12 +69,39 @@ describe('NeedsRequotePanel', () => {
     );
 
     expect(html).toContain(title);
+    expect(html).toContain(reason);
     expect(html).toContain(checkpoint);
     expect(html).toContain(requote);
     expect(html).toContain('role="alert"');
     expect(html).toContain('aria-live="assertive"');
     expect(html).toContain('min-h-11');
     expect(html).not.toMatch(/internal-model|provider|worker_ref|contract_hash/i);
+  });
+
+  it.each([
+    ['en' as const, 'role is not available', 'equivalent role'],
+    ['zh-TW' as const, '角色在您的區域暫不可用', '同等角色'],
+    ['zh-CN' as const, '角色在您的区域暂不可用', '同等角色'],
+  ])('shows geo copy for geo error_code in %s', (locale, titleHint, reasonHint) => {
+    const view = buildNeedsRequoteView({ ...typedFailure, locale });
+    expect(view).not.toBeNull();
+    expect(view!.kind).toBe('geo');
+    expect(view!.title.toLowerCase()).toContain(titleHint.toLowerCase());
+    expect(view!.reason.toLowerCase()).toContain(reasonHint.toLowerCase());
+  });
+
+  it.each([
+    ['en' as const, 'System is busy', 'queue'],
+    ['zh-TW' as const, '系統繁忙', '排隊'],
+    ['zh-CN' as const, '系统繁忙', '排队'],
+  ])('shows capacity copy for capacity error_code in %s', (locale, titleHint, reasonHint) => {
+    const view = buildNeedsRequoteView({ ...capacityFailure, locale });
+    expect(view).not.toBeNull();
+    expect(view!.kind).toBe('capacity');
+    expect(view!.title.toLowerCase()).toContain(titleHint.toLowerCase());
+    expect(view!.reason.toLowerCase()).toContain(reasonHint.toLowerCase());
+    // Capacity should NOT show "Quote" wording
+    expect(view!.reason.toLowerCase()).not.toContain('quote');
   });
 
   it('maps both typed codes and ignores unrelated failures', () => {

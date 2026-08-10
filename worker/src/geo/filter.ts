@@ -202,11 +202,11 @@ export function isWorkerGeoEligible(
 /** Stable user-facing / API error copy when no geo path exists. */
 export const WORKER_GEO_UNAVAILABLE_CODE = 'WORKER_GEO_UNAVAILABLE';
 export const WORKER_GEO_UNAVAILABLE_MESSAGE =
-  'This role is not available in your region. Edit the Crew or request a new Quote.';
+  'This role is not available in your region. You can use an equivalent role (the price may change) or request a new Quote.';
 
 export const NEEDS_REQUOTE_CODE = 'NEEDS_REQUOTE';
 export const REGION_BLOCKED_NEEDS_REQUOTE_MESSAGE =
-  'Provider blocked this role in your region. Same-model bindings are exhausted — please request a new Quote (no silent model swap).';
+  'The original provider cannot fulfill this role in your region. Please request a new Quote for updated pricing — we never silently switch the underlying model.';
 
 /** @deprecated retained for tests that import tier helper indirectly */
 export type { MarketTier };

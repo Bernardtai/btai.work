@@ -666,6 +666,13 @@ const messages: Record<Locale, MessageTree> = {
       projectionAvoid: 'Avoid',
       projectionUnconfirmed: 'Some details may need your confirmation',
     },
+    geo: {
+      remapAlternative: 'Using an equivalent role — price may change',
+      unavailableSuggest: 'This role is not available in your region',
+      requestNewQuote: 'Request a new Quote',
+      capacityWaiting: 'System is busy — you are in a queue',
+      noVpnHint: 'Please do not use a VPN or relay to bypass region rules',
+    },
     history: {
       tab: {
         ongoing: 'Ongoing',
@@ -1515,6 +1522,13 @@ const messages: Record<Locale, MessageTree> = {
       projectionAvoid: '避免',
       projectionUnconfirmed: '部分細節可能需要您確認',
     },
+    geo: {
+      remapAlternative: '改用同等角色，價格可能變',
+      unavailableSuggest: '此角色在您的區域暫不可用',
+      requestNewQuote: '重新報價',
+      capacityWaiting: '系統繁忙，您已加入排隊',
+      noVpnHint: '請勿使用 VPN 或代理繞過地區限制',
+    },
     history: {
       tab: {
         ongoing: '進行中',
@@ -2361,6 +2375,13 @@ const messages: Record<Locale, MessageTree> = {
       projectionAssumptions: '假设',
       projectionAvoid: '避免',
       projectionUnconfirmed: '部分细节可能需要您确认',
+    },
+    geo: {
+      remapAlternative: '改用同等角色，价格可能变',
+      unavailableSuggest: '此角色在您的区域暂不可用',
+      requestNewQuote: '重新报价',
+      capacityWaiting: '系统繁忙，您已加入排队',
+      noVpnHint: '请勿使用 VPN 或代理绕过地区限制',
     },
     history: {
       tab: {

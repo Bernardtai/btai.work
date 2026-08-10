@@ -12,12 +12,16 @@ import {
   filterWorkersByGeoPolicy,
   geoContextFromMockCountry,
   isWorkerGeoEligible,
+  NEEDS_REQUOTE_CODE,
   normalizeCountry,
   pickBestGeoReplacement,
+  REGION_BLOCKED_NEEDS_REQUOTE_MESSAGE,
   resolveGeoRoutingMode,
   resolveMarketTier,
   resolveWorkerGeoProfile,
   suggestGeoReplacements,
+  WORKER_GEO_UNAVAILABLE_CODE,
+  WORKER_GEO_UNAVAILABLE_MESSAGE,
 } from './index';
 import {
   applyGeoRemapToOfficialQuote,
@@ -523,5 +527,28 @@ describe('P0-C · single Worker Quote geo hard gate', () => {
     expect(geo.apply).toBe(false);
     const worker = catalog.workers.find((w) => w.id === 'researcher.senior.gemini-3.1-pro-preview');
     expect(isWorkerGeoEligible(worker!, geo)).toBe(true);
+  });
+});
+
+describe('P0-D · geo copy is Role-forward (no model/provider/key leak)', () => {
+  it('codes are stable', () => {
+    expect(WORKER_GEO_UNAVAILABLE_CODE).toBe('WORKER_GEO_UNAVAILABLE');
+    expect(NEEDS_REQUOTE_CODE).toBe('NEEDS_REQUOTE');
+  });
+
+  it('unavailable message is human and Role-forward — no provider/model/key jargon', () => {
+    const lower = WORKER_GEO_UNAVAILABLE_MESSAGE.toLowerCase();
+    expect(lower).not.toMatch(/openrouter|runware|model|api ?key|binding/);
+    expect(lower).toContain('role');
+    expect(lower).toContain('region');
+    expect(lower).toContain('equivalent');
+  });
+
+  it('region blocked message is human and Role-forward — no provider/model/key jargon', () => {
+    const lower = REGION_BLOCKED_NEEDS_REQUOTE_MESSAGE.toLowerCase();
+    expect(lower).not.toMatch(/openrouter|runware|api ?key|binding/);
+    expect(lower).toContain('provider');
+    expect(lower).toContain('role');
+    expect(lower).toContain('quote');
   });
 });
