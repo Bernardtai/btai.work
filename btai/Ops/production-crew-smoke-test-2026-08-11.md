@@ -54,6 +54,21 @@ PROD_TEST_COOKIE='btai_session=...' npx tsx scripts/production-crew-smoke.mts \
 - 脚本 fail 路径：无 cookie → 明确报错；假 cookie → 401 exit 2，**不误触发真实消耗** ✅
 - 生产确认：`test-session` 404（fail-closed）、`/auth/session` 401 为预期。
 
+## ✅ 首次真实生产执行（2026-08-11 v1.9.1）
+用 `bernardtai@gmail.com` 真实 session cookie（`PROD_TEST_COOKIE` in `.env`）跑生产 smoke：
+**3/3 crews succeeded，全链路真实验证通过**（真实 AI 消耗）：
+
+| crew | status | artifacts | download | 产物 |
+|---|---|---|---|---|
+| `official.research-brief` | ✅ succeeded | 2 | 200 · 4,010B | text/markdown |
+| `official.qa-polished-brief-pack` | ✅ succeeded | 3 | 200 · 14,269B | DOCX |
+| `official.idea-to-video-concept` | ✅ succeeded | 4 | 200 · 709,791B | video/mp4 |
+
+报告：`.scratch/production-smoke/report-1786417391534.json`
+task ids：`9b66c1a3` / `a9e7b7b1` / `abb822c0`（前缀）
+结论：quote→task→队列→步骤→产物→鉴权下载 全链路在 v1.9.1 生产正常，产物类型符合预期。
+cookie 有效期至 2026-08-17，可复用。
+
 ## 后续
-- 首次真实跑需登录（用户在浏览器授权或提供 cookie）——待用户给定 token 后执行。
+- cookie 过期后需重新获取再跑（流程同上）。
 - 该流程应纳入每次 release 的 check 清单（见 `production-ops-checklist`）。
