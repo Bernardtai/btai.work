@@ -37,7 +37,7 @@
 ## 优先级 ② 决策开关（产品行为）
 | 开关 | 现状 | 建议 | 谁 |
 |------|------|------|----|
-| `GEO_ROUTING_MODE` | **enforce**（v1.10.0 已上，2026-08-11；geo smoke 驗證 asia 排除 Gemini） | ✅ 已切 | 你定 → 已執行 |
+| `GEO_ROUTING_MODE` | **shadow（v1.10.1 rollback，因 P0）**——見 `btai/Ops/p0-geo-enforce-stale-catalog-2026-08-11.md`；待 D1 catalog 重發布後先可再切 enforce | ⚠️ 已回滾 | 待 catalog republish |
 | `SUBSCRIPTIONS_ENABLED` | off | MVP 期可接受；Stripe live 走通后再开 | 你定 |
 | `ATTACHMENT_TO_MARKDOWN` | off | OCR 未上 → 保持 off（诚实 partial 兜底），OCR 后再开 | 你定 |
 | `GENERATION_ORCHESTRATOR` | off | ADR-0013 pilot only，**保持 off** | 已定 |
