@@ -31,6 +31,9 @@ btai/.obsidian/graph.json
 # logs
 *.log
 
+# Hermes local session state (plans, environment snapshots) — not part of the product
+.hermes/
+
 # project-specific prototype outputs
 prototype/i2v-snow/output/
 prototype/i2v-snow/.tmp/
