@@ -50,6 +50,22 @@ PROD_TEST_COOKIE='btai_session=...' npx tsx scripts/production-crew-smoke.mts \
 - **geo remap**：quote 带 `geo_remap_notice` → 标记但不视为 fail（预期行为）。
 - **失败分级**：`quote_failed/task_failed 4xx`=配置或 catalog 问题；`poll timeout` 或 5xx=平台执行问题；`download` 失败=产物/权限问题。
 
+## 首次真实生产运行（2026-08-11, v1.9.1）
+用 bernardtai@gmail.com 会话 cookie 实际执行，暴露/验证了以下真实行为：
+
+| Crew | 结果 | 说明 |
+|---|---|---|
+| `qa-polished-brief-pack` | ✅ success | 3 artifacts：DOCX 14,992B + QA Checklist(md, `PASS_WITH_GAPS`) + Brief(md)，全可下载 |
+| `idea-to-video-concept` | ✅ success | 4-step 全绿（researcher/writer/designer/animator），产出 `concept.mp4` 867KB + `style-frame.png` 5.2MB + 2 md；`provider_cost_usd:0.339` |
+| `research-brief` | ⚠️ 诚实性 gate 拦截 | `KNOWLEDGE_BRIEF_LIVE_SEARCH_CLAIM:BRIEF` / `:LEDGER`。该 crew 是 `not-live-search`，检测到可能误导性声称实时来源即主动失败，`released_reserved:true`（credits 全部释放）、`rerun_hint:ask_user`、不静默扣费。**这是防误导特性，非 bug** |
+
+**实战修正了脚本（pitfalls）**：
+1. **timeout 太短误报**：`idea-to-video-concept` 4-step 含视频生成需 2-5min，原先 180s 误判 running 超时。→ 默认提到 300s + 超时后终态复查。
+2. **诚实性 gate 会误伤**：`research-brief` 因设计会自拦（`KNOWLEDGE_BRIEF_LIVE_SEARCH_CLAIM`），每次 smoke 都会 failed。→ 从默认集移除，换 `social-post-pack`（纯文本+出图,可靠成功）。
+3. **非纯文本 crew 会 require asset**：`document-intelligence` 需用户上传 DOCX/PDF，不适用无资产 smoke。→ 默认集只用纯文本/免资产 crew。
+
+**教训固化为脚本注释 + 本文档**：选 smoke crew 时避开会 `self-abort` 的 honesty-gate crew 和需上传资产的 crew；视频类给足 timeout。
+
 ## 已做验证（2026-08-11）
 - 脚本 fail 路径：无 cookie → 明确报错；假 cookie → 401 exit 2，**不误触发真实消耗** ✅
 - 生产确认：`test-session` 404（fail-closed）、`/auth/session` 401 为预期。

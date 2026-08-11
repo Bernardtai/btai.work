@@ -40,21 +40,26 @@ function argVal(name: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
-/** Crew set: id -> sample prompt for a pure-text run. */
+/** Crew set: id -> sample prompt for a pure-text run.
+ *  NOTE: avoid crews that legitimately self-abort via honesty gates
+ *  (e.g. research-brief's KNOWLEDGE_BRIEF_LIVE_SEARCH_CLAIM) — they make the
+ *  smoke look like a failure when it's expected behavior. Prefer crews that
+ *  reliably reach a success terminal. Video crews need longer timeouts. */
 const DEFAULT_CREWS: Record<string, string> = {
-  'official.research-brief':
-    'Latest developments in reliable LLM evaluation for short-video scriptwriting. Topic + notes: short 2-paragraph brief.',
   'official.qa-polished-brief-pack':
     'A one-page product brief for a mobile video editing app used by creators; include a QA checklist.',
   'official.idea-to-video-concept':
     'A cozy market stall scene at golden hour, shallow depth of field, warm light, one vendor arranging produce.',
+  'official.social-post-pack':
+    'Brand brief: a small indie coffee roastery launching a weekend brunch menu; write captions and imagery.',
 };
 
 const CREWS = argVal('--crews')
   ? argVal('--crews')!.split(',').map((s) => s.trim())
   : Object.keys(DEFAULT_CREWS);
-const TIMEOUT_MS = Number(argVal('--timeout-sec') ?? 180) * 1000;
-const POLL_MS = 4000;
+// Longer default: idea-to-video (4 steps incl. video gen) needs >3min.
+const TIMEOUT_MS = Number(argVal('--timeout-sec') ?? 300) * 1000;
+const POLL_MS = 5000;
 const MIN_ARTIFACT_BYTES = 512;
 
 function loadCookie(): string {
@@ -132,6 +137,24 @@ async function pollTask(taskId: string): Promise<TaskState> {
     }
     // eslint-disable-next-line no-await-in-loop
     await new Promise((r) => setTimeout(r, POLL_MS));
+  }
+  // Timeout fallback: the task may have JUST finished between the last poll and
+  // the deadline (video crews take 2-5+ min). Re-query once before declaring timeout.
+  try {
+    const { status, body } = await api(`/tasks/${taskId}`);
+    if (status === 200) {
+      const d = (body as ApiEnvelope<any>).data;
+      last = {
+        id: taskId,
+        status: d?.status ?? last.status,
+        output_artifact_ids: d?.output_artifact_ids,
+        error_code: d?.error_code,
+        error: d?.error,
+      };
+      if (['succeeded', 'failed', 'cancelled'].includes(last.status)) return last;
+    }
+  } catch {
+    /* keep last polled state */
   }
   return { ...last, status: `${last.status} (poll timeout ${TIMEOUT_MS / 1000}s)` };
 }
