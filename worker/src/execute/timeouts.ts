@@ -20,6 +20,13 @@ export const TASK_ATTEMPT_BUDGET_MS = TASK_WALL_TIMEOUT_MS;
 export const LLM_STEP_TIMEOUT_MS = 90 * 1000;
 
 /**
+ * Per-provider-call timeout for Lane B LLM calls.
+ * Must be < LLM_STEP_TIMEOUT_MS so a single provider failure triggers
+ * cross-provider fallback (dispatch.ts) instead of burning the full step budget.
+ */
+export const LLM_PROVIDER_TIMEOUT_MS = 35 * 1000;
+
+/**
  * @deprecated Not a media generation deadline. Single thin-step attempt budget only.
  * Durable media uses provider HTTP attempt timeout + Workflow sleep.
  */
