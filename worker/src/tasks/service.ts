@@ -1194,19 +1194,6 @@ export async function executeTask(
     await runCatalogStepsTask(env, taskId, userId, input);
   };
 
-  const isTimeoutError = (err: unknown): boolean =>
-    err instanceof TimeoutError ||
-    (err &&
-      typeof err === 'object' &&
-      'code' in err &&
-      typeof (err as { code: unknown }).code === 'string' &&
-      ['TASK_TIMEOUT', 'STEP_TIMEOUT', 'POLL_TIMEOUT', 'MEDIA_ATTEMPT_TIMEOUT'].includes(
-        (err as { code: string }).code,
-      ));
-
-  // Retry budget for transient timeout failures before going terminal.
-  let retryBudget = DEFAULT_RETRY_BUDGET;
-
   try {
     if (durable) {
       // No generation wall — Workflow step timeout is separate; never release here on soft fail.
@@ -1220,9 +1207,17 @@ export async function executeTask(
       );
     }
   } catch (error) {
-    const timeoutError = isTimeoutError(error);
+    const isTimeout =
+      error instanceof TimeoutError ||
+      (error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        typeof (error as { code: unknown }).code === 'string' &&
+        ['TASK_TIMEOUT', 'STEP_TIMEOUT', 'POLL_TIMEOUT', 'MEDIA_ATTEMPT_TIMEOUT'].includes(
+          (error as { code: string }).code,
+        ));
 
-    if (durable && timeoutError) {
+    if (durable && isTimeout) {
       // Provider may still be running — do not fail+release.
       await insertTaskEvent(env.DB, taskId, 'task.generation_stalled', null, {
         error_code:
@@ -1235,82 +1230,13 @@ export async function executeTask(
       throw error;
     }
 
-    // STEP_TIMEOUT / TASK_TIMEOUT / POLL_TIMEOUT / MEDIA_ATTEMPT_TIMEOUT:
-    // retry within budget before going terminal, so a transient provider outage
-    // doesn't strand the task or hold a reservation.
-    if (timeoutError && retryBudget > 0) {
-      retryBudget -= 1;
-      await env.DB.prepare(
-        `UPDATE tasks SET status = 'queued', updated_at = ? WHERE id = ?`,
-      )
-        .bind(new Date().toISOString(), taskId)
-        .run();
-      await insertTaskEvent(env.DB, taskId, 'task.retry', null, {
-        error_code: error instanceof TimeoutError ? error.code : 'TIMEOUT',
-        retry_budget_remaining: retryBudget,
-        note: 'timeout_auto_retry_before_terminal',
-      });
-      // Re-enter: runBody again (fresh provider resolution).
-      try {
-        if (durable) {
-          await runBody();
-        } else {
-          await withTimeout(
-            runBody(),
-            TASK_WALL_TIMEOUT_MS,
-            'TASK_TIMEOUT',
-            `Task exceeded attempt budget of ${TASK_WALL_TIMEOUT_MS / 1000}s.`,
-          );
-        }
-        return; // retry succeeded
-      } catch (retryError) {
-        if (!isTimeoutError(retryError)) {
-          // Non-timeout error on retry — fall through to terminal handling.
-          // eslint-disable-next-line no-param-reassign
-          (error as Error) = retryError as Error;
-        } else if (retryBudget > 0) {
-          // Still have budget — recurse once more (max 2 retries total from this branch).
-          retryBudget -= 1;
-          await env.DB.prepare(
-            `UPDATE tasks SET status = 'queued', updated_at = ? WHERE id = ?`,
-          )
-            .bind(new Date().toISOString(), taskId)
-            .run();
-          await insertTaskEvent(env.DB, taskId, 'task.retry', null, {
-            error_code:
-              retryError instanceof TimeoutError
-                ? retryError.code
-                : (retryError as { code?: string }).code ?? 'TIMEOUT',
-            retry_budget_remaining: retryBudget,
-            note: 'timeout_auto_retry_before_terminal',
-          });
-          try {
-            if (durable) {
-              await runBody();
-            } else {
-              await withTimeout(
-                runBody(),
-                TASK_WALL_TIMEOUT_MS,
-                'TASK_TIMEOUT',
-                `Task exceeded attempt budget of ${TASK_WALL_TIMEOUT_MS / 1000}s.`,
-              );
-            }
-            return; // retry succeeded
-          } catch (retryError2) {
-            // eslint-disable-next-line no-param-reassign
-            (error as Error) = retryError2 as Error;
-          }
-        }
-      }
-    }
-
     await env.DB.prepare(`UPDATE tasks SET status = 'failed', updated_at = ? WHERE id = ?`)
       .bind(new Date().toISOString(), taskId)
       .run();
     // Explicit failure path: release. Soft timeout on non-durable long-media should not reach here
     // (dispatch fail-closed). If timeout somehow hits legacy path, still avoid release when
     // provider may be running — treat timeout as hold.
-    if (isTimeoutError(error)) {
+    if (isTimeout) {
       await insertTaskEvent(env.DB, taskId, 'task.failed', null, {
         error_code: error instanceof TimeoutError ? error.code : 'TIMEOUT',
         released_reserved: false,
