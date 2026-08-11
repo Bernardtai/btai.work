@@ -223,6 +223,72 @@ describe('execute glue · Lane B dispatch', () => {
     expect(result.artifact_text).toContain('Same-model alt binding');
   });
 
+  it('single-OpenRouter-binding worker falls back to cross-provider (runware) on OpenRouter failure', async () => {
+    const attempted: string[] = [];
+    const base = createMockProviderRegistry();
+
+    // Worker has only ONE OpenRouter binding — previously this had NO fallback path.
+    // Now it should fall back to a runware binding added for the same logical model.
+    const catalogWithFallback = structuredClone(catalog);
+    const worker = catalogWithFallback.workers.find(
+      (w) => w.id === 'researcher.junior.deepseek-v4-flash',
+    );
+    expect(worker).toBeTruthy();
+    worker!.bindings = [
+      {
+        provider: 'openrouter',
+        provider_model_id: 'deepseek/deepseek-v4-flash-0731',
+        priority: 1,
+      },
+      // Cross-provider fallback binding for the same logical model.
+      {
+        provider: 'runware',
+        provider_model_id: 'deepseek:v4@flash',
+        priority: 2,
+      },
+    ];
+    // Ensure logical_model_id is set so isSameLogicalModel gate passes.
+    worker!.logical_model_id = 'deepseek-v4-flash';
+
+    setProviderRegistry({
+      ...base,
+      async executeText(req) {
+        attempted.push(`${req.provider}:${req.provider_model_id}`);
+        // OpenRouter always fails — forces fallback to runware.
+        if (req.provider === 'openrouter') {
+          throw new Error('OpenRouter overloaded: HTTP 503');
+        }
+        return {
+          text: 'Cross-provider fallback research brief from Runware.',
+          usage: {
+            provider: 'runware',
+            model_route: req.model_route,
+            input_tokens: 50,
+            output_tokens: 100,
+          },
+        };
+      },
+    });
+
+    const result = await executeCatalogWorker({
+      catalog: catalogWithFallback,
+      workerId: 'researcher.junior.deepseek-v4-flash',
+      input: {
+        text: 'Research: compare OpenRouter vs Runware for text inference.',
+      },
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    // OpenRouter tried first, then runware fallback succeeded.
+    expect(attempted).toEqual([
+      'openrouter:deepseek/deepseek-v4-flash-0731',
+      'runware:deepseek:v4@flash',
+    ]);
+    expect(result.artifact_text).toContain('Cross-provider fallback');
+    expect(result.usage.provider).toBe('runware');
+  });
+
   it('Lane A text_normalizer still works through glue', async () => {
     const result = await executeCatalogWorker({
       catalog,

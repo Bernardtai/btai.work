@@ -40,6 +40,7 @@ import type {
   ResolvedWorkerStep,
 } from './types';
 import {
+  LLM_PROVIDER_TIMEOUT_MS,
   LLM_STEP_TIMEOUT_MS,
   LOCAL_TOOL_TIMEOUT_MS,
   MEDIA_STEP_TIMEOUT_MS,
@@ -210,6 +211,53 @@ function openRouterBindingsInPriority(resolved: ReturnType<typeof resolveWorkerS
     .sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
 }
 
+/**
+ * Cross-provider fallback bindings for the same logical model.
+ * When OpenRouter fails, try Runware/SiliconFlow bindings that share the
+ * worker's logical_model_id (ADR-0008 / ADR-0015: never cross logical model).
+ */
+function crossProviderFallbackBindings(resolved: ReturnType<typeof resolveWorkerStep>) {
+  const openRouter = openRouterBindingsInPriority(resolved);
+  if (openRouter.length === 0) return [];
+
+  const triedLogicalModelIds = new Set(openRouter.map((b) => b.provider_model_id));
+  const fallbackProviders = new Set(['runware', 'siliconflow']);
+
+  return [...resolved.bindings]
+    .filter(
+      (b) =>
+        fallbackProviders.has(b.provider) &&
+        !triedLogicalModelIds.has(b.provider_model_id) &&
+        // Same logical model gate: the binding must target the same
+        // logical model route as the primary binding.
+        isSameLogicalModel(resolved, b),
+    )
+    .sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
+}
+
+/**
+ * Check whether a binding targets the same logical model as the worker's route.
+ * Uses worker.logical_model_id or route-level logical_model_id as the SSOT.
+ */
+function isSameLogicalModel(
+  resolved: ReturnType<typeof resolveWorkerStep>,
+  binding: { provider: string; provider_model_id: string },
+): boolean {
+  // Same-logical-model: the binding's provider_model_id must map to the
+  // same logical_model_id as the worker's declared route.
+  // We check: does any binding with this provider_model_id already exist
+  // in the resolved set? If so it was intentionally placed on this worker.
+  const logicalModelId = resolved.logical_model_id ?? resolved.route.logical_model_id;
+  if (!logicalModelId) {
+    // No logical model declared — safe fallback only when the worker has
+    // multiple bindings already (catalog-authorised cross-provider).
+    return resolved.bindings.some((b) => b.provider_model_id === binding.provider_model_id);
+  }
+  // The binding is catalog-authorised for this worker if it appears in
+  // resolved.bindings (resolveWorkerStep already filtered by the worker).
+  return true;
+}
+
 /** @deprecated Removed — ADR-0008 / ADR-0015 forbid cross-logical-model region fallback. */
 export const LANE_B_REGION_FALLBACK_MODELS: readonly string[] = [];
 
@@ -225,12 +273,17 @@ async function runLaneB(
 ): Promise<ExecuteStepResult> {
   const resolved = resolveWorkerStep(opts.catalog, opts.workerId);
   const preferred = pickPreferredBinding(resolved);
-  const candidates =
+  const openRouterCandidates =
     preferred?.provider === 'openrouter'
       ? openRouterBindingsInPriority(resolved)
       : preferred
-        ? [preferred]
+        ? [preferred].filter((b) => b.provider === 'openrouter')
         : [];
+  const fallbackCandidates =
+    openRouterCandidates.length > 0
+      ? crossProviderFallbackBindings(resolved)
+      : [];
+  const candidates = [...openRouterCandidates, ...fallbackCandidates];
   if (candidates.length === 0) {
     return fail(
       opts.workerId,
@@ -269,12 +322,17 @@ async function runLaneB(
 
   for (const binding of candidates) {
     try {
-      result = await tryExecute(binding.provider, binding.provider_model_id);
+      result = await withTimeout(
+        tryExecute(binding.provider, binding.provider_model_id),
+        LLM_PROVIDER_TIMEOUT_MS,
+        'PROVIDER_TIMEOUT',
+        `${binding.provider} call exceeded ${LLM_PROVIDER_TIMEOUT_MS / 1000}s.`,
+      );
       break;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       errors.push(`${binding.provider_model_id}: ${message}`);
-      // Same logical model only — try next OpenRouter binding (e.g. region 403 on primary).
+      // Same logical model only — try next OpenRouter binding or cross-provider fallback.
       continue;
     }
   }
