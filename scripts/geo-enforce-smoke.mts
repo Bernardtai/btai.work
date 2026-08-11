@@ -62,7 +62,12 @@ function loadCookie(): string {
   );
 }
 
-const COOKIE = loadCookie();
+const COOKIE_RAW = loadCookie();
+function cookieToken(raw: string): string {
+  const m = /(?:^|;)\s*btai_session=([^;]+)/.exec(raw);
+  return m ? m[1] : raw;
+}
+const COOKIE = `btai_session=${cookieToken(COOKIE_RAW)}`;
 const HEADERS = {
   Cookie: COOKIE,
   'Content-Type': 'application/json',
@@ -85,6 +90,12 @@ function pickChoice(r: any): string | null {
   if (r?.kind !== 'need_clarification') return null;
   const options = r.options ?? [];
   if (!options.length) return null;
+  // Reproduce the reported bug's crew shape: prefer the PDF deliverable so the
+  // plan includes a WRITER step (the Gemini risk), not just a researcher.
+  if (r.brief_field === 'deliverable') {
+    const pdf = options.find((o: any) => /pdf/i.test(o.id) || /pdf/i.test(o.label ?? ''));
+    if (pdf) return pdf.label ?? pdf.id ?? null;
+  }
   const rec = options.find((o: any) => o.id === r.recommended_choice_id) ?? options[0];
   return rec?.label ?? rec?.id ?? null;
 }
@@ -105,7 +116,8 @@ async function main(): Promise<number> {
     console.error('FAIL: create session', create.status, JSON.stringify(create.body));
     return 1;
   }
-  const sessionId = create.body.session?.id ?? create.body.id;
+  const created = ((create.body as any)?.data ?? create.body) as any;
+  const sessionId = created?.session?.id ?? created?.id;
   note(`session ${sessionId} created (status ${create.status})`);
   if (!sessionId) {
     console.error('FAIL: no session id in create response', JSON.stringify(create.body));
@@ -117,7 +129,8 @@ async function main(): Promise<number> {
   let briefReady = false;
   for (let turn = 0; turn < 8; turn++) {
     const m = await req<any>(`/chats/${sessionId}/messages`);
-    const msgs = m.body?.messages ?? [];
+    const md = (m.body as any)?.data ?? m.body;
+    const msgs = md?.messages ?? [];
     const last = [...msgs].reverse().find((x: any) => x.role === 'assistant');
     const pr = last?.planner_result ?? last?.plannerResult ?? last?.planner_result_json;
     const parsed = typeof pr === 'string' ? JSON.parse(pr) : pr;
@@ -140,7 +153,8 @@ async function main(): Promise<number> {
     headers: { 'Idempotency-Key': `geo-smoke-${ts}` },
   });
   note(`build-crew status ${build.status}`);
-  const crew = build.body?.crew;
+  const bd = (build.body as any)?.data ?? build.body;
+  const crew = bd?.crew;
   const steps = crew?.steps ?? [];
   if (!steps.length) {
     console.error('FAIL: no crew steps in build-crew response', build.status, JSON.stringify(build.body));
