@@ -2,7 +2,28 @@
 
 > 位置：`btai/Ops/p0-geo-enforce-stale-catalog-2026-08-11.md`
 
-## 一句話
+## ✅ RESOLVED（2026-08-11）
+1. **Republish catalog**（admin，`ADMIN_LOGIN/ADMIN_PASS` from `.env`）：`POST /v1/admin/session` → `/v1/admin/catalog/reload-draft-from-seed` → `/v1/admin/catalog/publish`。已發布版本 `2026-08-03-markets-ui-v12+p20260811T092050Z`，published lane 現含：
+   - `writer.mid.gemini-3.5-flash-lite`：ready, asia_safe=0, tiers=["other_known"]
+   - `writer.mid.deepseek-v4-flash`：ready, asia_safe=1, tiers=["asia_primary","other_known"]
+2. **Deterministic pre-verify**（未 touch prod flag）：`pickBestGeoReplacement` 對 published catalog + HK/enforce → `writer.mid.gemini` denied → remap `writer.mid.deepseek-v4-flash` ✅
+3. **Re-enable enforce + release**：v1.10.2。
+4. **端到端驗證全綠**：
+   - `geo-enforce-smoke.mts`：`hasGemini=false, hasDeepseekWriter=true`（chat 3-step PDF crew，writer=DeepSeek）✅
+   - `production-crew-smoke.mts`：**3/3**（qa-polished-brief-pack / idea-to-video-concept / social-post-pack，全含 Gemini writer，全部 succeeded）✅
+   - Wallet：`reserved_credits:0`（無 credit 洩漏）✅
+
+### ⚠️ 教訓（延伸）
+- Runtime catalog lane = **`published`**（唔係 `production`）。
+- Seed（`plan/worker-catalog.json`）≠ D1 published catalog；reload-draft-from-seed + publish 先會同步。
+- Enforce 切之前，先驗證 published lane 有齊全部 asia-safe replacement，再配合 crew smoke。
+
+## 目前 production 狀態
+- **v1.10.2，`GEO_ROUTING_MODE=enforce`**，catalog 已 republish，官方 crews + chat 都正常。
+
+---
+## 原始 incident
+### 一句話
 切 `GEO_ROUTING_MODE=enforce`（v1.10.0）後，asia 用戶 quote 官方 text crews 全失敗 `WORKER_GEO_UNAVAILABLE`——因為 **production D1 已發布 catalog（lane=production，2026-08-03）唔包含 `writer.mid.deepseek-v4-flash`**（geo work 加嘅 asia-safe 文字 worker）。Enforce 下 Gemini 被 ban，但 live catalog 冇 same-class replacement → error。已**rollback 去 shadow（v1.10.1）**恢復服務。
 
 ## 點解 shadow 之前冇事
