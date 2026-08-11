@@ -91,7 +91,7 @@
         "TASK_QUEUE_MODE": "cloudflare",
         "GENERATION_ORCHESTRATOR": "off",
         "SUBSCRIPTIONS_ENABLED": "off",
-        "GEO_ROUTING_MODE": "enforce",
+        "GEO_ROUTING_MODE": "shadow",
         "ATTACHMENT_TO_MARKDOWN": "off"
       },
       "workflows": [
