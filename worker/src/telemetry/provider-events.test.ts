@@ -4,6 +4,7 @@ import {
   getCounter,
   resetCounters,
   emitProviderEvent,
+  emitMetric,
   getAllCounters,
 } from './provider-events';
 
@@ -79,5 +80,36 @@ describe('provider-events telemetry', () => {
       signal: 'test',
     });
     expect(getCounter('test_signal')).toBe(1);
+  });
+
+  it('emitMetric logs without PII and bumps metric.<name> counter', () => {
+    const lines: string[] = [];
+    const originalInfo = console.info;
+    console.info = (...args: unknown[]) => {
+      lines.push(args.map((a) => String(a)).join(' '));
+    };
+    try {
+      emitMetric({
+        name: 'grill_turn',
+        value: 1,
+        scope: 'chat',
+        user_id: 'secret-user',
+        email: 'secret@example.com',
+      });
+      expect(lines[0]).toContain('[btai-metric]');
+      expect(lines[0]).toContain('"name":"grill_turn"');
+      // PII stripped
+      expect(lines[0]).not.toContain('secret-user');
+      expect(lines[0]).not.toContain('secret@example.com');
+      expect(getCounter('metric.grill_turn')).toBe(1);
+    } finally {
+      console.info = originalInfo;
+    }
+  });
+
+  it('emitMetric bumps a metric-scoped counter idempotently', () => {
+    emitMetric({ name: 'delivery_qa', outcome: 'pass' });
+    emitMetric({ name: 'delivery_qa', outcome: 'fail' });
+    expect(getCounter('metric.delivery_qa')).toBe(2);
   });
 });

@@ -758,6 +758,20 @@ export const api = {
   completeAsset: (assetId: string) =>
     apiFetch<Asset>(`/assets/${assetId}/complete`, { method: 'POST', body: JSON.stringify({}) }),
 
+  submitFeedback: (body: {
+    scope: 'task' | 'chat' | 'crew';
+    scope_id: string;
+    sentiment: 'positive' | 'negative' | 'neutral';
+    tags?: string[];
+    comment?: string;
+    source?: 'inline' | 'task_result';
+  }) =>
+    apiFetch<{ id: string }>('/feedback', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      idempotencyKey: crypto.randomUUID(),
+    }),
+
   getBillingProducts: () => apiFetch<BillingProductsResponse>('/billing/products'),
 
   getBillingSubscription: () =>

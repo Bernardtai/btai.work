@@ -5,6 +5,21 @@ type MessageTree = { [key: string]: string | MessageTree };
 const messages: Record<Locale, MessageTree> = {
   en: {
     appName: 'btai.work',
+    feedback: {
+      title: 'How was this result?',
+      helpful: 'Helpful',
+      notUseful: 'Not useful',
+      askComment: 'Anything we should fix? (optional)',
+      commentPlaceholder: 'e.g. the deliverable was different from what I asked',
+      submit: 'Send feedback',
+      thanks: 'Thanks for your feedback',
+      wrongDeliverable: 'Wrong deliverable',
+      badResult: 'Poor quality',
+      tooSlow: 'Too slow',
+      geoBlocked: 'Not available here',
+      creditsIssue: 'Credits / billing issue',
+      flowBroken: 'Flow got stuck',
+    },
     common: {
       back: 'Back',
       close: 'Close',
@@ -878,6 +893,21 @@ const messages: Record<Locale, MessageTree> = {
   },
   'zh-TW': {
     appName: 'btai.work',
+    feedback: {
+      title: '這個結果如何？',
+      helpful: '有用',
+      notUseful: '唔啱用',
+      askComment: '有咩想我哋改善？(可選)',
+      commentPlaceholder: '例如：成品同我要求唔同',
+      submit: '送出意見',
+      thanks: '多謝你嘅意見',
+      wrongDeliverable: '成品唔啱',
+      badResult: '品質差',
+      tooSlow: '太慢',
+      geoBlocked: '地區唔支援',
+      creditsIssue: 'Credits／帳單問題',
+      flowBroken: '流程卡住',
+    },
     common: {
       back: '返回',
       close: '關閉',
@@ -1742,6 +1772,21 @@ const messages: Record<Locale, MessageTree> = {
   },
   'zh-CN': {
     appName: 'btai.work',
+    feedback: {
+      title: '这个结果如何？',
+      helpful: '有用',
+      notUseful: '不合适',
+      askComment: '有什么想我们改进？(可选)',
+      commentPlaceholder: '例如：成品和我要求不同',
+      submit: '提交反馈',
+      thanks: '感谢你的反馈',
+      wrongDeliverable: '成品不对',
+      badResult: '质量差',
+      tooSlow: '太慢',
+      geoBlocked: '地区不支持',
+      creditsIssue: 'Credits／账单问题',
+      flowBroken: '流程卡住',
+    },
     common: {
       back: '返回',
       close: '关闭',

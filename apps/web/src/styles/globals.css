@@ -2870,3 +2870,73 @@ button.mycrews-reset-process:hover {
     overflow: hidden;
   }
 }
+
+/* Inline result feedback widget (P0-C) */
+.feedback-widget {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 100%;
+}
+.feedback-title {
+  font-size: 12px;
+  color: var(--text-muted, rgba(255, 255, 255, 0.6));
+}
+.feedback-row {
+  display: flex;
+  gap: 8px;
+}
+.feedback-btn,
+.feedback-tag,
+.feedback-submit {
+  background: transparent;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.18));
+  border-radius: 999px;
+  color: inherit;
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.feedback-btn.is-active,
+.feedback-tag.is-active {
+  background: var(--accent, #fe803e);
+  border-color: var(--accent, #fe803e);
+  color: #1a1a1a;
+}
+.feedback-expand {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.feedback-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.feedback-comment {
+  width: 100%;
+  min-height: 48px;
+  resize: vertical;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.18));
+  background: rgba(0, 0, 0, 0.2);
+  color: inherit;
+  padding: 8px;
+  font-size: 12px;
+}
+.feedback-submit {
+  align-self: flex-start;
+  background: var(--accent, #fe803e);
+  border-color: var(--accent, #fe803e);
+  color: #1a1a1a;
+}
+.feedback-widget--done {
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-muted, rgba(255, 255, 255, 0.7));
+}

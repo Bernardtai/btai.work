@@ -76,3 +76,36 @@ export function emitProviderEvent(detail: ProviderEventDetail): void {
 
   console.info('[btai-telemetry]', JSON.stringify(safe));
 }
+
+/** PII-safe product-level metric (grill turns, delivery QA, provider status). */
+export interface ProductMetric {
+  name: string;
+  value?: number;
+  scope?: string;
+  outcome?: string;
+  [key: string]: unknown;
+}
+
+const METRIC_PII_KEYS = new Set([
+  'user_id', 'email', 'user', 'token', 'apiKey', 'api_key', 'secret', 'password',
+]);
+
+/**
+ * Emit a structured, grep-able product metric line: `[btai-metric] {...}`.
+ * No PII, no secrets. Bumps a module counter under `metric.<name>`.
+ */
+export function emitMetric(m: ProductMetric): void {
+  const { name, value, scope, outcome, ...rest } = m;
+  bumpCounter(`metric.${name}`);
+  const safe: Record<string, unknown> = {
+    name,
+    ...(typeof value === 'number' ? { value } : {}),
+    ...(scope ? { scope } : {}),
+    ...(outcome ? { outcome } : {}),
+    ts: Date.now(),
+  };
+  for (const [k, v] of Object.entries(rest)) {
+    if (!METRIC_PII_KEYS.has(k)) safe[k] = v;
+  }
+  console.info('[btai-metric]', JSON.stringify(safe));
+}

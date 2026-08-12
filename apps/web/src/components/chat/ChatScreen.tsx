@@ -107,6 +107,7 @@ import {
 import { CrewBuildSkeleton } from './CrewBuildSkeleton';
 import { hasCrewPlanInMessages, shouldShowBuildCrewCta } from './buildCrewCtaVisibility';
 import { CrewCtaProjection } from './CrewCtaProjection';
+import { FeedbackWidget } from './FeedbackWidget';
 import type { ConsumerTaskContract } from '../../lib/api';
 
 /** Derive a single waitingReason from the task's failure_envelope and geo_remap state. */
@@ -1238,17 +1239,24 @@ function CrewPlanCard({
         </div>
       ) : null}
       {mode === 'done' && resultArtifactIds.length > 0 ? (
-        <RunResultPanel
-          subtitle={liveResult.title}
-          artifacts={artifacts}
-          downloading={downloading}
-          downloadStatus={downloadStatus}
-          onDownload={() => void handleDownload()}
-          confetti={showConfetti}
-          onConfettiComplete={() => setShowConfetti(false)}
-          labels={resultLabels}
-          downloadReady={resultArtifactIds.length > 0}
-        />
+        <>
+          <RunResultPanel
+            subtitle={liveResult.title}
+            artifacts={artifacts}
+            downloading={downloading}
+            downloadStatus={downloadStatus}
+            onDownload={() => void handleDownload()}
+            confetti={showConfetti}
+            onConfettiComplete={() => setShowConfetti(false)}
+            labels={resultLabels}
+            downloadReady={resultArtifactIds.length > 0}
+          />
+          <FeedbackWidget
+            locale={locale}
+            scope="task"
+            scopeId={hydrated?.taskId ?? liveResult.crew_id ?? sessionId}
+          />
+        </>
       ) : null}
     </div>
   );

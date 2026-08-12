@@ -93,6 +93,7 @@ export async function createTestDatabase(seedUser = true): Promise<TestDatabase>
     '0015_subscription_credit_buckets.sql',
     '0016_stripe_webhook_processing.sql',
     '0017_webhook_claim_lease.sql',
+    '0018_user_feedback.sql',
   ];
 
   for (const file of migrations) {
