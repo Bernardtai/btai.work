@@ -19,6 +19,7 @@ import {
   type RunArtifactView,
 } from '../run';
 import { useAuth } from '../../hooks/useAuth';
+import { useBootstrap } from '../../hooks/useBootstrap';
 import {
   CLOUD_ATTACH_ACCEPT,
   useCloudAttachments,
@@ -69,6 +70,8 @@ import {
   withOptimisticFirstRunning,
   type ChatCrewRunState,
 } from './crewRunHelpers';
+import { triggerCreditRefreshOnTerminalTask } from './creditRefresh';
+import { splitViewContainerClass } from './ChatSplitView';
 import {
   buildLocalRecoveryOffer,
   buildReplanRemainingRequestBody,
@@ -217,6 +220,7 @@ function CrewPlanCard({
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
   const reducedMotion = useReducedMotion();
+  const { refresh: refreshBootstrap } = useBootstrap();
   const runIdRef = useRef(0);
   const planKeyRef = useRef<string | null>(null);
   const objectUrlsRef = useRef<string[]>([]);
@@ -547,6 +551,8 @@ function CrewPlanCard({
           error: message,
           workers: nextWorkers,
         });
+        // Trigger bootstrap refresh so CreditDisplay shows the settled balance.
+        void triggerCreditRefreshOnTerminalTask(refreshBootstrap, task.status);
         // HITL: one recovery offer per failed task (not silent auto-chain).
         if (recoveryOfferedForTaskRef.current !== task.id) {
           recoveryOfferedForTaskRef.current = task.id;
@@ -605,8 +611,10 @@ function CrewPlanCard({
         previewMime: preview.previewMime,
         workers: nextWorkers,
       });
+      // Trigger bootstrap refresh so CreditDisplay shows the settled balance.
+      void triggerCreditRefreshOnTerminalTask(refreshBootstrap, task.status);
     },
-    [loadArtifacts, locale, persistRun, reducedMotion, liveResult],
+    [loadArtifacts, locale, persistRun, reducedMotion, liveResult, refreshBootstrap],
   );
 
   /** Poll getTask until terminal — used by Start and remount resume. */
@@ -1155,109 +1163,123 @@ function CrewPlanCard({
       })
     : null;
 
+  // Feature C: Desktop split view while crew run is active.
+  const splitCls = splitViewContainerClass({
+    runStatus: (hydrated?.status ?? getCachedCrewRun(messageId)?.status ?? 'idle'),
+    isDesktop,
+  });
+  const hasResultPanel = mode === 'done' && resultArtifactIds.length > 0;
+
   return (
     <div className="mt-3">
-      <WorkerRunSequence
-        workers={workers}
-        mode={mode}
-        estimatedCredits={quoteState.estimatedCredits}
-        quoteStatus={
-          mode === 'plan'
-            ? quoteState.status === 'idle'
-              ? 'loading'
-              : quoteState.status
-            : quoteState.status === 'ready'
-              ? 'ready'
-              : 'idle'
-        }
-        quoteEstimateLabel={quoteEstimateLabel}
-        quoteMaxLabel={quoteMaxLabel}
-        quoteError={
-          quoteState.status === 'error'
-            ? t(locale, 'chat.quoteFailed')
-            : null
-        }
-        onRetryQuote={() => void refreshQuote(true)}
-        retryQuoteLabel={t(locale, 'chat.quoteRetry')}
-        showActions={showActions}
-        startDisabled={starting || recoveryBusy || quoteState.status === 'loading'}
-        editLabel={t(locale, 'chat.editCrew')}
-        startLabel={startLabel}
-        queuedLabel={t(locale, 'chat.workerQueued')}
-        planKicker={t(locale, 'chat.readyToRun').replace(
-          '{n}',
-          String(liveResult.steps.length),
-        )}
-        labels={sequenceLabels}
-        onEdit={() => void handleEdit()}
-        onStart={() => void handleStart()}
-        geoRemapNotice={quoteState.geoRemapNotice}
-        geoRemapNoticeLabel={quoteState.geoRemapNotice?.length ? t(locale, 'geo.remapAlternative') : null}
-        geoRemapNoticeRequoteLabel={quoteState.geoRemapNotice?.length ? t(locale, 'geo.requestNewQuote') : null}
-        waitingStatusCopy={
-          workers.some(w => w.waitingReason)
-            ? Object.fromEntries(
-                workers
-                  .filter(w => w.waitingReason)
-                  .map(w => [w.id, getWaitingCopy(w.waitingReason, (key) => t(locale, key)) ?? ''])
-              )
-            : null
-        }
-      />
-      {runError && !needsRequoteView ? (
-        <p className="ref-type-muted mt-2 text-xs text-[var(--color-danger,var(--color-accent))]">
-          {runError}
-        </p>
-      ) : null}
-      {needsRequoteView && interactive ? (
-        <NeedsRequotePanel
-          view={needsRequoteView}
-          onRequote={() => {
-            clearCrewQuoteCache(quoteCacheKey);
-            setQuoteState(emptyCrewQuoteState());
-            setRecoveryOffer(null);
-            setRunError(null);
-            setMode('plan');
-          }}
-          onEdit={() => {
-            setRecoveryOffer(null);
-            setRunError(null);
-            onModifyRequirement();
-          }}
-          onBack={() => navigate(APP_CHATS_PATH)}
-        />
-      ) : recoveryOffer && interactive ? (
-        <div className="mt-3 space-y-2">
-          <p className="ref-type-muted text-sm text-[var(--color-text)]">
-            {recoveryOffer.summary}
-          </p>
-          <ChatChoiceButtons
-            choices={recoveryOffer.options}
-            disabled={recoveryBusy || starting}
-            onSelect={(choice) => void handleRecoveryChoice(choice)}
+      <div className={splitCls} data-testid="crew-plan-split-container">
+        {/* LEFT column: conversation / chat controls */}
+        <div className="crew-plan-left-col">
+          <WorkerRunSequence
+            workers={workers}
+            mode={mode}
+            estimatedCredits={quoteState.estimatedCredits}
+            quoteStatus={
+              mode === 'plan'
+                ? quoteState.status === 'idle'
+                  ? 'loading'
+                  : quoteState.status
+                : quoteState.status === 'ready'
+                  ? 'ready'
+                  : 'idle'
+            }
+            quoteEstimateLabel={quoteEstimateLabel}
+            quoteMaxLabel={quoteMaxLabel}
+            quoteError={
+              quoteState.status === 'error'
+                ? t(locale, 'chat.quoteFailed')
+                : null
+            }
+            onRetryQuote={() => void refreshQuote(true)}
+            retryQuoteLabel={t(locale, 'chat.quoteRetry')}
+            showActions={showActions}
+            startDisabled={starting || recoveryBusy || quoteState.status === 'loading'}
+            editLabel={t(locale, 'chat.editCrew')}
+            startLabel={startLabel}
+            queuedLabel={t(locale, 'chat.workerQueued')}
+            planKicker={t(locale, 'chat.readyToRun').replace(
+              '{n}',
+              String(liveResult.steps.length),
+            )}
+            labels={sequenceLabels}
+            onEdit={() => void handleEdit()}
+            onStart={() => void handleStart()}
+            geoRemapNotice={quoteState.geoRemapNotice}
+            geoRemapNoticeLabel={quoteState.geoRemapNotice?.length ? t(locale, 'geo.remapAlternative') : null}
+            geoRemapNoticeRequoteLabel={quoteState.geoRemapNotice?.length ? t(locale, 'geo.requestNewQuote') : null}
+            waitingStatusCopy={
+              workers.some(w => w.waitingReason)
+                ? Object.fromEntries(
+                    workers
+                      .filter(w => w.waitingReason)
+                      .map(w => [w.id, getWaitingCopy(w.waitingReason, (key) => t(locale, key)) ?? ''])
+                  )
+                : null
+            }
           />
+          {runError && !needsRequoteView ? (
+            <p className="ref-type-muted mt-2 text-xs text-[var(--color-danger,var(--color-accent))]">
+              {runError}
+            </p>
+          ) : null}
+          {needsRequoteView && interactive ? (
+            <NeedsRequotePanel
+              view={needsRequoteView}
+              onRequote={() => {
+                clearCrewQuoteCache(quoteCacheKey);
+                setQuoteState(emptyCrewQuoteState());
+                setRecoveryOffer(null);
+                setRunError(null);
+                setMode('plan');
+              }}
+              onEdit={() => {
+                setRecoveryOffer(null);
+                setRunError(null);
+                onModifyRequirement();
+              }}
+              onBack={() => navigate(APP_CHATS_PATH)}
+            />
+          ) : recoveryOffer && interactive ? (
+            <div className="mt-3 space-y-2">
+              <p className="ref-type-muted text-sm text-[var(--color-text)]">
+                {recoveryOffer.summary}
+              </p>
+              <ChatChoiceButtons
+                choices={recoveryOffer.options}
+                disabled={recoveryBusy || starting}
+                onSelect={(choice) => void handleRecoveryChoice(choice)}
+              />
+            </div>
+          ) : null}
         </div>
-      ) : null}
-      {mode === 'done' && resultArtifactIds.length > 0 ? (
-        <>
-          <RunResultPanel
-            subtitle={liveResult.title}
-            artifacts={artifacts}
-            downloading={downloading}
-            downloadStatus={downloadStatus}
-            onDownload={() => void handleDownload()}
-            confetti={showConfetti}
-            onConfettiComplete={() => setShowConfetti(false)}
-            labels={resultLabels}
-            downloadReady={resultArtifactIds.length > 0}
-          />
-          <FeedbackWidget
-            locale={locale}
-            scope="task"
-            scopeId={hydrated?.taskId ?? liveResult.crew_id ?? sessionId}
-          />
-        </>
-      ) : null}
+
+        {/* RIGHT column: RunResultPanel (artifact preview / download) — desktop only when active */}
+        {hasResultPanel ? (
+          <div className="crew-plan-right-col" data-testid="crew-plan-result-col">
+            <RunResultPanel
+              subtitle={liveResult.title}
+              artifacts={artifacts}
+              downloading={downloading}
+              downloadStatus={downloadStatus}
+              onDownload={() => void handleDownload()}
+              confetti={showConfetti}
+              onConfettiComplete={() => setShowConfetti(false)}
+              labels={resultLabels}
+              downloadReady={resultArtifactIds.length > 0}
+            />
+            <FeedbackWidget
+              locale={locale}
+              scope="task"
+              scopeId={hydrated?.taskId ?? liveResult.crew_id ?? sessionId}
+            />
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

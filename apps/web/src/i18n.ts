@@ -690,6 +690,21 @@ const messages: Record<Locale, MessageTree> = {
       projectionAssumptions: 'Assumptions',
       projectionAvoid: 'Avoid',
       projectionUnconfirmed: 'Some details may need your confirmation',
+      sessionTabs: {
+        home: 'Home',
+        closeTab: 'Close tab',
+        closeTabConfirm: 'Close this chat session?',
+      },
+      mobileMenu: {
+        open: 'Open menu',
+        close: 'Close menu',
+        profile: 'Profile',
+        sessions: 'Chat sessions',
+      },
+      splitView: {
+        result: 'Result',
+        chat: 'Chat',
+      },
     },
     geo: {
       remapAlternative: 'Using an equivalent role — price may change',
@@ -1571,6 +1586,21 @@ const messages: Record<Locale, MessageTree> = {
       projectionAssumptions: '假設',
       projectionAvoid: '避免',
       projectionUnconfirmed: '部分細節可能需要您確認',
+      sessionTabs: {
+        home: '首頁',
+        closeTab: '關閉分頁',
+        closeTabConfirm: '關閉此對話工作階段？',
+      },
+      mobileMenu: {
+        open: '開啟選單',
+        close: '關閉選單',
+        profile: '個人資料',
+        sessions: '對話列表',
+      },
+      splitView: {
+        result: '成果',
+        chat: '對話',
+      },
     },
     geo: {
       remapAlternative: '改用同等角色，價格可能變',
@@ -2450,6 +2480,21 @@ const messages: Record<Locale, MessageTree> = {
       projectionAssumptions: '假设',
       projectionAvoid: '避免',
       projectionUnconfirmed: '部分细节可能需要您确认',
+      sessionTabs: {
+        home: '首页',
+        closeTab: '关闭分页',
+        closeTabConfirm: '关闭此对话工作阶段？',
+      },
+      mobileMenu: {
+        open: '开启菜单',
+        close: '关闭菜单',
+        profile: '个人资料',
+        sessions: '对话列表',
+      },
+      splitView: {
+        result: '成果',
+        chat: '对话',
+      },
     },
     geo: {
       remapAlternative: '改用同等角色，价格可能变',

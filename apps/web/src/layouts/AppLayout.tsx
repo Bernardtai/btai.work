@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatedOutlet } from '../components/layout/AnimatedOutlet';
 import { InstallBanner } from '../components/shell/InstallBanner';
@@ -11,6 +12,8 @@ import {
   ChatSessionDrawer,
   type ChatSessionLocationState,
 } from '../components/chat/ChatSessionDrawer';
+import { SessionTabs } from '../components/chat/SessionTabs';
+import { MobileSessionMenu } from '../components/chat/MobileSessionMenu';
 import { HomePage } from '../pages/HomePage';
 import { ChatsPage } from '../pages/ChatsPage';
 import {
@@ -34,6 +37,7 @@ export function AppLayout() {
   const { pathname, state: locationState } = useLocation();
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const showHistory = showsDesktopHistory(pathname);
   const showFloating = showsFloatingActions(pathname);
   const showBottomNav = showsMobileBottomNav(pathname);
@@ -68,6 +72,10 @@ export function AppLayout() {
         {showHistory ? <DesktopHistoryPanel /> : null}
         <div className="app-shell-column flex min-h-screen min-w-0 flex-col lg:min-h-0 lg:h-full">
           <InstallBanner />
+          {/* Desktop session tab strip (lg: only) */}
+          <SessionTabs />
+          {/* Mobile left-side menu toggle + panel (lg:hidden) */}
+          <MobileSessionMenu open={mobileMenuOpen} onOpenChange={setMobileMenuOpen} />
           <main
             className={cn(
               'app-main flex-1',
