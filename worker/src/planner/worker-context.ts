@@ -89,7 +89,13 @@ export async function listPlannerWorkerContext(
     if (!isRuntimeReadyWorker(worker)) continue;
     if (worker.visibility === 'internal') continue;
 
-    if (geo?.apply) {
+    // Planner allowlist invariant: NEVER offer a worker that is region-blocked at
+    // the provider, regardless of GEO_ROUTING_MODE (enforce OR shadow). Shadow/off
+    // only governs silent auto-remap / switch behaviour, not whether a plainly
+    // geo-denied model (e.g. Gemini under asia_primary → OpenRouter 403
+    // "not available in your region") is exposed to the Assistant as a selectable
+    // worker. Opt out entirely only via explicit GEO_ROUTING_MODE=off.
+    if (geo && geo.mode !== 'off') {
       const decision = evaluateWorkerGeoEligibility(
         {
           id: worker.id,

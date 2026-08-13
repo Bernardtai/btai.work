@@ -120,11 +120,30 @@ describe('listPlannerWorkerContext', () => {
     }
   });
 
-  it('shadow mode keeps Gemini in Planner allowlist', async () => {
+  it('shadow mode ALSO excludes Gemini from Planner allowlist (region-blocked never offered)', async () => {
     await ensureCatalogBootstrapped(db, { environment: 'test' });
     const geo = geoContextFromMockCountry('HK', 'shadow');
     const allowlist = await listPlannerWorkerContext(db, { environment: 'test', geo });
     const geminiWriterRef = await opaqueWorkerRef('writer.mid.gemini-3.5-flash-lite');
+    const geminiSeniorRef = await opaqueWorkerRef('researcher.senior.gemini-3.1-pro-preview');
+    const deepseekResearcherRef = await opaqueWorkerRef('researcher.junior.deepseek-v4-flash');
+    const deepseekWriterRef = await opaqueWorkerRef('writer.mid.deepseek-v4-flash');
+    // A geo-blocked model (OpenRouter 403 for asia_primary) must never be selectable,
+    // even in shadow mode — the Assistant must choose a non-geo-blocked worker.
+    expect(allowlist.some((w) => w.worker_ref === geminiWriterRef)).toBe(false);
+    expect(allowlist.some((w) => w.worker_ref === geminiSeniorRef)).toBe(false);
+    // Asia-safe peers remain so the researcher / writer classes stay covered.
+    expect(allowlist.some((w) => w.worker_ref === deepseekResearcherRef)).toBe(true);
+    expect(allowlist.some((w) => w.worker_ref === deepseekWriterRef)).toBe(true);
+  });
+
+  it('explicit GEO_ROUTING_MODE=off disables geo filtering entirely (opt-out)', async () => {
+    await ensureCatalogBootstrapped(db, { environment: 'test' });
+    const geo = geoContextFromMockCountry('HK', 'off');
+    const allowlist = await listPlannerWorkerContext(db, { environment: 'test', geo });
+    const geminiWriterRef = await opaqueWorkerRef('writer.mid.gemini-3.5-flash-lite');
+    const deepseekResearcherRef = await opaqueWorkerRef('researcher.junior.deepseek-v4-flash');
     expect(allowlist.some((w) => w.worker_ref === geminiWriterRef)).toBe(true);
+    expect(allowlist.some((w) => w.worker_ref === deepseekResearcherRef)).toBe(true);
   });
 });
