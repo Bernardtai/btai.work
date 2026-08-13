@@ -98,8 +98,15 @@ function resolveRegistry(opts: ExecuteCatalogWorkerOptions): ProviderRegistry {
     return createMockProviderRegistry();
   }
   if (opts.openRouterApiKey) {
+    // Wire the runware key too — the same-logical-model cross-provider fallback
+    // (crossProviderFallbackBindings in dispatch.ts) calls registry.executeText
+    // with provider='runware'. Without the key that call throws
+    // RUNWARE_API_KEY_MISSING, so a first-provider hiccup (e.g. DeepSeek research
+    // gen exceeding LLM_PROVIDER_TIMEOUT_MS) deterministically fails the step
+    // instead of failing over to the runware peer.
     return createLiveProviderRegistry({
       openRouterApiKey: opts.openRouterApiKey,
+      ...(opts.runwareApiKey ? { runwareApiKey: opts.runwareApiKey } : {}),
       allowMockTextFallback: false,
     });
   }

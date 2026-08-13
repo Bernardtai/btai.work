@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { loadSeedCatalog } from '../catalog/seed';
 import {
   creditsForTokenUsage,
@@ -287,6 +287,71 @@ describe('execute glue · Lane B dispatch', () => {
     ]);
     expect(result.artifact_text).toContain('Cross-provider fallback');
     expect(result.usage.provider).toBe('runware');
+  });
+
+  it('REG: resolveRegistry wires runware key → Lane B runware fallback works through the task-pipeline path', async () => {
+    // Regression guard for v1.11.2: resolveRegistry() (dispatch.ts) built the live
+    // registry with ONLY openRouterApiKey, dropping runwareApiKey. In the real task
+    // pipeline (which routes through resolveRegistry, NOT setProviderRegistry) the
+    // same-logical-model cross-provider fallback then threw RUNWARE_API_KEY_MISSING,
+    // so any first-provider hiccup (e.g. DeepSeek research gen > 35s) became a
+    // deterministic PROVIDER_EXECUTE_FAILED. Assert the fallback now rescues.
+    const attempted: string[] = [];
+    const cat = structuredClone(catalog);
+    const worker = cat.workers.find((w) => w.id === 'researcher.junior.deepseek-v4-flash')!;
+    worker.bindings = [
+      { provider: 'openrouter', provider_model_id: 'deepseek/deepseek-v4-flash-0731', priority: 1 },
+      { provider: 'runware', provider_model_id: 'deepseek:v4@flash', priority: 2 },
+    ];
+    worker.logical_model_id = 'deepseek-v4-flash';
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('openrouter.ai')) {
+        attempted.push('openrouter');
+        return new Response(JSON.stringify({ error: { message: 'overloaded' } }), { status: 503 });
+      }
+      if (url.includes('api.runware.ai')) {
+        attempted.push('runware');
+        const body = JSON.parse(String(init?.body ?? '[]')) as Array<{ taskUUID: string }>;
+        const task = body[0] ?? {};
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                taskUUID: task.taskUUID,
+                text: 'Research brief from runware fallback via the task-pipeline path.',
+                usage: { promptTokenCount: 5, completionTokenCount: 8 },
+                cost: 0,
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response('not found', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      resetProviderRegistry();
+      const result = await executeCatalogWorker({
+        catalog: cat,
+        workerId: 'researcher.junior.deepseek-v4-flash',
+        // The task pipeline passes BOTH keys (tasks/service.ts); resolveRegistry
+        // must forward the runware key so the fallback can run.
+        openRouterApiKey: 'test-or-key',
+        runwareApiKey: 'test-rw-key',
+        input: { text: 'Research: compare inference providers.' },
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(attempted).toContain('runware');
+      expect(result.usage.provider).toBe('runware');
+      expect(result.artifact_text).toContain('runware fallback');
+    } finally {
+      vi.unstubAllGlobals();
+      resetProviderRegistry();
+    }
   });
 
   it('Lane A text_normalizer still works through glue', async () => {
