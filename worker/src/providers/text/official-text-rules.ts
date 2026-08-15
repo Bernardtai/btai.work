@@ -6,8 +6,10 @@
 import { DOCUMENT_IR_WRITER_RULES } from '../../skills/document-ir';
 
 /**
- * One page of structured Markdown / DocumentIR. GLM-4.7-Flash is a reasoning model:
- * catalog 8192 max_tokens lets it think+write for minutes on wrangler remote AI.
+ * Official Crew pipeline cap (proposal / illustrated / QA / knowledge brief).
+ * Assistant compose_document uses catalog + WORKERS_AI_MAX_OUTPUT_TOKENS (2560)
+ * so a short research report is not truncated to a one-page stub.
+ * Do not raise this official cap without a Launch Standard sample refresh.
  */
 export const OFFICIAL_TEXT_MAX_OUTPUT_TOKENS = 1024;
 

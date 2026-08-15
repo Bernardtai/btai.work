@@ -6,6 +6,7 @@
 import type { PlannerContentLocale } from './language';
 import { localeFromUserText } from './language';
 import type { SessionBrief } from './session-brief';
+import { RESEARCH_OUTLINE_FLOOR_LINES, SHORT_REPORT_FLOOR_LINES } from './document-report-floor';
 
 /** Soft cap for designer / T2I creative briefs (orchestration). */
 export const DESIGNER_PROMPT_SOFT_MAX = 1500;
@@ -94,6 +95,13 @@ export function buildWriterStepContext(brief: SessionBrief): WriterStepContext {
   const scale = (brief.scale ?? '').trim() || '';
   const lang = languageHint(brief, locale);
 
+  const floor =
+    locale === 'zh-CN'
+      ? SHORT_REPORT_FLOOR_LINES['zh-CN']
+      : locale === 'zh-TW'
+        ? SHORT_REPORT_FLOOR_LINES['zh-TW']
+        : SHORT_REPORT_FLOOR_LINES.en;
+
   let prompt: string;
   if (locale === 'zh-CN') {
     prompt = [
@@ -102,6 +110,7 @@ export function buildWriterStepContext(brief: SessionBrief): WriterStepContext {
       `语言：${lang}`,
       style ? `风格：${style}` : null,
       scale ? `篇幅：${scale}` : null,
+      ...floor,
       '输出：text/markdown。不要生成 PDF/DOCX，不要提及模型或供应商。',
     ]
       .filter(Boolean)
@@ -113,6 +122,7 @@ export function buildWriterStepContext(brief: SessionBrief): WriterStepContext {
       `語言：${lang}`,
       style ? `風格：${style}` : null,
       scale ? `篇幅：${scale}` : null,
+      ...floor,
       '輸出：text/markdown。不要產生 PDF/DOCX，不要提及模型或供應商。',
     ]
       .filter(Boolean)
@@ -124,6 +134,7 @@ export function buildWriterStepContext(brief: SessionBrief): WriterStepContext {
       `Language: ${lang}`,
       style ? `Style: ${style}` : null,
       scale ? `Length: ${scale}` : null,
+      ...floor,
       'Output: text/markdown. Do not create PDF/DOCX. Do not mention models or providers.',
     ]
       .filter(Boolean)
@@ -132,7 +143,7 @@ export function buildWriterStepContext(brief: SessionBrief): WriterStepContext {
 
   return {
     role: 'writer',
-    prompt: prompt.slice(0, 1200),
+    prompt: prompt.slice(0, 1600),
     expected_mime: 'text/markdown',
     topic,
     language_hint: lang,
@@ -145,15 +156,21 @@ export function buildResearcherStepContext(brief: SessionBrief): ResearcherStepC
   const locale = localeOf(brief);
   const topic = (brief.content_topic ?? '').trim() || '(research question)';
   const scale = (brief.scale ?? '').trim();
+  const outline =
+    locale === 'zh-CN'
+      ? RESEARCH_OUTLINE_FLOOR_LINES['zh-CN'][0]
+      : locale === 'zh-TW'
+        ? RESEARCH_OUTLINE_FLOOR_LINES['zh-TW'][0]
+        : RESEARCH_OUTLINE_FLOOR_LINES.en[0];
   const prompt =
     locale === 'zh-CN'
-      ? `研究范围：${topic}${scale ? `\n证据与篇幅：${scale}` : ''}\n输出 Markdown 或 JSON 简报，供后续撰写使用。`
+      ? `研究范围：${topic}${scale ? `\n证据与篇幅：${scale}` : ''}\n${outline}\n输出 Markdown 或 JSON 简报，供后续撰写使用。`
       : locale === 'zh-TW'
-        ? `研究範圍：${topic}${scale ? `\n證據與篇幅：${scale}` : ''}\n輸出 Markdown 或 JSON 簡報，供後續撰寫使用。`
-        : `Research scope: ${topic}${scale ? `\nEvidence / scale: ${scale}` : ''}\nOutput a Markdown or JSON brief for the writer.`;
+        ? `研究範圍：${topic}${scale ? `\n證據與篇幅：${scale}` : ''}\n${outline}\n輸出 Markdown 或 JSON 簡報，供後續撰寫使用。`
+        : `Research scope: ${topic}${scale ? `\nEvidence / scale: ${scale}` : ''}\n${outline}\nOutput a Markdown or JSON brief for the writer.`;
   return {
     role: 'researcher',
-    prompt: prompt.slice(0, 1200),
+    prompt: prompt.slice(0, 1600),
     expected_mime: 'text/markdown',
   };
 }

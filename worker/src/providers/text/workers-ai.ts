@@ -102,8 +102,13 @@ function extractUsage(raw: unknown): {
 /**
  * Hard cap for `env.AI.run` max_tokens. Catalog glm workers inherited 8192 from
  * OpenRouter twins; that budget on a reasoning model stalls a single clerk step.
+ *
+ * 1024 was a Cycle-3 speed clamp and truncates compose_document bodies into a
+ * 2-page stub. 2560 is enough for a short research report (title / TOC /
+ * abstract / ≥3 body sections, ~4 A4) while staying far below the stall budget.
+ * Grill/planner still request 384–1536 and stay at the requested amount.
  */
-export const WORKERS_AI_MAX_OUTPUT_TOKENS = 1024;
+export const WORKERS_AI_MAX_OUTPUT_TOKENS = 2560;
 
 /** Fail closed if the remote AI binding hangs (wrangler proxy / capacity). */
 export const WORKERS_AI_COMPLETE_TIMEOUT_MS = 45_000;

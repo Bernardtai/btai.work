@@ -68,5 +68,8 @@ describe('illustrated image count + zh-TW step prompts', () => {
     const writer = buildWriterStepContext(brief);
     expect(writer.prompt).toMatch(/撰寫/);
     expect(writer.prompt).not.toMatch(/撰写/);
+    expect(writer.prompt).toMatch(/短篇研究報告下限/);
+    expect(writer.prompt).toMatch(/至少 3 個正文篇章/);
+    expect(researcher.prompt).toMatch(/不要只交 stub/);
   });
 });

@@ -22,6 +22,13 @@ import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { emptyBrief } from '../worker/src/planner/session-brief.ts';
+import {
+  buildAssemblerStepContext,
+  buildResearcherStepContext,
+  buildWriterStepContext,
+} from '../worker/src/planner/step-context.ts';
+import { evaluateShortReportFloor, pdfPageCount } from '../worker/src/planner/document-report-floor.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API = process.env.DEV_API_BASE ?? 'http://localhost:8787/v1';
@@ -142,6 +149,23 @@ async function main(): Promise<void> {
   const walletBefore = await api(`/wallet`, cookie);
   const creditsBefore = Number(walletBefore.body?.data?.available_credits ?? NaN);
 
+  const brief = {
+    ...emptyBrief(),
+    content_topic: TOPIC,
+    style_media: '正式研究報告',
+    scale: '中（約 1500–2500 字）',
+    deliverable: 'pdf',
+    goals: { ...emptyBrief().goals, text: true, document: true, research: true },
+  };
+  const researcherCtx = buildResearcherStepContext(brief);
+  const writerCtx = buildWriterStepContext(brief);
+  const assemblerCtx = buildAssemblerStepContext({
+    includeIllustrations: false,
+    outputFormat: 'pdf',
+    markdownArtifactId: 'step_2_output',
+    locale: 'zh-TW',
+  });
+
   const crewBody = {
     title: '研究 PDF · btai.work 研究流程',
     description: 'Auto e2e: researcher → writer → document assembler → PDF (Workers AI glm)',
@@ -153,7 +177,7 @@ async function main(): Promise<void> {
         step_order: 1,
         worker_ref: RESEARCHER,
         role_label: '研究員',
-        prompt: `研究範圍：${TOPIC}\n證據與篇幅：短（重點簡報，約 600–900 字）\n輸出 Markdown 或 JSON 簡報，供後續撰寫使用。`,
+        prompt: researcherCtx.prompt,
         reads: ['user_input'],
         writes: ['step_1_output'],
       },
@@ -162,14 +186,7 @@ async function main(): Promise<void> {
         step_order: 2,
         worker_ref: WRITER,
         role_label: '中級文員',
-        prompt: [
-          '撰寫結構化 Markdown 正文（含目錄／章節）。',
-          `主題：${TOPIC}`,
-          '語言：zh-TW',
-          '風格：Formal research paper',
-          '篇幅：短（重點簡報，約 600–900 字）',
-          '輸出：text/markdown。不要產生 PDF/DOCX，不要提及模型或供應商。',
-        ].join('\n'),
+        prompt: writerCtx.prompt,
         reads: ['step_1_output'],
         writes: ['step_2_output'],
       },
@@ -178,7 +195,7 @@ async function main(): Promise<void> {
         step_order: 3,
         worker_ref: ASSEMBLER,
         role_label: '文件組裝員',
-        prompt: '將上游 Markdown 定稿確定性組裝為格式化 PDF（結構化輸出；不改寫內容）。',
+        prompt: assemblerCtx.prompt,
         reads: ['step_2_output'],
         writes: ['final_pdf'],
       },
@@ -271,8 +288,28 @@ async function main(): Promise<void> {
   console.log(`  saved: ${pdfPath}`);
 
   let traditionalOk = hasTraditionalChinese(buf.toString('utf8'));
-  if (!traditionalOk) {
+  let writerMarkdown = '';
+  for (const step of task.steps ?? []) {
+    for (const id of step.artifact_ids ?? []) {
+      const md = await fetch(`${API}/artifacts/${id}/download`, {
+        headers: { Cookie: cookie },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!md.ok) continue;
+      const text = await md.text();
+      if (hasTraditionalChinese(text)) traditionalOk = true;
+      if (
+        (step.step_order === 2 || /writer|文員/i.test(String(step.worker_id ?? step.role_label ?? ''))) &&
+        !text.startsWith('%PDF') &&
+        text.length > writerMarkdown.length
+      ) {
+        writerMarkdown = text;
+      }
+    }
+  }
+  if (!writerMarkdown) {
     for (const step of task.steps ?? []) {
+      if (step.step_order !== 2) continue;
       for (const id of step.artifact_ids ?? []) {
         const md = await fetch(`${API}/artifacts/${id}/download`, {
           headers: { Cookie: cookie },
@@ -280,13 +317,18 @@ async function main(): Promise<void> {
         });
         if (!md.ok) continue;
         const text = await md.text();
-        if (hasTraditionalChinese(text)) {
-          traditionalOk = true;
-          break;
-        }
+        if (!text.startsWith('%PDF')) writerMarkdown = text;
       }
-      if (traditionalOk) break;
     }
+  }
+
+  const pages = pdfPageCount(buf);
+  const floor = evaluateShortReportFloor(writerMarkdown);
+  console.log(
+    `  short-report floor: ${floor.ok ? 'PASS' : 'FAIL'} title=${floor.hasTitle} toc=${floor.hasToc} abstract=${floor.hasAbstract} body=${floor.bodySectionCount} pages=${pages ?? '?'}`,
+  );
+  if (!floor.ok) {
+    console.error(`✗ body is a stub / below short-report floor: ${floor.reasons.join('; ')}`);
   }
 
   const walletAfter = await api(`/wallet`, cookie);
@@ -308,7 +350,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const ok = dl.status === 200 && isPdf && traditionalOk;
+  const ok = dl.status === 200 && isPdf && traditionalOk && floor.ok;
   console.log(
     `\n${ok ? '✅ PASS' : '❌ FAIL'} — downloadable %PDF research document generated for bernardtai@gmail.com`,
   );
