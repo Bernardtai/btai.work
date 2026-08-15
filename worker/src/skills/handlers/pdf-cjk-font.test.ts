@@ -10,12 +10,7 @@ import {
   resolvePdfTitle,
   isGenericPdfTitle,
 } from './pdf-markdown-sanitize';
-import {
-  splitTextRuns,
-  textToUtf16BeHex,
-  textToIdentityGidHex,
-  hasCjkCharacters,
-} from './pdf-cjk-font';
+import { splitTextRuns, textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
 import {
   loadCjkFont,
   getBundledCjkFont,
@@ -23,7 +18,10 @@ import {
   CjkFontUnavailableError,
   CJK_FONT_R2_KEY,
   parseTtfCmap,
+  buildCidToGidMapBytes,
+  gidFromCidToGidMap,
 } from './pdf-font-loader';
+import { inflateSync } from 'node:zlib';
 import type { DocumentManifest } from '../document-manifest';
 import { encodePngRgba } from './png-fit';
 
@@ -49,23 +47,37 @@ describe('pdf-cjk-font utilities', () => {
     expect(hex).toBe('4F60597D');
   });
 
-  it('bundled 4808 cmap maps 台 to a GID that is not U+53F0', () => {
+  it('bundled 4808 cmap GID for 台 is not Unicode-as-GID 21488', () => {
     const bundled = getBundledCjkFont();
     expect(bundled).not.toBeNull();
     const cmap = parseTtfCmap(bundled!);
     const gid = cmap.get(0x53f0);
     expect(gid).toBeGreaterThan(0);
     expect(gid).not.toBe(0x53f0);
-    expect(textToIdentityGidHex('台', cmap)).toBe(
-      gid!.toString(16).toUpperCase().padStart(4, '0'),
-    );
-    expect(textToIdentityGidHex('台', cmap)).not.toBe('53F0');
+    expect(gid).not.toBe(21488);
+    const table = buildCidToGidMapBytes(cmap);
+    expect(gidFromCidToGidMap(table, 0x53f0)).toBe(gid);
+    expect(gidFromCidToGidMap(table, 0x53f0)).not.toBe(21488);
   });
 });
 
+function readEmbeddedCidToGidMap(pdf: Uint8Array): Uint8Array | null {
+  const raw = new TextDecoder('latin1').decode(pdf);
+  const ref = raw.match(/\/CIDToGIDMap\s+(\d+)\s+0\s+R/);
+  if (!ref) return null;
+  const header = `${ref[1]} 0 obj\n`;
+  const objStart = raw.indexOf(header);
+  if (objStart < 0) return null;
+  const streamAt = raw.indexOf('stream\n', objStart);
+  if (streamAt < 0) return null;
+  const start = streamAt + 'stream\n'.length;
+  const end = raw.indexOf('\nendstream', start);
+  if (end < 0) return null;
+  return inflateSync(pdf.subarray(start, end));
+}
+
 /**
- * Extract page text via ToUnicode (GID → Unicode) + content-stream Tj.
- * This is what Preview-safe Identity-H encoding must produce after the CID/GID fix.
+ * Extract page text via ToUnicode + content-stream Tj (Unicode-as-CID).
  */
 function extractPdfTextViaToUnicode(pdf: Uint8Array): string {
   const raw = new TextDecoder('latin1').decode(pdf);
@@ -299,30 +311,33 @@ describe('pdf font embedding', () => {
     expect(latin).toContain('/FontFile2');
   });
 
-  it('extracts real 繁中 from Identity-H GIDs (not QOQ / unicode-as-CID)', () => {
+  it('maps CID U+53F0 to the font GID, not Identity GID 21488', () => {
     const bundled = getBundledCjkFont();
     expect(bundled).not.toBeNull();
     const cmap = parseTtfCmap(bundled!);
-    const taiGid = cmap.get(0x53f0);
-    expect(taiGid).toBeGreaterThan(0);
-    expect(taiGid).not.toBe(0x53f0);
-    const taiGidHex = taiGid!.toString(16).toUpperCase().padStart(4, '0');
+    const realGid = cmap.get(0x53f0);
+    expect(realGid).toBeGreaterThan(0);
+    expect(realGid).not.toBe(21488);
 
     const markdown = '# 台北充電\n\n台北公共充電站研究。';
     const pdf = assembleMarkdownToPdf(markdown, {
-      locale: 'en',
+      locale: 'zh-TW',
       cjkFontData: bundled!,
     });
 
     const latin = new TextDecoder('latin1').decode(pdf);
     expect(latin).toContain('/FontFile2');
-    expect(latin).toContain('/BaseFont /NotoSansTC');
-    expect(latin).not.toContain('/NotoSansSC');
+    expect(latin).toMatch(/\/CIDToGIDMap\s+\d+\s+0\s+R/);
+    expect(latin).not.toMatch(/\/CIDToGIDMap\s+\/Identity/);
 
     const streams = contentStreamHex(pdf);
-    expect(streams).toContain(taiGidHex);
-    expect(streams).not.toMatch(/<53F0/);
-    expect(latin).toMatch(new RegExp(`<${taiGidHex}>\\s*<53F0>`));
+    expect(streams).toMatch(/<53F0/);
+
+    const table = readEmbeddedCidToGidMap(pdf);
+    expect(table).not.toBeNull();
+    const mapped = gidFromCidToGidMap(table!, 0x53f0);
+    expect(mapped).toBe(realGid);
+    expect(mapped).not.toBe(21488);
 
     const extracted = extractPdfTextViaToUnicode(pdf);
     expect(extracted.includes('台北') || extracted.includes('充電')).toBe(true);

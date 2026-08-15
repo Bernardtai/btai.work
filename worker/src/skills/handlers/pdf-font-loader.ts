@@ -259,8 +259,7 @@ export function scaleToPdf(value: number, unitsPerEm: number): number {
 
 /**
  * Parse TTF cmap (format 4 and 12) → Unicode codepoint → glyph ID.
- * Identity-H + /CIDToGIDMap /Identity means content-stream CIDs must be these GIDs,
- * not UTF-16BE codepoints.
+ * Used to build a real /CIDToGIDMap so Unicode-as-CID does not look up GID=codepoint.
  */
 export function parseTtfCmap(ttf: Uint8Array): Map<number, number> {
   const cmap = findTtfTable(ttf, 'cmap');
@@ -357,4 +356,30 @@ function parseCmapFormat12(data: Uint8Array, offset: number): Map<number, number
     }
   }
   return map;
+}
+
+/**
+ * PDF CIDToGIDMap stream body: 2-byte big-endian GID per CID, CID 0 first.
+ * Unicode-as-CID (Identity-H) indexes this table by codepoint, not by GID.
+ */
+export function buildCidToGidMapBytes(unicodeToGid: Map<number, number>): Uint8Array {
+  let maxCid = 0;
+  for (const cid of unicodeToGid.keys()) {
+    if (cid > maxCid && cid <= 0xffff) maxCid = cid;
+  }
+  const table = new Uint8Array((maxCid + 1) * 2);
+  for (const [cid, gid] of unicodeToGid) {
+    if (cid < 0 || cid > 0xffff) continue;
+    const off = cid * 2;
+    const g = gid & 0xffff;
+    table[off] = (g >> 8) & 0xff;
+    table[off + 1] = g & 0xff;
+  }
+  return table;
+}
+
+export function gidFromCidToGidMap(table: Uint8Array, cid: number): number {
+  const off = cid * 2;
+  if (off + 1 >= table.length) return 0;
+  return (table[off]! << 8) | table[off + 1]!;
 }

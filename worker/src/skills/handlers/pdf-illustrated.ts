@@ -11,21 +11,19 @@ import { assembleMarkdownToPdf, assembleMarkdownToPdfAsync } from './pdf-from-ma
 import type { DocumentManifest } from '../document-manifest';
 import { decodePngRgba, isPng } from './png-fit';
 import { sanitizeMarkdownForPdf, resolvePdfTitle } from './pdf-markdown-sanitize';
-import {
-  textToUtf16BeHex,
-  textToIdentityGidHex,
-  hasCjkCharacters,
-  buildGidToUnicodeCMap,
-} from './pdf-cjk-font';
+import { textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
 import {
   parseTtfMetrics,
   parseTtfCmap,
+  buildCidToGidMapBytes,
   scaleToPdf,
   compressFontDataSync,
   requireCjkFontData,
 } from './pdf-font-loader';
 
-const CJK_BASE_FONT = 'NotoSansTC';
+function cjkBaseFont(locale?: string): string {
+  return !locale || /zh-tw|zh_hant|tw|hk|mo/i.test(locale) ? 'NotoSansTC' : 'NotoSansSC';
+}
 
 type EmbedImage = {
   filter: 'DCTDecode' | 'FlateDecode';
@@ -135,7 +133,7 @@ async function buildIllustratedPdf(
   title: string,
   markdown: string,
   images: EmbedImage[],
-  _locale?: string,
+  locale?: string,
   cjkFontData?: Uint8Array,
 ): Promise<Uint8Array> {
   // Sanitize markdown to remove artifacts (---, :---, chrome, etc.)
@@ -157,15 +155,14 @@ async function buildIllustratedPdf(
 
   let fontCjkId = fontLatinId;
 
-  let unicodeToGid = new Map<number, number>();
-
   if (needsCjk) {
     const fontBytes = requireCjkFontData(cjkFontData);
     const metrics = parseTtfMetrics(fontBytes);
-    unicodeToGid = parseTtfCmap(fontBytes);
+    const unicodeToGid = parseTtfCmap(fontBytes);
     const compressedFont = compressFontDataSync(fontBytes);
-    const toUnicodeContent = buildGidToUnicodeCMap(cleanedMarkdown + cleanTitle, unicodeToGid);
+    const toUnicodeContent = buildIllustratedToUnicode(cleanedMarkdown + cleanTitle);
     const toUnicodeId = add(`<< /Length ${toUnicodeContent.length} >>\nstream\n${toUnicodeContent}\nendstream`);
+    const cjkBase = cjkBaseFont(locale);
 
     let fontDescriptorId: number;
 
@@ -173,6 +170,16 @@ async function buildIllustratedPdf(
       `<< /Length ${compressedFont.byteLength} /Length1 ${fontBytes.byteLength} /Filter /FlateDecode >>`,
     );
     binaryObjects.set(fontFileId, compressedFont);
+
+    let cidToGidRef = '/Identity';
+    if (unicodeToGid.size > 0) {
+      const cidToGidBytes = compressFontDataSync(buildCidToGidMapBytes(unicodeToGid));
+      const cidToGidId = add(
+        `<< /Length ${cidToGidBytes.byteLength} /Filter /FlateDecode >>`,
+      );
+      binaryObjects.set(cidToGidId, cidToGidBytes);
+      cidToGidRef = `${cidToGidId} 0 R`;
+    }
 
     const unitsPerEm = metrics?.unitsPerEm || 1000;
     const bbox = metrics
@@ -184,19 +191,19 @@ async function buildIllustratedPdf(
     const stemV = metrics?.stemV || 80;
 
     fontDescriptorId = add(
-      `<< /Type /FontDescriptor /FontName /${CJK_BASE_FONT} /Flags 4 ` +
+      `<< /Type /FontDescriptor /FontName /${cjkBase} /Flags 4 ` +
         `/FontBBox [${bbox.join(' ')}] /ItalicAngle 0 /Ascent ${ascent} /Descent ${descent} ` +
         `/CapHeight ${capHeight} /StemV ${stemV} /FontFile2 ${fontFileId} 0 R >>`,
     );
 
     const cidFontId = add(
-      `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${CJK_BASE_FONT} ` +
+      `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${cjkBase} ` +
         `/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> ` +
-        `/FontDescriptor ${fontDescriptorId} 0 R /DW 1000 /CIDToGIDMap /Identity >>`,
+        `/FontDescriptor ${fontDescriptorId} 0 R /DW 1000 /CIDToGIDMap ${cidToGidRef} >>`,
     );
 
     fontCjkId = add(
-      `<< /Type /Font /Subtype /Type0 /BaseFont /${CJK_BASE_FONT} /Encoding /Identity-H ` +
+      `<< /Type /Font /Subtype /Type0 /BaseFont /${cjkBase} /Encoding /Identity-H ` +
         `/DescendantFonts [${cidFontId} 0 R] /ToUnicode ${toUnicodeId} 0 R >>`,
     );
   }
@@ -257,7 +264,7 @@ async function buildIllustratedPdf(
     // Title - use CJK font if needed
     if (p === 0) {
       if (hasCjkCharacters(cleanTitle)) {
-        textContent += `/F2 18 Tf 50 780 Td <${textToIdentityGidHex(cleanTitle.slice(0, 80), unicodeToGid)}> Tj\n`;
+        textContent += `/F2 18 Tf 50 780 Td <${textToUtf16BeHex(cleanTitle.slice(0, 80))}> Tj\n`;
       } else {
         textContent += `/F1 18 Tf 50 780 Td (${escapePdf(cleanTitle.slice(0, 80))}) Tj\n`;
       }
@@ -267,7 +274,7 @@ async function buildIllustratedPdf(
       // Continuation pages
       const contTitle = `${cleanTitle.slice(0, 60)} (cont.)`;
       if (hasCjkCharacters(contTitle)) {
-        textContent += `/F2 12 Tf 50 780 Td <${textToIdentityGidHex(contTitle, unicodeToGid)}> Tj\n`;
+        textContent += `/F2 12 Tf 50 780 Td <${textToUtf16BeHex(contTitle)}> Tj\n`;
       } else {
         textContent += `/F1 12 Tf 50 780 Td (${escapePdf(contTitle)}) Tj\n`;
       }
@@ -276,7 +283,7 @@ async function buildIllustratedPdf(
     let yOff = p === 0 ? -18 : -22;
     for (const line of chunk) {
       if (hasCjkCharacters(line)) {
-        textContent += `/F2 10 Tf 0 ${yOff} Td <${textToIdentityGidHex(line, unicodeToGid)}> Tj\n`;
+        textContent += `/F2 10 Tf 0 ${yOff} Td <${textToUtf16BeHex(line)}> Tj\n`;
       } else {
         textContent += `/F1 10 Tf 0 ${yOff} Td (${escapePdf(line)}) Tj\n`;
       }
@@ -307,7 +314,7 @@ async function buildIllustratedPdf(
     const imagePageTitle = `${cleanTitle.slice(0, 60)} - illustration`;
     let pageContent: string;
     if (hasCjkCharacters(cleanTitle)) {
-      pageContent = `q\n${drawW} 0 0 ${drawH} 50 ${750 - drawH} cm\n/Im${imgId} Do\nQ\nBT /F2 12 Tf 50 780 Td <${textToIdentityGidHex(imagePageTitle, unicodeToGid)}> Tj ET`;
+      pageContent = `q\n${drawW} 0 0 ${drawH} 50 ${750 - drawH} cm\n/Im${imgId} Do\nQ\nBT /F2 12 Tf 50 780 Td <${textToUtf16BeHex(imagePageTitle)}> Tj ET`;
     } else {
       pageContent = `q\n${drawW} 0 0 ${drawH} 50 ${750 - drawH} cm\n/Im${imgId} Do\nQ\nBT /F1 12 Tf 50 780 Td (${escapePdf(imagePageTitle)}) Tj ET`;
     }
@@ -390,6 +397,33 @@ async function buildIllustratedPdf(
     o += p.length;
   }
   return out;
+}
+
+function buildIllustratedToUnicode(text: string): string {
+  const chars = [...new Set(text)]
+    .filter((c) => c.codePointAt(0)! > 127)
+    .sort((a, b) => a.codePointAt(0)! - b.codePointAt(0)!);
+
+  const header = `/CIDInit /ProcSet findresource begin
+12 dict begin
+begincmap
+/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
+/CMapName /Adobe-Identity-UCS def
+/CMapType 2 def
+1 begincodespacerange
+<0000> <FFFF>
+endcodespacerange
+`;
+  const footer = `endcmap
+CMapName currentdict /CMap defineresource pop
+end
+end`;
+  if (chars.length === 0) return header + footer;
+  const entries = chars.map((c) => {
+    const hex = c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0');
+    return `<${hex}> <${hex}>`;
+  });
+  return `${header}${entries.length} beginbfchar\n${entries.join('\n')}\nendbfchar\n${footer}`;
 }
 
 function escapePdf(text: string): string {
