@@ -2,13 +2,17 @@
  * Illustrated PDF assembler: Markdown + images → PDF with embedded XObjects.
  * Supports CJK text with proper font embedding for zh-TW/zh-CN readability.
  * JPEG: DCTDecode; PNG: decode → DeviceRGB + FlateDecode (no silent drop).
+ *
+ * When cjkFontData is provided, the font is embedded as FontFile2 with Identity-H
+ * encoding, ensuring the PDF renders correctly on any system (no tofu).
  */
 
-import { assembleMarkdownToPdf } from './pdf-from-markdown';
+import { assembleMarkdownToPdf, assembleMarkdownToPdfAsync } from './pdf-from-markdown';
 import type { DocumentManifest } from '../document-manifest';
 import { decodePngRgba, isPng } from './png-fit';
 import { sanitizeMarkdownForPdf, extractCleanTitle } from './pdf-markdown-sanitize';
 import { splitTextRuns, textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
+import { parseTtfMetrics, scaleToPdf, compressFontData } from './pdf-font-loader';
 
 type EmbedImage = {
   filter: 'DCTDecode' | 'FlateDecode';
@@ -84,38 +88,54 @@ async function toEmbedImages(
   return out;
 }
 
+export interface AssembleManifestOptions {
+  /** Optional: embedded CJK font data (TrueType). When provided, font is embedded in PDF. */
+  cjkFontData?: Uint8Array;
+}
+
 /**
  * When no images: delegate to text PDF.
  * When JPEG/PNG images present: text pages (extractable) + illustration pages with XObjects.
  */
 export async function assembleManifestToPdf(
   manifest: DocumentManifest,
+  options?: AssembleManifestOptions,
 ): Promise<Uint8Array> {
   const embeds = await toEmbedImages(manifest.images);
   if (embeds.length === 0) {
+    if (options?.cjkFontData) {
+      return assembleMarkdownToPdfAsync(manifest.markdown, {
+        title: manifest.title,
+        locale: manifest.locale,
+        cjkFontData: options.cjkFontData,
+      });
+    }
     return assembleMarkdownToPdf(manifest.markdown, {
       title: manifest.title,
       locale: manifest.locale,
     });
   }
-  return buildIllustratedPdf(manifest.title, manifest.markdown, embeds, manifest.locale);
+  return buildIllustratedPdf(manifest.title, manifest.markdown, embeds, manifest.locale, options?.cjkFontData);
 }
 
 /**
  * Combine extractable text body with embedded illustration pages (XObjects).
  * Body text is re-emitted on text pages so phrases are extractable; images are true embeds.
+ * When cjkFontData is provided, the font is embedded as FontFile2.
  */
-function buildIllustratedPdf(
+async function buildIllustratedPdf(
   title: string,
   markdown: string,
   images: EmbedImage[],
   locale?: string,
-): Uint8Array {
+  cjkFontData?: Uint8Array,
+): Promise<Uint8Array> {
   // Sanitize markdown to remove artifacts (---, :---, chrome, etc.)
   const cleanedMarkdown = sanitizeMarkdownForPdf(markdown);
   const cleanTitle = title || extractCleanTitle(cleanedMarkdown, 'Document');
 
   const objects: string[] = [];
+  const binaryObjects: Map<number, Uint8Array> = new Map();
   const add = (body: string) => {
     objects.push(body);
     return objects.length;
@@ -128,20 +148,49 @@ function buildIllustratedPdf(
   const fontLatinId = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
 
   let fontCjkId = fontLatinId;
-  let toUnicodeId: number | null = null;
 
   if (needsCjk) {
     // Build ToUnicode CMap for text extraction
     const toUnicodeContent = buildToUnicodeCMap(cleanedMarkdown + cleanTitle);
-    toUnicodeId = add(`<< /Length ${toUnicodeContent.length} >>\nstream\n${toUnicodeContent}\nendstream`);
+    const toUnicodeId = add(`<< /Length ${toUnicodeContent.length} >>\nstream\n${toUnicodeContent}\nendstream`);
 
     // CJK Font with Identity-H encoding
     const cjkBase = !locale || /zh-tw|zh_hant|tw|hk|mo/i.test(locale) ? 'NotoSansTC' : 'NotoSansSC';
-    const fontDescriptorId = add(
-      `<< /Type /FontDescriptor /FontName /${cjkBase} /Flags 4 ` +
-        `/FontBBox [-200 -200 1200 1000] /ItalicAngle 0 /Ascent 880 /Descent -120 ` +
-        `/CapHeight 700 /StemV 80 >>`,
-    );
+
+    let fontDescriptorId: number;
+
+    if (cjkFontData && cjkFontData.byteLength > 100) {
+      // Embed font data as FontFile2
+      const metrics = parseTtfMetrics(cjkFontData);
+      const compressedFont = await compressFontData(cjkFontData);
+
+      const fontFileId = add(
+        `<< /Length ${compressedFont.byteLength} /Length1 ${cjkFontData.byteLength} /Filter /FlateDecode >>`,
+      );
+      binaryObjects.set(fontFileId, compressedFont);
+
+      const unitsPerEm = metrics?.unitsPerEm || 1000;
+      const bbox = metrics
+        ? metrics.bbox.map((v) => scaleToPdf(v, unitsPerEm))
+        : [-200, -200, 1200, 1000];
+      const ascent = metrics ? scaleToPdf(metrics.ascent, unitsPerEm) : 880;
+      const descent = metrics ? scaleToPdf(metrics.descent, unitsPerEm) : -120;
+      const capHeight = metrics ? scaleToPdf(metrics.capHeight, unitsPerEm) : 700;
+      const stemV = metrics?.stemV || 80;
+
+      fontDescriptorId = add(
+        `<< /Type /FontDescriptor /FontName /${cjkBase} /Flags 4 ` +
+          `/FontBBox [${bbox.join(' ')}] /ItalicAngle 0 /Ascent ${ascent} /Descent ${descent} ` +
+          `/CapHeight ${capHeight} /StemV ${stemV} /FontFile2 ${fontFileId} 0 R >>`,
+      );
+    } else {
+      // No font data - use reference only
+      fontDescriptorId = add(
+        `<< /Type /FontDescriptor /FontName /${cjkBase} /Flags 4 ` +
+          `/FontBBox [-200 -200 1200 1000] /ItalicAngle 0 /Ascent 880 /Descent -120 ` +
+          `/CapHeight 700 /StemV 80 >>`,
+      );
+    }
 
     const cidFontId = add(
       `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${cjkBase} ` +
@@ -289,7 +338,7 @@ function buildIllustratedPdf(
   }
   const catalogId = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
 
-  // Serialize PDF with binary image data
+  // Serialize PDF with binary data (images and optionally embedded fonts)
   const encoder = new TextEncoder();
   const parts: Uint8Array[] = [];
   const offsets: number[] = [0];
@@ -303,13 +352,24 @@ function buildIllustratedPdf(
   for (let i = 0; i < objects.length; i += 1) {
     const objNum = i + 1;
     offsets.push(offset);
+
+    // Check if this is an image object
     const isImage = imageIds.includes(objNum);
+    // Check if this is a binary font object
+    const fontBinary = binaryObjects.get(objNum);
+
     if (isImage) {
       const bin = images[imgCursor++]!.bytes;
       const dict = encoder.encode(`${objNum} 0 obj\n${objects[i]}`);
       const end = encoder.encode('\nendstream\nendobj\n');
       parts.push(dict, bin, end);
       offset += dict.length + bin.length + end.length;
+    } else if (fontBinary) {
+      // Embedded font data
+      const dict = encoder.encode(`${objNum} 0 obj\n${objects[i]}\nstream\n`);
+      const end = encoder.encode('\nendstream\nendobj\n');
+      parts.push(dict, fontBinary, end);
+      offset += dict.length + fontBinary.length + end.length;
     } else {
       const chunk = encoder.encode(`${objNum} 0 obj\n${objects[i]}\nendobj\n`);
       parts.push(chunk);

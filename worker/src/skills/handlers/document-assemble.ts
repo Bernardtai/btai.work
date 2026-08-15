@@ -10,6 +10,8 @@ import { assembleMarkdownToDocx } from './docx-from-markdown';
 import { assembleMarkdownToXlsx, XLSX_MIME } from './xlsx-from-markdown';
 import { assembleMarkdownToPptx, PPTX_MIME } from './pptx-from-markdown';
 import { isConfigSupported } from '../runtime-capabilities';
+import { loadCjkFont, CJK_FONT_R2_KEY } from './pdf-font-loader';
+import { hasCjkCharacters } from './pdf-cjk-font';
 
 const ASSEMBLE_FORMATS = new Set(['pdf', 'docx', 'xlsx', 'pptx']);
 
@@ -212,7 +214,24 @@ export const documentAssembleHandler: SkillHandler = {
       } satisfies SkillRunOutcome;
     }
 
-    const bytes = await assembleManifestToPdf(manifest);
+    // Check if content needs CJK font embedding
+    const contentHasCjk =
+      hasCjkCharacters(manifest.markdown) || hasCjkCharacters(manifest.title);
+
+    // Try to load CJK font from R2 for embedding (if available and needed)
+    let cjkFontData: Uint8Array | undefined;
+    if (contentHasCjk && ctx.host?.assets) {
+      try {
+        const fontResult = await loadCjkFont(ctx.host.assets);
+        if (fontResult.source === 'r2' && fontResult.data.byteLength > 100) {
+          cjkFontData = fontResult.data;
+        }
+      } catch {
+        // Font loading failed - continue without embedding
+      }
+    }
+
+    const bytes = await assembleManifestToPdf(manifest, { cjkFontData });
     const embeddable = manifest.images.filter(
       (i) =>
         (i.mime === 'image/jpeg' || i.mime === 'image/png') &&
@@ -220,6 +239,7 @@ export const documentAssembleHandler: SkillHandler = {
         i.bytes.byteLength > 0,
     );
     const hasImages = embeddable.length > 0;
+    const fontEmbedded = Boolean(cjkFontData);
     return {
       ok: true,
       skill_id: this.skill_id,
@@ -233,6 +253,7 @@ export const documentAssembleHandler: SkillHandler = {
           page_size: pageSize,
           illustrated: hasImages,
           image_count: embeddable.length,
+          font_embedded: fontEmbedded,
           note: hasImages
             ? 'Illustrated PDF with JPEG DCTDecode and/or PNG FlateDecode XObjects.'
             : 'Text PDF assemble (markdown headings/lists).',

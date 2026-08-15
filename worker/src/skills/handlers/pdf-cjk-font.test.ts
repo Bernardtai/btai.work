@@ -2,7 +2,7 @@
  * Tests for CJK font handling and markdown sanitization in PDF generation.
  */
 import { describe, expect, it } from 'vitest';
-import { assembleMarkdownToPdf } from './pdf-from-markdown';
+import { assembleMarkdownToPdf, assembleMarkdownToPdfAsync } from './pdf-from-markdown';
 import { assembleManifestToPdf } from './pdf-illustrated';
 import { sanitizeMarkdownForPdf, extractCleanTitle } from './pdf-markdown-sanitize';
 import { splitTextRuns, textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
@@ -120,6 +120,72 @@ describe('pdf-from-markdown CJK support', () => {
     // Table syntax should not appear
     expect(latin).not.toMatch(/\(:---\)/);
     expect(latin).not.toMatch(/\(---:\)/);
+  });
+});
+
+describe('pdf font embedding', () => {
+  it('embeds FontFile2 when font data is provided (async version)', async () => {
+    // Create a minimal TTF-like structure for testing
+    // This won't render but will test the embedding code path
+    const fakeTtf = new Uint8Array(256);
+    // TTF header
+    fakeTtf[0] = 0x00; fakeTtf[1] = 0x01; fakeTtf[2] = 0x00; fakeTtf[3] = 0x00;
+    // numTables = 2
+    fakeTtf[4] = 0x00; fakeTtf[5] = 0x02;
+    // searchRange, entrySelector, rangeShift
+    fakeTtf[6] = 0x00; fakeTtf[7] = 0x20;
+    fakeTtf[8] = 0x00; fakeTtf[9] = 0x01;
+    fakeTtf[10] = 0x00; fakeTtf[11] = 0x00;
+    // Table entry 1: head
+    fakeTtf[12] = 0x68; fakeTtf[13] = 0x65; fakeTtf[14] = 0x61; fakeTtf[15] = 0x64; // 'head'
+    fakeTtf[16] = 0x00; fakeTtf[17] = 0x00; fakeTtf[18] = 0x00; fakeTtf[19] = 0x00; // checksum
+    fakeTtf[20] = 0x00; fakeTtf[21] = 0x00; fakeTtf[22] = 0x00; fakeTtf[23] = 0x40; // offset 64
+    fakeTtf[24] = 0x00; fakeTtf[25] = 0x00; fakeTtf[26] = 0x00; fakeTtf[27] = 0x36; // length 54
+    // Table entry 2: hhea
+    fakeTtf[28] = 0x68; fakeTtf[29] = 0x68; fakeTtf[30] = 0x65; fakeTtf[31] = 0x61; // 'hhea'
+    fakeTtf[32] = 0x00; fakeTtf[33] = 0x00; fakeTtf[34] = 0x00; fakeTtf[35] = 0x00;
+    fakeTtf[36] = 0x00; fakeTtf[37] = 0x00; fakeTtf[38] = 0x00; fakeTtf[39] = 0x80; // offset 128
+    fakeTtf[40] = 0x00; fakeTtf[41] = 0x00; fakeTtf[42] = 0x00; fakeTtf[43] = 0x24; // length 36
+    // head table data at offset 64
+    // unitsPerEm at offset 18 (64+18=82)
+    fakeTtf[82] = 0x03; fakeTtf[83] = 0xE8; // 1000
+    // bbox at offset 36 (64+36=100)
+    fakeTtf[100] = 0xFF; fakeTtf[101] = 0x38; // xMin = -200
+    fakeTtf[102] = 0xFF; fakeTtf[103] = 0x38; // yMin = -200
+    fakeTtf[104] = 0x04; fakeTtf[105] = 0xB0; // xMax = 1200
+    fakeTtf[106] = 0x03; fakeTtf[107] = 0xE8; // yMax = 1000
+    // hhea table data at offset 128
+    // ascent at offset 4 (128+4=132)
+    fakeTtf[132] = 0x03; fakeTtf[133] = 0x70; // 880
+    // descent at offset 6 (128+6=134)
+    fakeTtf[134] = 0xFF; fakeTtf[135] = 0x88; // -120
+
+    const markdown = '# 測試文件\n\n這是嵌入字型測試。';
+    const pdf = await assembleMarkdownToPdfAsync(markdown, {
+      locale: 'zh-TW',
+      cjkFontData: fakeTtf,
+    });
+
+    const latin = new TextDecoder('latin1').decode(pdf);
+    // Should have FontFile2 reference in FontDescriptor
+    expect(latin).toContain('/FontFile2');
+    // Should have FlateDecode filter for compressed font
+    expect(latin).toContain('/Filter /FlateDecode');
+    // Should have Identity-H encoding
+    expect(latin).toContain('/Encoding /Identity-H');
+  });
+
+  it('falls back to reference-only when no font data provided', () => {
+    const markdown = '# 測試文件\n\n這是參照字型測試。';
+    const pdf = assembleMarkdownToPdf(markdown, { locale: 'zh-TW' });
+
+    const latin = new TextDecoder('latin1').decode(pdf);
+    // Should have Identity-H encoding
+    expect(latin).toContain('/Encoding /Identity-H');
+    // Should have FontDescriptor
+    expect(latin).toContain('/FontDescriptor');
+    // Should NOT have FontFile2 (no font data)
+    expect(latin).not.toContain('/FontFile2');
   });
 });
 

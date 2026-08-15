@@ -2,10 +2,19 @@
  * Markdown → PDF assembler for Cloudflare Workers.
  * Supports embedded CJK fonts for proper zh-TW/zh-CN rendering.
  * Latin runs use embedded Helvetica metrics; CJK uses embedded Noto Sans TC subset.
+ *
+ * Font embedding: When cjkFontData is provided, the TTF is embedded as FontFile2
+ * with Identity-H encoding, ensuring the PDF renders correctly on any system.
  */
 
 import { sanitizeMarkdownForPdf, extractCleanTitle } from './pdf-markdown-sanitize';
 import { splitTextRuns, textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
+import {
+  parseTtfMetrics,
+  scaleToPdf,
+  compressFontData,
+  type TtfMetrics,
+} from './pdf-font-loader';
 
 const PAGE_W = 595.28; // A4
 const PAGE_H = 841.89;
@@ -17,7 +26,7 @@ export type PdfAssembleOptions = {
   title?: string;
   page_size?: 'a4' | 'letter';
   locale?: string;
-  /** Optional: embedded CJK font data (TrueType). If not provided, uses CID reference. */
+  /** Optional: embedded CJK font data (TrueType). When provided, font is embedded in PDF. */
   cjkFontData?: Uint8Array;
 };
 
@@ -33,6 +42,8 @@ type DrawOp =
 
 /**
  * Assemble markdown to PDF with proper CJK font handling.
+ * Synchronous version - uses font references without embedding.
+ * For font embedding, use assembleMarkdownToPdfAsync with cjkFontData.
  */
 export function assembleMarkdownToPdf(
   markdown: string,
@@ -47,7 +58,31 @@ export function assembleMarkdownToPdf(
     'Document';
   const blocks = parseMarkdownBlocks(cleanedMarkdown);
   const pages = layoutPages(title, blocks);
-  return buildPdf(title, pages, options.locale, cleanedMarkdown);
+  return buildPdfSync(title, pages, options.locale, cleanedMarkdown);
+}
+
+/**
+ * Assemble markdown to PDF with embedded CJK font (async).
+ * When cjkFontData is provided, the font is embedded as FontFile2.
+ */
+export async function assembleMarkdownToPdfAsync(
+  markdown: string,
+  options: PdfAssembleOptions = {},
+): Promise<Uint8Array> {
+  const cleanedMarkdown = sanitizeMarkdownForPdf(markdown);
+
+  const title =
+    options.title?.trim() ||
+    extractCleanTitle(cleanedMarkdown) ||
+    'Document';
+  const blocks = parseMarkdownBlocks(cleanedMarkdown);
+  const pages = layoutPages(title, blocks);
+
+  if (options.cjkFontData && options.cjkFontData.byteLength > 100) {
+    return buildPdfWithEmbeddedFont(title, pages, options.locale, cleanedMarkdown, options.cjkFontData);
+  }
+
+  return buildPdfSync(title, pages, options.locale, cleanedMarkdown);
 }
 
 function parseMarkdownBlocks(markdown: string): Block[] {
@@ -194,7 +229,7 @@ function layoutPages(title: string, blocks: Block[]): DrawOp[][] {
   return pages;
 }
 
-function buildPdf(title: string, pages: DrawOp[][], locale?: string, fullText?: string): Uint8Array {
+function buildPdfSync(title: string, pages: DrawOp[][], locale?: string, fullText?: string): Uint8Array {
   // Determine if we need CJK font based on content
   const needsCjk = hasCjkCharacters(fullText || title);
   const useCns = !locale || /zh-tw|zh_hant|tw|hk|mo/i.test(locale);
@@ -272,6 +307,170 @@ function buildPdf(title: string, pages: DrawOp[][], locale?: string, fullText?: 
   const catalogId = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
 
   return serializePdf(objects, catalogId, infoId);
+}
+
+/**
+ * Build PDF with embedded CJK font (FontFile2).
+ * The font data is compressed and embedded, making the PDF self-contained.
+ */
+async function buildPdfWithEmbeddedFont(
+  title: string,
+  pages: DrawOp[][],
+  locale: string | undefined,
+  fullText: string,
+  fontData: Uint8Array,
+): Promise<Uint8Array> {
+  const needsCjk = hasCjkCharacters(fullText || title);
+  const useCns = !locale || /zh-tw|zh_hant|tw|hk|mo/i.test(locale);
+  const cjkBase = useCns ? 'NotoSansTC' : 'NotoSansSC';
+
+  // Parse font metrics
+  const metrics = parseTtfMetrics(fontData);
+  const unitsPerEm = metrics?.unitsPerEm || 1000;
+
+  // Compress font data for embedding
+  const compressedFont = await compressFontData(fontData);
+
+  const objects: string[] = [];
+  const binaryObjects: Map<number, Uint8Array> = new Map();
+
+  const add = (body: string) => {
+    objects.push(body);
+    return objects.length;
+  };
+
+  // Latin font (Helvetica)
+  const fontLatin = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+
+  let fontCjk: number;
+
+  if (needsCjk) {
+    // ToUnicode CMap for text extraction
+    const toUnicodeContent = buildSimpleToUnicode(fullText || title);
+    const toUnicodeId = add(`<< /Length ${toUnicodeContent.length} >>\nstream\n${toUnicodeContent}\nendstream`);
+
+    // FontFile2 - embedded TrueType font (compressed)
+    const fontFileId = add(
+      `<< /Length ${compressedFont.byteLength} /Length1 ${fontData.byteLength} /Filter /FlateDecode >>`,
+    );
+    binaryObjects.set(fontFileId, compressedFont);
+
+    // FontDescriptor with FontFile2 reference
+    const bbox = metrics
+      ? metrics.bbox.map((v) => scaleToPdf(v, unitsPerEm))
+      : [-200, -200, 1200, 1000];
+    const ascent = metrics ? scaleToPdf(metrics.ascent, unitsPerEm) : 880;
+    const descent = metrics ? scaleToPdf(metrics.descent, unitsPerEm) : -120;
+    const capHeight = metrics ? scaleToPdf(metrics.capHeight, unitsPerEm) : 700;
+    const stemV = metrics?.stemV || 80;
+
+    const fontDescriptor = add(
+      `<< /Type /FontDescriptor /FontName /${cjkBase} /Flags 4 ` +
+        `/FontBBox [${bbox.join(' ')}] /ItalicAngle 0 /Ascent ${ascent} /Descent ${descent} ` +
+        `/CapHeight ${capHeight} /StemV ${stemV} /FontFile2 ${fontFileId} 0 R >>`,
+    );
+
+    // CIDFont
+    const cidFont = add(
+      `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${cjkBase} ` +
+        `/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> ` +
+        `/FontDescriptor ${fontDescriptor} 0 R /DW 1000 /CIDToGIDMap /Identity >>`,
+    );
+
+    // Type0 font
+    fontCjk = add(
+      `<< /Type /Font /Subtype /Type0 /BaseFont /${cjkBase} /Encoding /Identity-H ` +
+        `/DescendantFonts [${cidFont} 0 R] /ToUnicode ${toUnicodeId} 0 R >>`,
+    );
+  } else {
+    fontCjk = fontLatin;
+  }
+
+  const pageIds: number[] = [];
+
+  for (let i = 0; i < pages.length; i++) {
+    const stream = pageContentStream(pages[i]!, i + 1, pages.length, title);
+    const contentId = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    const pageId = add(
+      `<< /Type /Page /Parent PAGES_REF 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
+        `/Contents ${contentId} 0 R /Resources << /Font << /F1 ${fontLatin} 0 R /F2 ${fontCjk} 0 R >> >> >>`,
+    );
+    pageIds.push(pageId);
+  }
+
+  const kids = pageIds.map((id) => `${id} 0 R`).join(' ');
+  const pagesId = add(`<< /Type /Pages /Kids [${kids}] /Count ${pageIds.length} >>`);
+  for (let i = 0; i < pageIds.length; i++) {
+    const idx = pageIds[i]! - 1;
+    objects[idx] = objects[idx]!.replace('PAGES_REF', String(pagesId));
+  }
+
+  const titlePdf = needsCjk ? pdfUtf16BeString(title) : pdfLiteral(title);
+  const infoId = add(
+    `<< /Title ${titlePdf} /Producer (btai.work document_assembler) /Creator (btai.work) >>`,
+  );
+  const catalogId = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
+
+  return serializePdfWithBinary(objects, binaryObjects, catalogId, infoId);
+}
+
+/**
+ * Serialize PDF with binary objects (for font embedding).
+ */
+function serializePdfWithBinary(
+  objects: string[],
+  binaryObjects: Map<number, Uint8Array>,
+  catalogId: number,
+  infoId: number,
+): Uint8Array {
+  const encoder = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+  let offset = 0;
+  const offsets: number[] = [0];
+
+  const push = (s: string | Uint8Array) => {
+    const bytes = typeof s === 'string' ? encoder.encode(s) : s;
+    chunks.push(bytes);
+    offset += bytes.byteLength;
+  };
+
+  push('%PDF-1.4\n');
+  push(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+
+  for (let i = 0; i < objects.length; i++) {
+    const objNum = i + 1;
+    offsets.push(offset);
+
+    const binaryData = binaryObjects.get(objNum);
+    if (binaryData) {
+      // Binary object (font file)
+      push(`${objNum} 0 obj\n${objects[i]}\nstream\n`);
+      push(binaryData);
+      push('\nendstream\nendobj\n');
+    } else {
+      push(`${objNum} 0 obj\n${objects[i]}\nendobj\n`);
+    }
+  }
+
+  const xrefStart = offset;
+  push(`xref\n0 ${objects.length + 1}\n`);
+  push('0000000000 65535 f \n');
+  for (let i = 1; i <= objects.length; i++) {
+    push(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  }
+  push(
+    `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R /Info ${infoId} 0 R >>\n`,
+  );
+  push(`startxref\n${xrefStart}\n%%EOF\n`);
+
+  const total = chunks.reduce((n, c) => n + c.byteLength, 0);
+  const out = new Uint8Array(total);
+  let o = 0;
+  for (const c of chunks) {
+    out.set(c, o);
+    o += c.byteLength;
+  }
+  return out;
 }
 
 /**
