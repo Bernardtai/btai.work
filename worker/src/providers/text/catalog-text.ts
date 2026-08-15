@@ -221,3 +221,26 @@ export function hasCatalogTextBindings(
 ): boolean {
   return Array.isArray(bindings) && bindings.some((b) => Boolean(b?.provider_model_id));
 }
+
+/** Official document-text SKU — same logical model as Grill / catalog glm clerks. */
+export const OFFICIAL_WORKERS_AI_TEXT_MODEL = '@cf/zai-org/glm-4.7-flash';
+
+export const OFFICIAL_WORKERS_AI_TEXT_BINDING: CatalogTextBinding = {
+  provider: 'workers-ai',
+  provider_model_id: OFFICIAL_WORKERS_AI_TEXT_MODEL,
+  priority: 1,
+};
+
+/**
+ * Prefer Quote/catalog bindings. If none, use official Workers AI glm when
+ * `env.AI` is present — every text family, not PDF-only. Never invent a
+ * non-CF twin (ADR-0008).
+ */
+export function resolvePipelineTextBindings(
+  bindings: CatalogTextBinding[] | null | undefined,
+  workersAi?: WorkersAiRunBinding,
+): CatalogTextBinding[] | undefined {
+  if (hasCatalogTextBindings(bindings)) return bindings ?? undefined;
+  if (workersAi) return [OFFICIAL_WORKERS_AI_TEXT_BINDING];
+  return undefined;
+}

@@ -9,6 +9,7 @@ import { createRunwareTextProvider } from './text/runware';
 import {
   completeCatalogText,
   hasCatalogTextBindings,
+  resolvePipelineTextBindings,
 } from './text/catalog-text';
 import type { PipelineTextProviderOptions } from './text/pipeline-text-options';
 import { withOfficialTextGuardrails, withDocumentIrGuardrails, OFFICIAL_TEXT_MAX_OUTPUT_TOKENS } from './text/official-text-rules';
@@ -101,9 +102,12 @@ async function completeText(
   },
 ): Promise<{ written: TextInferenceCompletion; provider: string }> {
   const messages = [{ role: 'user' as const, content: opts.userContent }];
-  const bindings = opts.preferQiModel
-    ? (input.qiBindings ?? input.textBindings)
-    : (input.writerBindings ?? input.textBindings);
+  const bindings = resolvePipelineTextBindings(
+    opts.preferQiModel
+      ? (input.qiBindings ?? input.textBindings)
+      : (input.writerBindings ?? input.textBindings),
+    input.workersAi,
+  );
 
   if (hasCatalogTextBindings(bindings)) {
     const written = await completeCatalogText({

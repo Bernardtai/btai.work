@@ -95,6 +95,7 @@ export {
   buildDeterministicPdfCrewPlanResult,
   buildDeterministicConvertCrewPlan,
   buildDeterministicT2iCrewPlan,
+  buildDeterministicTextCrewPlan,
   isGenerativeImageDesigner,
   isImageConverterWorker,
   isPdfAssembler,
