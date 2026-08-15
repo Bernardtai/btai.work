@@ -1,7 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
-import { completeCatalogText, hasCatalogTextBindings } from './catalog-text';
+import {
+  completeCatalogText,
+  hasCatalogTextBindings,
+  OFFICIAL_WORKERS_AI_TEXT_MODEL,
+  resolvePipelineTextBindings,
+} from './catalog-text';
 
 describe('completeCatalogText', () => {
+  it('resolvePipelineTextBindings prefers catalog then official Workers AI glm', () => {
+    const catalog = [
+      { provider: 'runware', provider_model_id: 'deepseek:v4@flash', priority: 2 },
+    ];
+    expect(resolvePipelineTextBindings(catalog, { run: async () => ({}) })).toEqual(catalog);
+    expect(resolvePipelineTextBindings(undefined, undefined)).toBeUndefined();
+    const cf = resolvePipelineTextBindings(undefined, { run: async () => ({}) });
+    expect(cf?.[0]?.provider).toBe('workers-ai');
+    expect(cf?.[0]?.provider_model_id).toBe(OFFICIAL_WORKERS_AI_TEXT_MODEL);
+  });
+
   it('hasCatalogTextBindings detects usable bindings', () => {
     expect(hasCatalogTextBindings(undefined)).toBe(false);
     expect(hasCatalogTextBindings([])).toBe(false);

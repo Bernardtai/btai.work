@@ -9,6 +9,7 @@ import { createRunwareTextProvider } from './text/runware';
 import {
   completeCatalogText,
   hasCatalogTextBindings,
+  resolvePipelineTextBindings,
 } from './text/catalog-text';
 import type { PipelineTextProviderOptions } from './text/pipeline-text-options';
 import { withOfficialTextGuardrails, OFFICIAL_TEXT_MAX_OUTPUT_TOKENS } from './text/official-text-rules';
@@ -94,7 +95,10 @@ async function completeWriter(input: SocialPostPipelineInput, brief: string): Pr
     'Write social post packs in Markdown. No model names. No fake engagement metrics.',
   );
   const messages = [{ role: 'user' as const, content: buildWriterPrompt(brief) }];
-  const bindings = input.textBindings ?? input.writerBindings;
+  const bindings = resolvePipelineTextBindings(
+    input.textBindings ?? input.writerBindings,
+    input.workersAi,
+  );
 
   if (hasCatalogTextBindings(bindings)) {
     const written = await completeCatalogText({

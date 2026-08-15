@@ -9,6 +9,7 @@ import { createRunwareTextProvider } from './text/runware';
 import {
   completeCatalogText,
   hasCatalogTextBindings,
+  resolvePipelineTextBindings,
 } from './text/catalog-text';
 import type { PipelineTextProviderOptions } from './text/pipeline-text-options';
 import { withDocumentIrGuardrails, OFFICIAL_TEXT_MAX_OUTPUT_TOKENS } from './text/official-text-rules';
@@ -86,7 +87,10 @@ async function completeWriter(input: ProposalPipelineInput, brief: string): Prom
   );
   const messages = [{ role: 'user' as const, content: buildWriterPrompt(brief) }];
 
-  const bindings = input.textBindings ?? input.writerBindings;
+  const bindings = resolvePipelineTextBindings(
+    input.textBindings ?? input.writerBindings,
+    input.workersAi,
+  );
   if (hasCatalogTextBindings(bindings)) {
     const written = await completeCatalogText({
       bindings: bindings!,

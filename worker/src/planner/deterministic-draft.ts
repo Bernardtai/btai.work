@@ -218,13 +218,14 @@ export function pickQualityInspector(
 
 function titleFor(
   locale: PlannerContentLocale,
-  kind: 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'video' | 'image' | 'i2i' | 'convert',
+  kind: 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'video' | 'image' | 'i2i' | 'convert' | 'text',
 ): string {
   if (locale === 'zh-CN') {
     if (kind === 'docx') return '文档 DOCX Crew';
     if (kind === 'xlsx') return '文档 XLSX Crew';
     if (kind === 'pptx') return '文档 PPTX Crew';
     if (kind === 'pdf') return '文档 PDF Crew';
+    if (kind === 'text') return '文字 Crew';
     if (kind === 'image') return '文生图 Crew';
     if (kind === 'i2i') return '风格转换 Crew';
     if (kind === 'convert') return '图片转档 Crew';
@@ -235,6 +236,7 @@ function titleFor(
     if (kind === 'xlsx') return '文件 XLSX Crew';
     if (kind === 'pptx') return '文件 PPTX Crew';
     if (kind === 'pdf') return '文件 PDF Crew';
+    if (kind === 'text') return '文字 Crew';
     if (kind === 'image') return '文生圖 Crew';
     if (kind === 'i2i') return '風格轉換 Crew';
     if (kind === 'convert') return '圖片轉檔 Crew';
@@ -244,6 +246,7 @@ function titleFor(
   if (kind === 'xlsx') return 'Document XLSX crew';
   if (kind === 'pptx') return 'Document PPTX crew';
   if (kind === 'pdf') return 'Document PDF crew';
+  if (kind === 'text') return 'Writing crew';
   if (kind === 'image') return 'Text-to-image crew';
   if (kind === 'i2i') return 'Image style-edit crew';
   if (kind === 'convert') return 'Image convert crew';
@@ -481,6 +484,67 @@ export function buildDeterministicPdfCrewPlan(
 ): CrewDraftPlan | null {
   const result = buildDeterministicPdfCrewPlanResult(requirementSummary, allowlist, options);
   return result.ok ? result.plan : null;
+}
+
+/**
+ * Deterministic I2V crew when a video/animator worker is allowlisted.
+ */
+/**
+ * Markdown / compose_text crew — same preferOfficialDefault ranking as PDF
+ * (researcher + writer when goals.research; writer only otherwise).
+ */
+export function buildDeterministicTextCrewPlan(
+  requirementSummary: string,
+  allowlist: PlannerWorkerContext[],
+  options: DeterministicDraftOptions = {},
+): CrewDraftPlan | null {
+  const brief = briefFromSummary(requirementSummary, options);
+  const wantsResearch = Boolean(brief.goals.research);
+  const writer = pickTextAuthor(allowlist);
+  if (!writer) return null;
+
+  const researcher = wantsResearch
+    ? pickResearcher(allowlist.filter((w) => w.worker_ref !== writer.worker_ref))
+    : undefined;
+  if (wantsResearch && !researcher) return null;
+
+  const locale = localeFromUserText(requirementSummary);
+  const writerCtx = buildWriterStepContext(brief);
+  const steps: CrewDraftPlan['steps'] = [];
+  let stepIdx = 0;
+
+  if (researcher) {
+    stepIdx += 1;
+    const researchCtx = buildResearcherStepContext(brief);
+    steps.push({
+      worker_ref: researcher.worker_ref,
+      role_label: researcher.role_title,
+      tier: researcher.tier,
+      prompt: researchCtx.prompt,
+      reads: ['user_input'],
+      writes: [`step_${stepIdx}_output`],
+      expected_input: 'text',
+      expected_output: 'text',
+    });
+  }
+
+  stepIdx += 1;
+  steps.push({
+    worker_ref: writer.worker_ref,
+    role_label: writer.role_title,
+    tier: writer.tier,
+    prompt: writerCtx.prompt,
+    reads: researcher ? [`step_${stepIdx - 1}_output`] : ['user_input'],
+    writes: [`step_${stepIdx}_output`],
+    expected_input: 'text',
+    expected_output: 'text',
+  });
+
+  return {
+    title: titleFor(locale, 'text'),
+    description: (brief.content_topic ?? requirementSummary).slice(0, 200),
+    steps,
+  };
 }
 
 /**

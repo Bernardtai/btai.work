@@ -10,6 +10,7 @@ import { createRunwareTextProvider } from './text/runware';
 import {
   completeCatalogText,
   hasCatalogTextBindings,
+  resolvePipelineTextBindings,
 } from './text/catalog-text';
 import type { PipelineTextProviderOptions } from './text/pipeline-text-options';
 import { withOfficialTextGuardrails } from './text/official-text-rules';
@@ -107,10 +108,12 @@ async function completeIdeaText(
     temperature: number;
   },
 ): Promise<{ written: TextInferenceCompletion; provider: string }> {
-  const bindings =
+  const bindings = resolvePipelineTextBindings(
     role === 'researcher'
       ? (input.researcherBindings ?? input.textBindings)
-      : (input.writerBindings ?? input.textBindings);
+      : (input.writerBindings ?? input.textBindings),
+    input.workersAi,
+  );
 
   if (hasCatalogTextBindings(bindings)) {
     const written = await completeCatalogText({
