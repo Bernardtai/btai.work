@@ -68,7 +68,8 @@ describe('Structured Illustrated PDF Studio vertical slice (research)', () => {
     expect(asText).toMatch(/\/Subtype\s*\/Image/);
     expect(asText).toMatch(/FlateDecode|DCTDecode/);
     expect(asText).toContain('Community Cafe Weekend');
-    expect(asText).toContain('not an editable source');
+    // Note: "not an editable source" chrome is now sanitized out of PDFs (QC fix)
+    expect(asText).not.toContain('Structured illustrated finalize');
     expect(result.page_count).toBeGreaterThanOrEqual(2);
     expect(JSON.stringify(result.outline_markdown)).not.toMatch(
       /openrouter|runware|seedream|gemini|deepseek/i,

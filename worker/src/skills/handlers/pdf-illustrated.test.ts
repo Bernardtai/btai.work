@@ -48,9 +48,10 @@ describe('pdf-illustrated word-wrap + pagination', () => {
     const strings = extractPdfStrings(pdf);
     // No string should contain a hard mid-cut of marketstallN like "marketst" without digits
     // unless the token itself exceeds maxCols — our tokens are short.
+    // maxCols increased to 100 for better CJK handling.
     for (const s of strings) {
       if (/marketstall\d+/.test(s)) {
-        expect(s.length).toBeLessThanOrEqual(88);
+        expect(s.length).toBeLessThanOrEqual(100);
         expect(s).toMatch(/marketstall\d+/);
       }
     }
