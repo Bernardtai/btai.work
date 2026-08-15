@@ -85,14 +85,16 @@ describe('illustrated intent — 圖文並茂 / 图文并茂 extraction', () => 
 });
 
 describe('illustrated intent — confirm gate and summary defaults', () => {
-  it('recipe case is not ready to confirm while scale is missing', () => {
+  it('recipe case is not ready to confirm while visual style and scale are missing', () => {
     const brief = extractBriefFromUserText(RECIPE_CN, emptyBrief());
     expect(brief.deliverable).toBeTruthy();
     expect(brief.content_topic).toBeTruthy();
     expect(brief.style_media).toBeTruthy();
     expect(brief.scale).toBeNull();
     expect(isBriefReadyToConfirm(brief)).toBe(false);
-    expect(missingBriefFields(brief)[0]).toBe('scale');
+    // Two-phase style_media: '含插圖' is illustration-flag-only, needs visual style
+    // Phase 2 asks for visual style (clean/cinematic/illustration) before scale.
+    expect(missingBriefFields(brief)[0]).toBe('style_media');
   });
 
   it('confirmation recommendation must not claim 無需插圖 for explicit illustrated ask', () => {
@@ -146,8 +148,9 @@ describe('illustrated intent — confirm gate and summary defaults', () => {
       );
     expect(briefIsI2v(brief)).toBe(true);
     expect(brief.scale).toBeNull();
-    expect(missingBriefFields(brief)).not.toContain('scale');
-    expect(isBriefReadyToConfirm(brief)).toBe(true);
+    const withImage = { ready_image: true, ready_video: false, ready_document: false };
+    expect(missingBriefFields(brief, withImage)).not.toContain('scale');
+    expect(isBriefReadyToConfirm(brief, withImage)).toBe(true);
   });
 });
 

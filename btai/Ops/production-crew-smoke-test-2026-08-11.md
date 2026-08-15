@@ -24,15 +24,22 @@
 
 ## 运行命令
 ```bash
-# 完整跑（默认 3 crew，真实消耗 credits）
+# 默认只跑 official.qa-polished-brief-pack（便宜 post-prod）
 PROD_TEST_COOKIE='btai_session=<copy-from-browser>' npx tsx scripts/production-crew-smoke.mts
+
+# 完整三 crew（含影片）
+PROD_TEST_COOKIE='btai_session=...' npx tsx scripts/production-crew-smoke.mts --full
 
 # 自定义 crew / 超时
 PROD_TEST_COOKIE='btai_session=...' npx tsx scripts/production-crew-smoke.mts \
-  --crews official.research-brief,official.qa-polished-brief-pack --timeout-sec 240
+  --crews official.qa-polished-brief-pack,official.social-post-pack --timeout-sec 240
+
+# 推荐：含建 Crew CF-first + 执行的编排器
+PROD_TEST_COOKIE='...' npx tsx scripts/post-production-test.mts
 ```
-退出码：`0`=全部 crew 成功且有可下载产物；`1`=部分失败/超时；`2`=未认证。
+退出码：`0`=全部 crew **`succeeded` 且 ≥1 可下载产物（≥512B）**；`1`=失败（stdout 含 `failure_class` + steps dump）；`2`=未认证。
 报告落盘：`.scratch/production-smoke/report-<ts>.json`（gitignored）。
+**PASS 不是 HTTP 200**——必须 task 终态 `succeeded`。
 
 ## 获取 cookie（二选一）
 - 桌面浏览器登录 btai.work → DevTools → Application → Cookies → `btai_session` 值

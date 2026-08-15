@@ -482,6 +482,8 @@ describe('document_proposal budget enforcement', () => {
         scale: null,
         constraints: { format: 'docx' },
         confirmed: true,
+        research_kind: null,
+        source_refused: false,
       },
       semanticSkeleton: {
         title: 'skeleton',

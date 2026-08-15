@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   detectPlannerContentLocale,
   plannerLanguageInstruction,
+  resolvePlannerContentLocale,
   safeClarificationResult,
 } from './index';
 import { createPlannerStub } from './stub';
@@ -23,6 +24,14 @@ describe('planner content language', () => {
 
   it('defaults Latin text to English', () => {
     expect(detectPlannerContentLocale('Create a marketing plan PDF')).toBe('en');
+  });
+
+  it('resolvePlannerContentLocale skips unmarked CJK and uses later trad/simp or fallback', () => {
+    expect(resolvePlannerContentLocale(['文獻整理'])).toBe('zh-CN');
+    expect(resolvePlannerContentLocale(['文獻整理', '幫我做研究並做成 PDF'])).toBe('zh-TW');
+    expect(resolvePlannerContentLocale(['帮我做研究'])).toBe('zh-CN');
+    expect(resolvePlannerContentLocale(['文獻整理'], 'zh-TW')).toBe('zh-TW');
+    expect(resolvePlannerContentLocale(['create a math pdf'])).toBe('en');
   });
 
   it('safeClarificationResult follows Simplified Chinese user text', () => {

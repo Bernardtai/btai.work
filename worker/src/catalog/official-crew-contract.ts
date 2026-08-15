@@ -71,7 +71,7 @@ export const OFFICIAL_CREW_CONTRACTS: Record<OfficialMarketsCrewId, OfficialCrew
     steps: [
       {
         step_order: 1,
-        worker_id: 'writer.mid.gemini-3.5-flash-lite',
+        worker_id: 'writer.mid.glm-4.7-flash',
         writes_mime: 'text/markdown; charset=utf-8',
       },
       {
@@ -104,12 +104,12 @@ export const OFFICIAL_CREW_CONTRACTS: Record<OfficialMarketsCrewId, OfficialCrew
     steps: [
       {
         step_order: 1,
-        worker_id: 'researcher.junior.deepseek-v4-flash',
+        worker_id: 'researcher.junior.glm-4.7-flash',
         writes_mime: 'text/markdown; charset=utf-8',
       },
       {
         step_order: 2,
-        worker_id: 'writer.mid.gemini-3.5-flash-lite',
+        worker_id: 'writer.mid.glm-4.7-flash',
         writes_mime: 'text/markdown; charset=utf-8',
       },
       {
@@ -142,7 +142,7 @@ export const OFFICIAL_CREW_CONTRACTS: Record<OfficialMarketsCrewId, OfficialCrew
     steps: [
       {
         step_order: 1,
-        worker_id: 'writer.mid.gemini-3.5-flash-lite',
+        worker_id: 'writer.mid.glm-4.7-flash',
         writes_mime: 'text/markdown; charset=utf-8',
       },
       {
@@ -169,12 +169,12 @@ export const OFFICIAL_CREW_CONTRACTS: Record<OfficialMarketsCrewId, OfficialCrew
     steps: [
       {
         step_order: 1,
-        worker_id: 'writer.mid.gemini-3.5-flash-lite',
+        worker_id: 'writer.mid.glm-4.7-flash',
         writes_mime: 'text/markdown; charset=utf-8',
       },
       {
         step_order: 2,
-        worker_id: 'quality_inspector.junior.deepseek-v4-flash',
+        worker_id: 'quality_inspector.junior.glm-4.7-flash',
         writes_mime: 'text/markdown; charset=utf-8',
       },
       {
@@ -204,7 +204,7 @@ export const OFFICIAL_CREW_CONTRACTS: Record<OfficialMarketsCrewId, OfficialCrew
     steps: [
       {
         step_order: 1,
-        worker_id: 'writer.mid.gemini-3.5-flash-lite',
+        worker_id: 'writer.mid.glm-4.7-flash',
         writes_mime: 'text/markdown; charset=utf-8',
       },
       {
@@ -292,7 +292,7 @@ export const OFFICIAL_CREW_CONTRACTS: Record<OfficialMarketsCrewId, OfficialCrew
     steps: [
       {
         step_order: 1,
-        worker_id: 'writer.mid.gemini-3.5-flash-lite',
+        worker_id: 'writer.mid.glm-4.7-flash',
         writes_mime: 'text/markdown; charset=utf-8',
       },
       {
@@ -325,12 +325,12 @@ export const OFFICIAL_CREW_CONTRACTS: Record<OfficialMarketsCrewId, OfficialCrew
     steps: [
       {
         step_order: 1,
-        worker_id: 'researcher.junior.deepseek-v4-flash',
+        worker_id: 'researcher.junior.glm-4.7-flash',
         writes_mime: 'text/markdown; charset=utf-8',
       },
       {
         step_order: 2,
-        worker_id: 'writer.mid.gemini-3.5-flash-lite',
+        worker_id: 'writer.mid.glm-4.7-flash',
         writes_mime: 'text/markdown; charset=utf-8',
       },
     ],

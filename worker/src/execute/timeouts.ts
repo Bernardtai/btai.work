@@ -24,7 +24,7 @@ export const LLM_STEP_TIMEOUT_MS = 90 * 1000;
  * Must be < LLM_STEP_TIMEOUT_MS so a single provider failure triggers
  * cross-provider fallback (dispatch.ts) instead of burning the full step budget.
  */
-export const LLM_PROVIDER_TIMEOUT_MS = 35 * 1000;
+export const LLM_PROVIDER_TIMEOUT_MS = 60 * 1000;
 
 /**
  * @deprecated Not a media generation deadline. Single thin-step attempt budget only.
@@ -37,6 +37,13 @@ export const MEDIA_ATTEMPT_TIMEOUT_MS = MEDIA_STEP_TIMEOUT_MS;
 
 /** Per local tool / skill step (Lane A). */
 export const LOCAL_TOOL_TIMEOUT_MS = 30 * 1000;
+
+/**
+ * document.assemble embeds FontFile2 (≈1.7MB CJK subset). Live zh-TW PDFs
+ * take well over the generic 30s Lane A budget; the work still writes the
+ * PDF after TOOL_TIMEOUT, which used to mark the parent task failed.
+ */
+export const DOCUMENT_ASSEMBLE_TIMEOUT_MS = 180 * 1000;
 
 export class TimeoutError extends Error {
   readonly code: string;

@@ -42,6 +42,14 @@ export interface ExecuteUsage {
   provider_usage?: ProviderUsage;
 }
 
+/** Extra artifact from N-loop image generation (illustrated PDF). */
+export interface ExtraArtifact {
+  artifact_key: string;
+  mime: string;
+  /** Human-readable label for assembler alt text (e.g. '圖 2'). */
+  label?: string;
+}
+
 export interface ExecuteStepSuccess {
   ok: true;
   worker_id: string;
@@ -50,6 +58,8 @@ export interface ExecuteStepSuccess {
   artifact_text?: string;
   mime: string;
   usage: ExecuteUsage;
+  /** Additional artifacts from N-loop generation (e.g. multiple images for illustrated PDF). */
+  extra_artifacts?: ExtraArtifact[];
 }
 
 export interface ExecuteStepFailure {
@@ -90,6 +100,10 @@ export interface ExecuteCatalogWorkerOptions {
   openRouterApiKey?: string;
   /** Runware key for thin I2V (animator) path. */
   runwareApiKey?: string;
+  /** Workers AI binding for `workers-ai` text provider. */
+  workersAi?: import('../providers/ai-binding').WorkersAiBinding;
+  /** WORKERS_AI_INFERENCE mode (default off). */
+  workersAiInferenceMode?: import('../providers/workers-ai-mode').WorkersAiInferenceMode;
   /** Prefix for artifact keys (default artifacts/). */
   artifactPrefix?: string;
   credits?: CreditsHooks;

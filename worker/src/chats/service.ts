@@ -24,6 +24,7 @@ import {
   applyBriefDefaults,
   applyChoiceToBrief,
   applyTypedSourceImageTransform,
+  briefAssetStateFromMimes,
   briefToRequirementSummary,
   briefWantsIllustrations,
   compileSemanticSkeleton,
@@ -67,8 +68,10 @@ import {
   buildMissingFieldGrill,
   normalizeClarificationGrill,
   validateGrillChoice,
+  isServerOwnedGrillField,
 } from '../planner/grill-clarify';
-import type { SessionBrief } from '../planner/session-brief';
+import type { BriefAssetState, SessionBrief } from '../planner/session-brief';
+import { isFamilyPlaceholderTopic, lockGoalsFromText } from '../planner/lock-goals-from-text';
 import { sanitizePlannerResultForConsumer } from '../planner/consumer-plan';
 import type {
   CrewDraftResult,
@@ -623,6 +626,9 @@ async function resolveAssistantPlannerOutcome(
   brief: SessionBrief,
   plannerUnavailable = false,
   assetIds: string[] = [],
+  assets: BriefAssetState = { ready_image: false, ready_video: false, ready_document: false },
+  workerAllowlist: Awaited<ReturnType<typeof listPlannerWorkerContext>> = [],
+  localeOpts?: { localeTexts?: string[]; localeFallback?: 'zh-TW' | 'zh-CN' | 'en' },
 ): Promise<{ plannerResult: PlannerResult; crew?: MyCrew; brief: SessionBrief }> {
   // Session already has a My Crew → treat message as edit intent (PATCH prompts/steps).
   // Do not create a second crew and never trigger Quote/Task from chat.
@@ -661,25 +667,58 @@ async function resolveAssistantPlannerOutcome(
   }
 
   // New crew: message path never auto-drafts — only build-crew CTA when slots are full.
-  if (!isBriefReadyToConfirm(brief)) {
-    const missing = missingBriefFields(brief)[0];
+  if (!isBriefReadyToConfirm(brief, assets)) {
+    const missing = missingBriefFields(brief, assets)[0];
     // Prefer Turn grill ONLY when it targets the next missing field and carries brief patch.
     if (
       turnResult?.kind === 'need_clarification' &&
       turnResult.brief_field === missing &&
       turnResult.brief
     ) {
-      const normalized = normalizeClarificationGrill(turnResult) ?? grillForMissingField(brief, latestUserText);
+      const normalized =
+        normalizeClarificationGrill(turnResult, brief, localeOpts) ??
+        grillForMissingField(brief, latestUserText, assets, localeOpts);
       return { plannerResult: normalized, brief };
     }
-    return { plannerResult: grillForMissingField(brief, latestUserText), brief };
+    return { plannerResult: grillForMissingField(brief, latestUserText, assets, localeOpts), brief };
   }
 
   if (plannerUnavailable) {
-    return {
-      plannerResult: plannerUnavailablePlannerResult(latestUserText, false),
-      brief,
-    };
+    // Slots are already full — Build Crew CTA is server-owned and does not need the turn model.
+    return { plannerResult: readyToBuildPlannerResult(brief, latestUserText), brief };
+  }
+
+  if (workerAllowlist.length) {
+    const compiled = compileSemanticSkeleton(normalizeConfirmedBrief(brief), workerAllowlist);
+    if (compiled.kind === 'capability_gap' || compiled.kind === 'free_draft') {
+      if (compiled.kind === 'free_draft') {
+        return {
+          plannerResult: grillForMissingField(
+            { ...brief, deliverable: null, deliverables: [] },
+            latestUserText,
+            assets,
+            localeOpts,
+          ),
+          brief,
+        };
+      }
+      return {
+        plannerResult: {
+          kind: 'need_clarification',
+          question: compiled.message,
+          questions: compiled.questions?.length ? compiled.questions : [compiled.message],
+          recommendation: compiled.message,
+          options: [
+            { id: 'ack_capability_gap', label: '稍後再試（目標不變）' },
+            { id: 'keep_goals', label: '維持原目標' },
+          ],
+          brief_field: 'deliverable',
+          build_crew_cta: false,
+          brief: { ...brief, confirmed: false },
+        },
+        brief,
+      };
+    }
   }
 
   return { plannerResult: readyToBuildPlannerResult(brief, latestUserText), brief };
@@ -832,8 +871,13 @@ function briefFromTurn(turnResult: PlannerResult): Partial<SessionBrief> | null 
   return null;
 }
 
-function grillForMissingField(brief: SessionBrief, userText: string): PlannerResult {
-  return buildMissingFieldGrill(brief, userText);
+function grillForMissingField(
+  brief: SessionBrief,
+  userText: string,
+  assets?: BriefAssetState,
+  opts?: { localeTexts?: string[]; localeFallback?: 'zh-TW' | 'zh-CN' | 'en' },
+): PlannerResult {
+  return buildMissingFieldGrill(brief, userText, assets, opts);
 }
 
 /** Ready-to-build: sanitized summary + server-derived build-crew CTA (no message-path draft). */
@@ -1240,6 +1284,7 @@ export async function postChatMessage(
     throw new ChatValidationError('VALIDATION_ERROR', 'content is required.');
   }
 
+  let resumeUser: MessageRow | null = null;
   if (input.client_message_id) {
     const existingUser = await findByClientMessageId(db, sessionId, input.client_message_id);
     if (existingUser) {
@@ -1258,11 +1303,17 @@ export async function postChatMessage(
             },
         };
       }
+      // Flush / interrupted planner left a user row with no assistant — resume
+      // the turn instead of inserting a duplicate user message (UNIQUE client_message_id).
+      resumeUser = existingUser;
     }
   }
 
   const historyRows = await listMessagesSince(db, sessionId, 0);
-  const history = historyRows.map((m) => ({
+  const historySource = resumeUser
+    ? historyRows.filter((row) => row.id !== resumeUser.id)
+    : historyRows;
+  const history = historySource.map((m) => ({
     role: m.role as 'user' | 'assistant' | 'system',
     content: m.content,
   }));
@@ -1339,17 +1390,21 @@ export async function postChatMessage(
       validatedConfirmChoiceId = choiceId.toLowerCase();
     }
   } else {
-    // Language-agnostic: topic guess only. Modality goals come from LLM / scripted IntentBrief.
+    // Real topic only — family-token sentences (研究+PDF / 16:9 jpg) stay unfilled.
     if (
       !brief.content_topic?.trim() &&
       content.trim().length >= 12 &&
-      !isCrewConfirmText(content)
+      !isCrewConfirmText(content) &&
+      !isFamilyPlaceholderTopic(content)
     ) {
       brief = mergeBrief(brief, { content_topic: content.trim().slice(0, 400) });
     }
   }
 
-  const [publicCrewIndex, workerContext] = await Promise.all([
+  const earlyAssets = briefAssetStateFromMimes(ownedSessionAssets.map((a) => a.mime_type));
+  brief = lockGoalsFromText(brief, content, earlyAssets);
+
+  const [publicCrewIndex, workerContext, profileLocaleRow] = await Promise.all([
     listPublicCrews(db, ownerUserId, { environment: options.environment }),
     listPlannerWorkerContext(db, {
       environment: options.environment,
@@ -1357,7 +1412,23 @@ export async function postChatMessage(
       execution_region: options.execution_region,
       geo: options.geo,
     }),
+    db
+      .prepare(`SELECT locale FROM studio_profiles WHERE user_id = ?`)
+      .bind(ownerUserId)
+      .first<{ locale: string | null }>()
+      .catch(() => null),
   ]);
+  const localeFallback =
+    profileLocaleRow?.locale === 'zh-TW' ||
+    profileLocaleRow?.locale === 'zh-CN' ||
+    profileLocaleRow?.locale === 'en'
+      ? profileLocaleRow.locale
+      : undefined;
+  const localeTexts = [
+    ...history.filter((m) => m.role === 'user').map((m) => m.content),
+    content,
+  ];
+  const localeOpts = { localeTexts, localeFallback };
 
   // Ingest document/text attachments → compact untrusted brief for planner (user role only).
   let attachmentBrief: AttachmentBrief | null = null;
@@ -1380,24 +1451,33 @@ export async function postChatMessage(
   const attachmentBriefText = attachmentBrief
     ? formatAttachmentBriefForUserMessage(attachmentBrief)
     : undefined;
+  const grillAssets = briefAssetStateFromMimes(ownedSessionAssets.map((a) => a.mime_type));
 
   let turnResult: PlannerResult | null = null;
   let plannerUnavailable = false;
-  try {
-    turnResult = await planner.runTurn({
-      userText: content,
-      history,
-      publicCrewIndex,
-      workerContext,
-      sessionBrief: brief,
-      ...(attachmentBriefText ? { attachmentBriefText } : {}),
-    });
-  } catch (error) {
-    if (error instanceof PlannerUnavailableError || error instanceof Error && (error as { code?: string }).code === 'PLANNER_UNAVAILABLE') {
-      plannerUnavailable = true;
-      turnResult = null;
-    } else {
-      throw error;
+  const nextField = missingBriefFields(brief, grillAssets)[0] ?? null;
+  // Known next slot (research_kind / style_media / scale / …): serve grill-clarify
+  // copy and skip GLM. Cuts T0 ~22s cold hit without adding turns.
+  if (!isBriefReadyToConfirm(brief, grillAssets) && isServerOwnedGrillField(nextField)) {
+    turnResult = buildMissingFieldGrill(brief, content, grillAssets, localeOpts);
+  } else {
+    try {
+      turnResult = await planner.runTurn({
+        userText: content,
+        history,
+        publicCrewIndex,
+        workerContext,
+        sessionBrief: brief,
+        nextBriefField: nextField ?? 'deliverable',
+        ...(attachmentBriefText ? { attachmentBriefText } : {}),
+      });
+    } catch (error) {
+      if (error instanceof PlannerUnavailableError || error instanceof Error && (error as { code?: string }).code === 'PLANNER_UNAVAILABLE') {
+        plannerUnavailable = true;
+        turnResult = null;
+      } else {
+        throw error;
+      }
     }
   }
 
@@ -1440,9 +1520,15 @@ export async function postChatMessage(
       : null;
   if (turnBrief) {
     // Never treat planner turnBrief.confirmed as user authority.
-    const { confirmed: _plannerConfirmed, ...turnBriefSansConfirm } = turnBrief;
+    const {
+      confirmed: _plannerConfirmed,
+      source_refused: _plannerRefused,
+      ...turnBriefSansConfirm
+    } = turnBrief;
     void _plannerConfirmed;
+    void _plannerRefused;
     brief = mergeBrief(brief, turnBriefSansConfirm);
+    brief = lockGoalsFromText(brief, content, grillAssets);
   } else if (
     turnResult?.kind === 'need_clarification' ||
     (typeof turnConfidence === 'number' && turnConfidence < 0.65)
@@ -1483,7 +1569,7 @@ export async function postChatMessage(
   // Wrong modality → reject hint and continue grill/plan. Evidence is consumer-safe.
   let officialCrewAcceleration: ReturnType<typeof accelerateOfficialCrewFromIntent> | null =
     null;
-  if (brief.confirmed || isBriefReadyToConfirm(brief)) {
+  if (brief.confirmed || isBriefReadyToConfirm(brief, grillAssets)) {
     const intent = sessionBriefToIntentBrief(brief, {
       goal: briefToRequirementSummary(brief),
       ...(ownedSessionAssets.length
@@ -1532,6 +1618,9 @@ export async function postChatMessage(
     brief,
     plannerUnavailable,
     sessionAssetIds,
+    grillAssets,
+    workerContext,
+    localeOpts,
   );
   brief = nextBrief;
 
@@ -1569,11 +1658,12 @@ export async function postChatMessage(
   const consumerPlannerResult = sanitizePlannerResultForConsumer(enrichedPlannerResult);
   const ts = nowIso();
 
-  const userSeq = session.message_seq + 1;
-  const assistantSeq = session.message_seq + 2;
-  const userId = `cmsg_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+  const userSeq = resumeUser ? resumeUser.seq : session.message_seq + 1;
+  const assistantSeq = userSeq + 1;
+  const userId = resumeUser?.id ?? `cmsg_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
   const assistantId = `cmsg_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
-  const clientMessageId = input.client_message_id?.trim() || null;
+  const clientMessageId = input.client_message_id?.trim() || resumeUser?.client_message_id || null;
+  const userCreatedAt = resumeUser?.created_at ?? ts;
 
   const nextTitle =
     session.title === 'New chat' || !session.title.trim()
@@ -1583,24 +1673,26 @@ export async function postChatMessage(
   const messageAssetJson = serializeAssetIdsJson(messageAssetIds);
   const sessionAssetJson = serializeAssetIdsJson(sessionAssetIds);
 
-  await db
-    .prepare(
-      `INSERT INTO chat_messages (
-         id, session_id, owner_user_id, role, content, client_message_id,
-         planner_result_json, seq, created_at, asset_ids_json
-       ) VALUES (?, ?, ?, 'user', ?, ?, NULL, ?, ?, ?)`,
-    )
-    .bind(
-      userId,
-      sessionId,
-      ownerUserId,
-      content,
-      clientMessageId,
-      userSeq,
-      ts,
-      messageAssetJson,
-    )
-    .run();
+  if (!resumeUser) {
+    await db
+      .prepare(
+        `INSERT INTO chat_messages (
+           id, session_id, owner_user_id, role, content, client_message_id,
+           planner_result_json, seq, created_at, asset_ids_json
+         ) VALUES (?, ?, ?, 'user', ?, ?, NULL, ?, ?, ?)`,
+      )
+      .bind(
+        userId,
+        sessionId,
+        ownerUserId,
+        content,
+        clientMessageId,
+        userSeq,
+        ts,
+        messageAssetJson,
+      )
+      .run();
+  }
 
   await db
     .prepare(
@@ -1758,7 +1850,7 @@ export async function postChatMessage(
       client_message_id: clientMessageId,
       planner_result: null,
       seq: userSeq,
-      created_at: ts,
+      created_at: userCreatedAt,
       ...(messageAssetIds.length ? { asset_ids: messageAssetIds } : {}),
     },
     assistant_message: {
@@ -1845,6 +1937,13 @@ export async function buildCrewFromChat(
     : `build_crew_cta:${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
 
   let brief = parseSessionBrief(session.brief_json);
+  if (brief.source_refused) {
+    throw new CrewDraftError(
+      'NEED_CLARIFICATION',
+      'Required source asset was refused. Upload the file or change the goal — we will not silently downgrade.',
+      { draft_kind: 'capability_gap' },
+    );
+  }
   if (!brief.confirmed) {
     if (!isBriefReadyToConfirm(brief) && input.summary?.trim()) {
       if (!brief.content_topic?.trim()) {

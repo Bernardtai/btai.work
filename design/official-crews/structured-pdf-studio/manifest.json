@@ -12,15 +12,15 @@
   "mock_or_live": "live",
   "pdf_reference_emitted": false,
   "artifact_hash": {
-    "sample_docx": "3d43f20ce762db3d6baa10529b834a4a53fe7ec7520b67a71dc675fb317e6224"
+    "sample_docx": "0a6e46eae52e8d02d84999241817da3c2436acacb744dbabc0dbbc14b8ce1daf"
   },
   "quality_verdict": "PASS_CONDITIONAL_NO_PDF_REF",
   "limitations": [
     "No PDF reference in this download",
-    "No native DOCX tables",
     "No illustrations (Seedream soft-fail); text-only DOCX",
     "Markets preview = honest OOXML text extract card (not Word/LibreOffice page raster; no LibreOffice in env)",
-    "Cross-app Word/LO/GDocs smoke not run in this batch"
+    "Cross-app Word/LO/GDocs smoke not run in this batch",
+    "DOCX includes word/styles.xml + numbering.xml (Heading styles resolve in Word/Google Docs)"
   ],
   "succeeded_event": {
     "sections": 6,
@@ -31,18 +31,18 @@
   "illustration_embedded": false,
   "ui_replaced": true,
   "preview_lineage": {
-    "source_artifact_sha256": "3d43f20ce762db3d6baa10529b834a4a53fe7ec7520b67a71dc675fb317e6224",
+    "source_artifact_sha256": "0a6e46eae52e8d02d84999241817da3c2436acacb744dbabc0dbbc14b8ce1daf",
     "preview_sha256": "6af8256ad1b30febce65dff583d79297c33e865f88b65240352be2b492ba3fc5",
     "renderer": "honest_text_extract",
     "renderer_version": "render-proposal-preview@honest-extract-1",
-    "rendered_at": "2026-08-02T04:25:30.874Z",
+    "rendered_at": "2026-08-15T04:16:59.598Z",
     "page_or_frame": 1,
-    "honesty_note_en": "Text extract from the exact downloadable DOCX — not a Word/LibreOffice page raster; download DOCX to view layout."
+    "honesty_note_en": "Text extract from the exact downloadable DOCX (with styles.xml) — not a Word/LibreOffice page raster; download DOCX to view layout."
   },
   "quality": {
     "independent_review": {
       "independent": true,
-      "avg": 4.0,
+      "avg": 4,
       "min": 4,
       "has_one": false,
       "pass": true,

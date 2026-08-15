@@ -8,24 +8,24 @@ import { TextProviderError } from '../providers/text/openrouter';
 import { applyChoiceToBrief, emptyBrief } from './session-brief';
 
 function mockProvider(
-  provider: 'openrouter' | 'runware',
+  provider: 'openrouter' | 'runware' | 'workers-ai',
   impl: TextInferenceProvider['complete'],
 ): TextInferenceProvider {
   return { provider, complete: impl };
 }
 
 describe('PlannerRouter', () => {
-  it('OpenRouter 404 → Runware success; exactly 2 network attempts recorded', async () => {
+  it('Workers AI failure → Runware success; exactly 2 network attempts recorded', async () => {
     const sink = createMemoryAttemptSink();
     let calls = 0;
     const router = createPlannerRouter({
       primary: {
-        provider: 'openrouter',
-        provider_model_id: 'deepseek/deepseek-v4-flash-0731',
-        adapter: mockProvider('openrouter', async () => {
+        provider: 'workers-ai',
+        provider_model_id: '@cf/zai-org/glm-4.7-flash',
+        adapter: mockProvider('workers-ai', async () => {
           calls += 1;
-          throw new TextProviderError('http_404_model_or_policy', 'not found', {
-            httpStatus: 404 });
+          throw new TextProviderError('http_429_rate_limit', 'capacity', {
+            httpStatus: 429 });
         }) },
       fallback: {
         provider: 'runware',
@@ -52,19 +52,53 @@ describe('PlannerRouter', () => {
     expect(result.ok).toBe(true);
     expect(calls).toBe(2);
     expect(sink.attempts).toHaveLength(2);
-    expect(sink.attempts[0]?.outcome).toBe('http_404_model_or_policy');
-    expect(sink.attempts[0]?.provider).toBe('openrouter');
+    expect(sink.attempts[0]?.outcome).toBe('http_429_rate_limit');
+    expect(sink.attempts[0]?.provider).toBe('workers-ai');
     expect(sink.attempts[1]?.outcome).toBe('success');
     expect(sink.attempts[1]?.provider).toBe('runware');
+  });
+
+  it('turn operation passes enableThinking=false to the adapter', async () => {
+    let seen: boolean | undefined;
+    const router = createPlannerRouter({
+      primary: {
+        provider: 'workers-ai',
+        provider_model_id: '@cf/zai-org/glm-4.7-flash',
+        adapter: mockProvider('workers-ai', async (request) => {
+          seen = request.enableThinking;
+          return {
+            text: '{"kind":"need_clarification","question":"主題？","questions":["主題？"],"build_crew_cta":false}',
+            provider: 'workers-ai',
+            model: '@cf/zai-org/glm-4.7-flash',
+          };
+        }),
+      },
+      fallback: {
+        provider: 'runware',
+        provider_model_id: 'deepseek:v4@flash',
+        adapter: mockProvider('runware', async () => {
+          throw new TextProviderError('timeout', 'unused');
+        }),
+      },
+    });
+    const result = await router.completeStructured({
+      operation: 'turn',
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: 'hi' }],
+      maxOutputTokens: 384,
+      parse: (text) => JSON.parse(text),
+    });
+    expect(result.ok).toBe(true);
+    expect(seen).toBe(false);
   });
 
   it('both providers fail → exactly 2 attempts, PLANNER_UNAVAILABLE', async () => {
     const sink = createMemoryAttemptSink();
     const router = createPlannerRouter({
       primary: {
-        provider: 'openrouter',
-        provider_model_id: 'deepseek/deepseek-v4-flash-0731',
-        adapter: mockProvider('openrouter', async () => {
+        provider: 'workers-ai',
+        provider_model_id: '@cf/zai-org/glm-4.7-flash',
+        adapter: mockProvider('workers-ai', async () => {
           throw new TextProviderError('http_403_policy_or_region', 'forbidden', {
             httpStatus: 403 });
         }) },
@@ -88,15 +122,15 @@ describe('PlannerRouter', () => {
     expect(sink.attempts).toHaveLength(2);
   });
 
-  it('schema_invalid on primary triggers Runware fallback', async () => {
+  it('schema_invalid on Workers AI primary triggers Runware fallback', async () => {
     const sink = createMemoryAttemptSink();
     const router = createPlannerRouter({
       primary: {
-        provider: 'openrouter',
-        provider_model_id: 'deepseek/deepseek-v4-flash-0731',
-        adapter: mockProvider('openrouter', async () => ({
+        provider: 'workers-ai',
+        provider_model_id: '@cf/zai-org/glm-4.7-flash',
+        adapter: mockProvider('workers-ai', async () => ({
           text: '{"kind":"wrong"}',
-          provider: 'openrouter',
+          provider: 'workers-ai',
           model: 'x' })) },
       fallback: {
         provider: 'runware',
@@ -118,6 +152,7 @@ describe('PlannerRouter', () => {
       } });
     expect(result.ok).toBe(true);
     expect(sink.attempts[0]?.outcome).toBe('schema_invalid');
+    expect(sink.attempts[0]?.provider).toBe('workers-ai');
     expect(sink.attempts[1]?.outcome).toBe('success');
   });
 });
@@ -125,7 +160,7 @@ describe('PlannerRouter', () => {
 describe('createAssistantPlanner provider failure', () => {
   it('throws PlannerUnavailableError instead of safeClarification', async () => {
     const planner = createAssistantPlanner({
-      openRouterProvider: mockProvider('openrouter', async () => {
+      workersAiProvider: mockProvider('workers-ai', async () => {
         throw new TextProviderError('http_404_model_or_policy', '404', { httpStatus: 404 });
       }),
       runwareProvider: mockProvider('runware', async () => {

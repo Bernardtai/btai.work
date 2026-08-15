@@ -9,7 +9,7 @@ describe('P1–P2 local_tool catalog + SkillRunner alignment', () => {
 
   it('bumps catalog_version to match constants', () => {
     expect(catalog.catalog_version).toBe(CATALOG_VERSION);
-    expect(catalog.catalog_version).toBe('2026-08-03-markets-ui-v12');
+    expect(catalog.catalog_version).toBe('2026-08-15-workers-ai-flux-schnell-v1');
   });
 
   it('passes validateCatalogDocument', () => {
@@ -76,5 +76,20 @@ describe('P1–P2 local_tool catalog + SkillRunner alignment', () => {
     ]) {
       expect(defaultSkillRunner.has(skill)).toBe(true);
     }
+  });
+
+  it('gives glm document writer/researcher a short-report token floor, not a stub clamp', () => {
+    const writer = catalog.workers.find((w) => w.id === 'writer.mid.glm-4.7-flash');
+    const researcher = catalog.workers.find((w) => w.id === 'researcher.junior.glm-4.7-flash');
+    const qi = catalog.workers.find((w) => w.id === 'quality_inspector.junior.glm-4.7-flash');
+    const writerOpts = writer?.abilities?.options as { max_output_tokens?: number } | undefined;
+    const researcherOpts = researcher?.abilities?.options as { max_output_tokens?: number } | undefined;
+    const qiOpts = qi?.abilities?.options as { max_output_tokens?: number } | undefined;
+    expect(writer?.abilities?.thinking).toBe(false);
+    expect(researcher?.abilities?.thinking).toBe(false);
+    expect(writerOpts?.max_output_tokens).toBe(2560);
+    expect(researcherOpts?.max_output_tokens).toBe(2560);
+    expect(qiOpts?.max_output_tokens).toBe(1024);
+    expect(writerOpts?.max_output_tokens).toBeLessThan(8192);
   });
 });

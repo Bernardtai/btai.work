@@ -21,14 +21,14 @@ export const KNOWLEDGE_BRIEF_CONTRACT = {
   steps: [
     {
       step_order: 1,
-      worker_id: 'researcher.junior.deepseek-v4-flash',
+      worker_id: 'researcher.junior.glm-4.7-flash',
       writes_mime: 'text/markdown; charset=utf-8',
       reads: ['user_input'],
       writes: ['source-assumption-ledger.md'],
     },
     {
       step_order: 2,
-      worker_id: 'writer.mid.gemini-3.5-flash-lite',
+      worker_id: 'writer.mid.glm-4.7-flash',
       writes_mime: 'text/markdown; charset=utf-8',
       reads: ['user_input', 'source-assumption-ledger.md'],
       writes: ['brief.md'],

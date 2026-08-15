@@ -95,6 +95,8 @@ function briefFromFixture(f: DocumentProposalFixture) {
     scale: '1200',
     constraints: { format: 'docx', word_count: '1200' },
     confirmed: true,
+    research_kind: null,
+    source_refused: false,
   };
 }
 

@@ -168,6 +168,8 @@ describe('applyTypedSourceImageTransform', () => {
       true,
     );
     expect(brief.goals.transform).toBe(true);
-    expect(missingBriefFields(brief)).not.toContain('scale');
+    expect(missingBriefFields(brief, { ready_image: true, ready_video: false, ready_document: false })).toContain(
+      'scale',
+    );
   });
 });

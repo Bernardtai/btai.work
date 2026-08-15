@@ -3,7 +3,7 @@
  * Provider adapters must not touch D1 or wallet/ledger.
  */
 
-export type TextProviderName = 'openrouter' | 'runware';
+export type TextProviderName = 'openrouter' | 'runware' | 'workers-ai';
 
 export type TextInferenceMessage = {
   role: 'user' | 'assistant';
@@ -15,6 +15,8 @@ export type TextInferenceRequest = {
   systemPrompt?: string;
   messages: TextInferenceMessage[];
   maxOutputTokens?: number;
+  /** Per-call thinking. Grill turn should pass false; omit keeps adapter default (off). */
+  enableThinking?: boolean;
   temperature?: number;
   /** When set, providers request JSON / structured output. */
   jsonSchema?: Record<string, unknown>;
@@ -54,8 +56,8 @@ export type PlannerAttemptOutcome =
   | 'structured_invalid_json'
   | 'schema_invalid';
 
-export const PLANNER_ATTEMPT_TIMEOUT_MS = 12_000;
-export const PLANNER_OPERATION_DEADLINE_MS = 25_000;
+export const PLANNER_ATTEMPT_TIMEOUT_MS = 20_000;
+export const PLANNER_OPERATION_DEADLINE_MS = 40_000;
 
 export function classifyHttpStatus(status: number): PlannerAttemptOutcome {
   if (status === 401) return 'http_401_auth';

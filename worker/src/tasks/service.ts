@@ -29,6 +29,7 @@ import {
   type SnowSceneResult,
 } from '../providers/registry';
 import { isMockAiProvidersEnabled } from '../providers/mock-ai';
+import { resolveWorkersAiInferenceMode } from '../providers/workers-ai-mode';
 import { publishTaskMessage, resolveTaskQueuePublisher } from '../queue/publish';
 import {
   consumeQuote,
@@ -1095,6 +1096,8 @@ function resolveTaskProvider(env: Env): ProviderRegistry {
   return createLiveProviderRegistry({
     runwareApiKey: env.RUNWARE_API_KEY,
     openRouterApiKey: env.OPENROUTER_API_KEY,
+    workersAi: env.AI,
+    workersAiInferenceMode: env.WORKERS_AI_INFERENCE,
     videoProcessEnv: {
       VIDEO_PROCESSOR_HTTP_URL: env.VIDEO_PROCESSOR_HTTP_URL ?? env.SNOW_MUX_HTTP_URL,
       VIDEO_PROCESSOR: env.VIDEO_PROCESSOR ?? env.SNOW_MUX,
@@ -1507,6 +1510,77 @@ async function loadSnowSnapshotForTask(
   return snapshot;
 }
 
+/** Best-effort Quote snapshot for official catalog crews (bindings for text helpers). */
+async function loadCatalogSnapshotForTask(
+  db: D1Database,
+  taskId: string,
+): Promise<ExecutionSnapshot | null> {
+  const task = await db
+    .prepare(`SELECT quote_id FROM tasks WHERE id = ? LIMIT 1`)
+    .bind(taskId)
+    .first<{ quote_id: string | null }>();
+  if (!task?.quote_id) return null;
+
+  const quote = await db
+    .prepare(`SELECT route_snapshot_json FROM quotes WHERE id = ? LIMIT 1`)
+    .bind(task.quote_id)
+    .first<{ route_snapshot_json: string | null }>();
+  if (!quote?.route_snapshot_json) return null;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(quote.route_snapshot_json);
+  } catch {
+    return null;
+  }
+  if (!isCatalogStepsSnapshot(parsed as ExecutionSnapshot)) return null;
+  return parsed as ExecutionSnapshot;
+}
+
+function bindingsForRole(
+  snapshot: ExecutionSnapshot | null,
+  role: 'writer' | 'researcher' | 'quality_inspector',
+): ExecutionSnapshotCrewStep['allowed_bindings'] | undefined {
+  if (!snapshot?.crew_steps?.length) return undefined;
+  const step = snapshot.crew_steps.find((s) => {
+    const id = (s.worker_id || '').toLowerCase();
+    const cap = (s.capability || '').toLowerCase();
+    if (role === 'writer') {
+      return id.startsWith('writer.') || cap === 'writer' || cap === 'copywriter';
+    }
+    if (role === 'researcher') {
+      return id.startsWith('researcher.') || cap === 'researcher';
+    }
+    return (
+      id.startsWith('quality_inspector.') ||
+      cap === 'quality_inspector' ||
+      cap === 'qa'
+    );
+  });
+  const bindings = step?.allowed_bindings;
+  return Array.isArray(bindings) && bindings.length > 0 ? bindings : undefined;
+}
+
+async function officialTextBindingOpts(
+  env: Env,
+  taskId: string,
+): Promise<{
+  textBindings?: ExecutionSnapshotCrewStep['allowed_bindings'];
+  writerBindings?: ExecutionSnapshotCrewStep['allowed_bindings'];
+  researcherBindings?: ExecutionSnapshotCrewStep['allowed_bindings'];
+  qiBindings?: ExecutionSnapshotCrewStep['allowed_bindings'];
+}> {
+  const snap = await loadCatalogSnapshotForTask(env.DB, taskId);
+  const writerBindings = bindingsForRole(snap, 'writer');
+  const researcherBindings = bindingsForRole(snap, 'researcher');
+  const qiBindings = bindingsForRole(snap, 'quality_inspector');
+  return {
+    ...(writerBindings ? { textBindings: writerBindings, writerBindings } : {}),
+    ...(researcherBindings ? { researcherBindings } : {}),
+    ...(qiBindings ? { qiBindings } : {}),
+  };
+}
+
 async function runSnowTask(
   env: Env,
   taskId: string,
@@ -1697,8 +1771,10 @@ async function runPdfTask(
     await insertTaskEvent(env.DB, taskId, 'step.succeeded', step.id);
   }
 
+  const textOpts = await officialTextBindingOpts(env, taskId);
   const result = await provider.runPdfStudio({
     ...input,
+    ...textOpts,
     task_id: taskId,
   });
   const artifactType = result.artifact_type === 'pdf' ? 'pdf' : 'docx';
@@ -1745,8 +1821,10 @@ async function runIdeaToVideoTask(
     .bind(taskId)
     .all<{ id: string; step_order: number }>();
 
+  const textOpts = await officialTextBindingOpts(env, taskId);
   const result = await provider.runIdeaToVideoConcept({
     ...input,
+    ...textOpts,
     task_id: taskId,
     user_id: userId,
   });
@@ -1829,8 +1907,10 @@ async function runSocialPostTask(
     .bind(taskId)
     .all<{ id: string; step_order: number }>();
 
+  const textOpts = await officialTextBindingOpts(env, taskId);
   const result = await provider.runSocialPostPack({
     text: input.text,
+    ...textOpts,
     task_id: taskId,
     max_provider_usd: Number(process.env.BTAI_SOCIAL_HARD_CAP_USD) || 0.25,
     spent_provider_usd: Number(process.env.BTAI_SAMPLE_SPENT_USD) || 0,
@@ -2154,8 +2234,10 @@ async function runIllustratedPdfTask(
     .bind(taskId)
     .all<{ id: string; step_order: number }>();
 
+  const textOpts = await officialTextBindingOpts(env, taskId);
   const result = await provider.runIllustratedPdfStudio({
     text: input.text,
+    ...textOpts,
     task_id: taskId,
     max_provider_usd: Number(process.env.BTAI_ILLUSTRATED_PDF_HARD_CAP_USD) || 0.2,
     spent_provider_usd: Number(process.env.BTAI_SAMPLE_SPENT_USD) || 0,
@@ -2378,8 +2460,10 @@ async function runQaBriefTask(
     .bind(taskId)
     .all<{ id: string; step_order: number }>();
 
+  const textOpts = await officialTextBindingOpts(env, taskId);
   const result = await provider.runQaBriefPack({
     text: input.text,
+    ...textOpts,
     task_id: taskId,
     max_provider_usd: Number(process.env.BTAI_QA_BRIEF_HARD_CAP_USD) || 0.05,
     spent_provider_usd: Number(process.env.BTAI_SAMPLE_SPENT_USD) || 0,
@@ -2483,8 +2567,10 @@ async function runBrandVisualTask(
     .bind(taskId)
     .all<{ id: string; step_order: number }>();
 
+  const textOpts = await officialTextBindingOpts(env, taskId);
   const result = await provider.runBrandVisualDraft({
     text: input.text,
+    ...textOpts,
     task_id: taskId,
     max_provider_usd: Number(process.env.BTAI_BRAND_VISUAL_HARD_CAP_USD) || 0.12,
     spent_provider_usd: Number(process.env.BTAI_SAMPLE_SPENT_USD) || 0,
@@ -2596,8 +2682,10 @@ async function runKnowledgeBriefTask(
     .bind(taskId)
     .all<{ id: string; step_order: number }>();
 
+  const textOpts = await officialTextBindingOpts(env, taskId);
   const result = await provider.runKnowledgeBrief({
     text: input.text,
+    ...textOpts,
     task_id: taskId,
     max_provider_usd: Number(process.env.BTAI_KNOWLEDGE_BRIEF_HARD_CAP_USD) || 0.05,
     spent_provider_usd: Number(process.env.BTAI_SAMPLE_SPENT_USD) || 0,
@@ -3065,7 +3153,20 @@ async function runCatalogStepsTask(
     } = await import('../providers/health');
 
     // Internal telemetry keeps raw provider/model; consumer envelope is sanitized.
-    const consumerMessage = sanitizeProviderErrorForConsumer(errorMessage);
+    // Pass worker/modality so text timeouts are NOT remapped to 影像供應商 copy.
+    const sanitizeOpts = {
+      workerId: workerRef,
+      modality:
+        typeof extra.modality === 'string'
+          ? (extra.modality as import('../providers/failure-classify').ConsumerErrorModality)
+          : undefined,
+      capability:
+        typeof extra.capability === 'string' ? String(extra.capability) : undefined,
+      outputModalities: Array.isArray(extra.output_modalities)
+        ? (extra.output_modalities as string[])
+        : undefined,
+    };
+    const consumerMessage = sanitizeProviderErrorForConsumer(errorMessage, sanitizeOpts);
     const consumerErrorCode = sanitizeErrorCodeForConsumer(errorCode);
 
     let failedOpaque = workerRef;
@@ -3399,10 +3500,17 @@ async function runCatalogStepsTask(
     }> = [];
     const markdownParts: string[] = [];
 
-    for (const readId of reads) {
+    const imageReadIds = [
+      ...reads,
+      ...bus.availableIds().filter((id) =>
+        reads.some((r) => id.startsWith(`${r}_`) && id !== r),
+      ),
+    ].filter((id, i, arr) => arr.indexOf(id) === i);
+
+    for (const readId of imageReadIds) {
       const art = bus.get(readId);
       if (!art) continue;
-      if (art.text?.trim() && !isImageStep) markdownParts.push(art.text);
+      if (art.text?.trim() && !isImageStep && reads.includes(readId)) markdownParts.push(art.text);
       if (!art.r2_key) continue;
       const mime = (art.mime || '').toLowerCase();
       if (!mime.startsWith('image/')) continue;
@@ -3419,7 +3527,8 @@ async function runCatalogStepsTask(
             artifact_id: readId,
             mime,
             placement: { after_block: imagesForAssemble.length },
-            alt: readId,
+            // Never use artifact ids (step_3_output) as visible captions.
+            alt: `圖 ${imagesForAssemble.length + 1}`,
             bytes,
           });
         }
@@ -3458,6 +3567,8 @@ async function runCatalogStepsTask(
       assets: env.ASSETS,
       openRouterApiKey: isMockAiProvidersEnabled(env) ? undefined : env.OPENROUTER_API_KEY,
       runwareApiKey: env.RUNWARE_API_KEY,
+      workersAi: env.AI,
+      workersAiInferenceMode: resolveWorkersAiInferenceMode(env.WORKERS_AI_INFERENCE),
       mockAiProviders: isMockAiProvidersEnabled(env),
       capturedCreditsSoFar: capturedCredits,
       onProgress: async (phase, detail) => {
@@ -3469,10 +3580,21 @@ async function runCatalogStepsTask(
     });
 
     if (!result.ok) {
-      await failStep(step, executeWorkerId, result.error_code, result.error_message, {
+      const outs = catalogWorker?.output_modalities ?? [];
+      const modalityHint = isImageStep
+        ? 'image'
+        : outs.includes('video')
+          ? 'video'
+          : outs.includes('text') ||
+              /^(writer|researcher|quality_inspector|planner)\./i.test(executeWorkerId)
+            ? 'text'
+            : undefined;
+      await failStep(step, executeWorkerId, result.error_code || 'STEP_FAILED', result.error_message || result.error_code || 'STEP_FAILED', {
         captured_credits_so_far: result.captured_credits_so_far,
         rerun_hint: result.rerun_hint,
         details: result.details ?? null,
+        ...(modalityHint ? { modality: modalityHint } : {}),
+        ...(outs.length ? { output_modalities: outs } : {}),
       });
       return;
     }
@@ -3498,6 +3620,32 @@ async function runCatalogStepsTask(
         r2_key: result.artifact_key,
         text: result.artifact_text,
       });
+    }
+    const extraArts = result.extra_artifacts ?? [];
+    const extraWriteIds: string[] = [];
+    for (let i = 0; i < extraArts.length; i += 1) {
+      const extra = extraArts[i]!;
+      const extraId = `${writeId}_${i + 2}`;
+      extraWriteIds.push(extraId);
+      bus.put({
+        id: extraId,
+        mime: normalizeMime(extra.mime) || 'image/png',
+        r2_key: extra.artifact_key,
+        meta: {
+          worker_id: executeWorkerId,
+          step_order: step.step_order,
+          extra: true,
+          label: extra.label ?? `圖 ${i + 2}`,
+        },
+      });
+    }
+    if (extraWriteIds.length) {
+      for (const later of stepPlans) {
+        if (later.step_order <= step.step_order) continue;
+        const laterReads = later.reads ?? [];
+        if (!laterReads.includes(writeId)) continue;
+        later.reads = [...laterReads, ...extraWriteIds.filter((id) => !laterReads.includes(id))];
+      }
     }
 
     const stepArtifactId = await createArtifact(

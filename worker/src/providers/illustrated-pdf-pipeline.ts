@@ -7,17 +7,25 @@
 import { createOpenRouterTextProvider } from './text/openrouter';
 import { createRunwareTextProvider } from './text/runware';
 import {
+  completeCatalogText,
+  hasCatalogTextBindings,
+  resolvePipelineTextBindings,
+} from './text/catalog-text';
+import type { PipelineTextProviderOptions } from './text/pipeline-text-options';
+import { withDocumentIrGuardrails, OFFICIAL_TEXT_MAX_OUTPUT_TOKENS } from './text/official-text-rules';
+import {
   createRunwareClient,
   resolveSeedreamImageSize,
   uuidFromSeed,
 } from './runware';
 import type { ProviderUsage } from './registry';
 import type { TextInferenceCompletion } from './text/types';
-import { manifestFromMarkdown } from '../skills/document-manifest';
+import { manifestFromDocumentIR, resolveWriterDocument } from '../skills/document-ir';
 import { assembleManifestToPdf } from '../skills/handlers/pdf-illustrated';
 import { ILLUSTRATED_PDF_IMAGE_CAP } from '../catalog/illustrated-pdf-contract';
 import { mockPngBytes } from './mock-ai';
 
+/** Legacy fallback when bindings not provided. */
 const RUNWARE_WRITER_MODEL = 'deepseek:v4@flash';
 const OPENROUTER_WRITER_MODEL = 'google/gemini-3.5-flash-lite';
 const IMAGE_MODEL = 'bytedance:seedream@5.0-lite';
@@ -25,12 +33,9 @@ const IMAGE_MODEL = 'bytedance:seedream@5.0-lite';
 const TEXT_USD_PER_M_INPUT = 0.076;
 const TEXT_USD_PER_M_OUTPUT = 0.153;
 
-export interface IllustratedPdfPipelineInput {
+export interface IllustratedPdfPipelineInput extends PipelineTextProviderOptions {
   text?: string;
-  openRouterApiKey?: string;
-  runwareApiKey?: string;
   taskId?: string;
-  fetchImpl?: typeof fetch;
   maxProviderUsd?: number;
   spentProviderUsd?: number;
   /** Override image count for tests / live sample (≤ ILLUSTRATED_PDF_IMAGE_CAP). */
@@ -66,23 +71,14 @@ function estimateTextUsd(inputTokens: number, outputTokens: number): number {
 }
 
 function buildWriterPrompt(brief: string): string {
-  return `You write a short illustrated PDF outline in Markdown for a shareable finalize PDF (not an editable Word source).
+  return `You write a short illustrated PDF outline as DocumentIR JSON (finalize PDF, not editable Word).
 
-Rules:
-- Output Markdown only (no code fences, no AI meta commentary, no model/provider names).
-- Structure:
-  # Title
-  ## Overview
-  2–4 short paragraphs
-  ## Highlights
-  - 3–5 bullet points
-  ## Illustration notes
-  - Illus 1: one concrete visual sentence
-  - Illus 2: one concrete visual sentence
-- Language matches the brief (default English for extractable Latin text).
-- Do not claim live metrics, ratings, or popularity. Fictional brands only when branding is needed.
-- Keep total under ~900 words. Mark clearly this is a finalized illustrated PDF, not editable source.
-- When the brief describes an outdoor courtyard / weekend market: Illustration notes MUST depict outdoor scenes (courtyard, stalls, string lights, produce tables outdoors). Do NOT describe indoor cafe bars, interior dining rooms, or coffee-shop counters.
+Required blocks:
+- heading level 1 title
+- heading level 2 "Overview" + 2–4 paragraphs
+- heading level 2 "Highlights" + list (3–5 items)
+- exactly ${ILLUSTRATED_PDF_IMAGE_CAP} figure blocks with image_ref "illus-1", "illus-2", … and concrete outdoor/visual captions when the brief is about outdoor markets/courtyards
+Do not invent live metrics. When the brief describes outdoor courtyard / weekend market: figure captions MUST be outdoor (courtyard, stalls, string lights). Do NOT describe indoor cafe bars.
 
 Brief:
 ${brief}`;
@@ -92,9 +88,31 @@ async function completeWriter(input: IllustratedPdfPipelineInput, brief: string)
   written: TextInferenceCompletion;
   provider: string;
 }> {
-  const systemPrompt =
-    'Write illustrated PDF outlines in Markdown. No model names. No fake metrics. Finalize PDF copy only.';
+  const systemPrompt = withDocumentIrGuardrails(
+    'Write illustrated PDF DocumentIR JSON. No model names. No fake metrics. Finalize PDF copy only.',
+  );
   const messages = [{ role: 'user' as const, content: buildWriterPrompt(brief) }];
+  const bindings = resolvePipelineTextBindings(
+    input.textBindings ?? input.writerBindings,
+    input.workersAi,
+  );
+
+  if (hasCatalogTextBindings(bindings)) {
+    const written = await completeCatalogText({
+      bindings: bindings!,
+      systemPrompt,
+      messages,
+      maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
+      temperature: 0.4,
+      openRouterApiKey: input.openRouterApiKey,
+      runwareApiKey: input.runwareApiKey,
+      workersAi: input.workersAi,
+      workersAiInferenceMode: input.workersAiInferenceMode,
+      fetchImpl: input.fetchImpl,
+      referer: input.referer,
+    });
+    return { written, provider: written.provider };
+  }
 
   if (input.runwareApiKey) {
     const rw = createRunwareTextProvider({
@@ -106,7 +124,7 @@ async function completeWriter(input: IllustratedPdfPipelineInput, brief: string)
         model: RUNWARE_WRITER_MODEL,
         systemPrompt,
         messages,
-        maxOutputTokens: 1600,
+        maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
         temperature: 0.4,
       }),
       provider: 'runware',
@@ -122,7 +140,7 @@ async function completeWriter(input: IllustratedPdfPipelineInput, brief: string)
         model: OPENROUTER_WRITER_MODEL,
         systemPrompt,
         messages,
-        maxOutputTokens: 1600,
+        maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
         temperature: 0.4,
       }),
       provider: 'openrouter',
@@ -136,6 +154,12 @@ function extractIllustrationDirections(markdown: string, count: number): string[
   const re = /Illus\s*\d+\s*:\s*(.+)$/gim;
   let m: RegExpExecArray | null;
   while ((m = re.exec(markdown)) && dirs.length < count) {
+    const line = m[1]!.trim();
+    if (line) dirs.push(line);
+  }
+  // Also pull figure captions from IR-style markdown (*[Figure: …]*)
+  const figRe = /\*\[Figure:\s*(.+?)\]\*/gim;
+  while ((m = figRe.exec(markdown)) && dirs.length < count) {
     const line = m[1]!.trim();
     if (line) dirs.push(line);
   }
@@ -174,15 +198,26 @@ export async function runIllustratedPdfPipeline(
   }
 
   const { written, provider: textProvider } = await completeWriter(input, brief);
-  const outline = written.text?.trim();
-  if (!outline || outline.length < 80) throw new Error('ILLUSTRATED_PDF_OUTLINE_EMPTY');
+  const raw = written.text?.trim();
+  if (!raw || raw.length < 40) throw new Error('ILLUSTRATED_PDF_OUTLINE_EMPTY');
+  const resolved = resolveWriterDocument(raw, { title: 'Illustrated PDF', locale: 'en' });
+  const outline = resolved.markdown;
+  if (outline.length < 40) throw new Error('ILLUSTRATED_PDF_OUTLINE_EMPTY');
   const inputTokens = written.inputTokens ?? Math.ceil(brief.length / 4);
-  const outputTokens = written.outputTokens ?? Math.ceil(outline.length / 4);
+  const outputTokens = written.outputTokens ?? Math.ceil(raw.length / 4);
   let costUsd = written.costUsd ?? estimateTextUsd(inputTokens, outputTokens);
 
   const taskId = input.taskId ?? crypto.randomUUID();
   const outlineKey = `users/sample/artifacts/${taskId}/outline.md`;
-  const directions = extractIllustrationDirections(outline, imageCount);
+
+  const figureCaptions = resolved.ir.blocks
+    .filter((b): b is Extract<typeof b, { kind: 'figure' }> => b.kind === 'figure')
+    .map((b) => b.caption);
+  const directions =
+    figureCaptions.length >= imageCount
+      ? figureCaptions.slice(0, imageCount)
+      : extractIllustrationDirections(outline, imageCount);
+
   const rw = createRunwareClient({
     apiKey: input.runwareApiKey,
     fetchImpl: input.fetchImpl,
@@ -219,20 +254,15 @@ export async function runIllustratedPdfPipeline(
     });
   }
 
-  const titleMatch = outline.match(/^#\s+(.+)$/m);
-  const title = (titleMatch?.[1] ?? 'Illustrated PDF').trim().slice(0, 120);
+  const manifestImages = images.map((img, idx) => ({
+    artifact_id: `illus-${idx + 1}`,
+    mime: 'image/png' as const,
+    placement: { after_block: idx },
+    alt: img.alt,
+    bytes: img.bytes,
+  }));
   const pdfBytes = await assembleManifestToPdf(
-    manifestFromMarkdown(outline, {
-      title,
-      locale: 'en',
-      images: images.map((img, idx) => ({
-        artifact_id: `illus_${idx + 1}`,
-        mime: 'image/png' as const,
-        placement: { after_block: idx },
-        alt: img.alt,
-        bytes: img.bytes,
-      })),
-    }),
+    manifestFromDocumentIR(resolved.ir, manifestImages),
   );
   const head = new TextDecoder().decode(pdfBytes.slice(0, 5));
   if (head !== '%PDF-') throw new Error('ILLUSTRATED_PDF_INVALID_MAGIC');
@@ -309,21 +339,25 @@ export async function mockIllustratedPdfPipelineAsync(
   brief: string,
 ): Promise<IllustratedPdfPipelineResult> {
   const base = mockIllustratedPdfPipeline(brief);
+  const resolved = resolveWriterDocument(base.outline_markdown, {
+    title: 'Community Cafe Weekend',
+    locale: 'en',
+  });
   const pdfBytes = await assembleManifestToPdf(
-    manifestFromMarkdown(base.outline_markdown, {
-      title: 'Community Cafe Weekend',
-      locale: 'en',
-      images: base.images.map((img, idx) => ({
-        artifact_id: `illus_${idx + 1}`,
+    manifestFromDocumentIR(
+      resolved.ir,
+      base.images.map((img, idx) => ({
+        artifact_id: `illus-${idx + 1}`,
         mime: 'image/png' as const,
         placement: { after_block: idx },
         alt: img.alt,
         bytes: img.bytes,
       })),
-    }),
+    ),
   );
   return {
     ...base,
+    outline_markdown: resolved.markdown,
     pdf_bytes: pdfBytes,
     page_count: countPdfPages(pdfBytes),
   };

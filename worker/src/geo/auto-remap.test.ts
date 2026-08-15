@@ -26,7 +26,7 @@ describe('auto-remap · autoRemapDeniedWorkers', () => {
     geoShadowHK = geoContextFromMockCountry('HK', 'shadow');
   });
 
-  it('auto-remaps a geo-denied Gemini writer → DeepSeek under enforce+HK', async () => {
+  it('auto-remaps a geo-denied Gemini writer → GLM under enforce+HK', async () => {
     const geminiRef = await opaqueWorkerRef('writer.mid.gemini-3.5-flash-lite');
     const result = await autoRemapDeniedWorkers({
       planSteps: [makePlanStep('writer.mid.gemini-3.5-flash-lite', geminiRef)],
@@ -40,16 +40,16 @@ describe('auto-remap · autoRemapDeniedWorkers', () => {
     expect(remap.original_worker_ref).toBe(geminiRef);
     expect(remap.capability_class).toBe('writer');
     expect(remap.notice).toBe(true);
-    // The remapped ref should resolve to DeepSeek
+    // The remapped ref should resolve to GLM (Cloudflare-first asia-safe default)
     const { resolveWorkerRef } = await import('../catalog/resolve-worker-ref');
     const resolved = await resolveWorkerRef(catalog, remap.remapped_worker_ref);
-    expect(resolved?.worker_id).toBe('writer.mid.deepseek-v4-flash');
+    expect(resolved?.worker_id).toBe('writer.mid.glm-4.7-flash');
     expect(result.remaining_denied).toHaveLength(0);
   });
 
   it('leaps over non-runtime-ready workers when building candidate pool', async () => {
     const geminiRef = await opaqueWorkerRef('writer.mid.gemini-3.5-flash-lite');
-    // The seed catalog has gemini denied under HK, deepseek is the eligible one.
+    // The seed catalog has gemini denied under HK; GLM is the preferred asia-safe writer.
     const result = await autoRemapDeniedWorkers({
       planSteps: [makePlanStep('writer.mid.gemini-3.5-flash-lite', geminiRef)],
       workers: catalog.workers.filter((w) => w.runtime_ready !== false),

@@ -98,11 +98,40 @@ export function resolveWorkerStep(
   };
 }
 
-/** Pick preferred OpenRouter binding (priority asc), else first binding. */
+/**
+ * Pick preferred binding by catalog priority (ASC), then cost basis.
+ * No OpenRouter privilege — Cloudflare-first when workers-ai is priority 1.
+ */
 export function pickPreferredBinding(resolved: ResolvedWorkerStep) {
-  const sorted = [...resolved.bindings].sort(
-    (a, b) => (a.priority ?? 99) - (b.priority ?? 99),
-  );
-  const openrouter = sorted.find((b) => b.provider === 'openrouter');
-  return openrouter ?? sorted[0] ?? null;
+  const sorted = [...resolved.bindings].sort((a, b) => {
+    const pa = a.priority ?? 99;
+    const pb = b.priority ?? 99;
+    if (pa !== pb) return pa - pb;
+    const ca =
+      (Number(a.cost_basis_usd_per_m_prompt) || 0) +
+      (Number(a.cost_basis_usd_per_m_completion) || 0);
+    const cb =
+      (Number(b.cost_basis_usd_per_m_prompt) || 0) +
+      (Number(b.cost_basis_usd_per_m_completion) || 0);
+    return ca - cb;
+  });
+  return sorted[0] ?? null;
+}
+
+/** All bindings ordered for Lane B attempts (priority ASC, then cost). */
+export function orderBindingsByPriority(
+  bindings: ResolvedWorkerStep['bindings'],
+): ResolvedWorkerStep['bindings'] {
+  return [...bindings].sort((a, b) => {
+    const pa = a.priority ?? 99;
+    const pb = b.priority ?? 99;
+    if (pa !== pb) return pa - pb;
+    const ca =
+      (Number(a.cost_basis_usd_per_m_prompt) || 0) +
+      (Number(a.cost_basis_usd_per_m_completion) || 0);
+    const cb =
+      (Number(b.cost_basis_usd_per_m_prompt) || 0) +
+      (Number(b.cost_basis_usd_per_m_completion) || 0);
+    return ca - cb;
+  });
 }

@@ -13,7 +13,7 @@
 | MIME drift | Upload 接受 PDF／DOCX；Chat UI／ownership 僅 jpeg／png／md／txt；webp ownership 有、upload／UI 無 |
 | Planner 盲 | `runTurn` 只傳 `userText`／history／brief；附件內容不進模型 |
 | Extract | born-digital PDF／DOCX local only；無 OCR；XLSX／PPTX 讀寫鏈不完整 |
-| Write | `document_assembler` runtime_ready＝pdf｜docx；xlsx／pptx＝capability gap |
+| Write | `document_assembler` runtime_ready＝pdf｜docx｜xlsx｜pptx（Workers-safe OOXML；XLSX／PPTX 為結構化薄輸出） |
 | Provider | DeepSeek text-only；`wrangler` **無** `AI` binding；toMarkdown 需帳號配置 |
 
 ---

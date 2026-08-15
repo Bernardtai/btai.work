@@ -29,6 +29,8 @@ describe('proposal studio DOCX primary artifact', () => {
       ),
     );
     const text = new TextDecoder().decode(bytes);
+    expect(text).toContain('word/styles.xml');
+    expect(text).toContain('word/numbering.xml');
     expect(text).toContain('w:val="Heading1"');
     expect(text).toContain('w:val="Heading2"');
     expect(text).toContain('w:val="Heading3"');

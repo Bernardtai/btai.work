@@ -141,3 +141,33 @@ export function localizedReadySummary(
 export function localeFromUserText(userText: string): PlannerContentLocale {
   return detectPlannerContentLocale(userText);
 }
+
+/**
+ * Resolve Grill/planner locale from several texts.
+ * Walks parts in order (latest first). A clear trad>simp or simp>trad wins.
+ * Unmarked CJK (no marker majority) skips to the next part — so a short
+ * choice label like 「文獻整理」does not flip a zh-TW session to zh-CN.
+ */
+export function resolvePlannerContentLocale(
+  parts: Array<string | null | undefined>,
+  fallback?: PlannerContentLocale,
+): PlannerContentLocale {
+  let sawCjk = false;
+  let sawEn = false;
+  for (const raw of parts) {
+    const trimmed = (raw ?? '').trim();
+    if (!trimmed) continue;
+    if (!/[\u4e00-\u9fff]/.test(trimmed)) {
+      sawEn = true;
+      continue;
+    }
+    sawCjk = true;
+    const simp = trimmed.match(SIMP_MARKERS)?.length ?? 0;
+    const trad = trimmed.match(TRAD_MARKERS)?.length ?? 0;
+    if (trad > simp) return 'zh-TW';
+    if (simp > trad) return 'zh-CN';
+  }
+  if (sawCjk && (fallback === 'zh-TW' || fallback === 'zh-CN')) return fallback;
+  if (!sawCjk && sawEn) return 'en';
+  return fallback ?? 'zh-CN';
+}

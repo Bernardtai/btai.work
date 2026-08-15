@@ -1,11 +1,12 @@
+import { inferCapabilityFamily, workerBudgetFor } from './capability-family';
 import {
+  buildDeterministicConvertCrewPlan,
   buildDeterministicI2iCrewPlan,
   buildDeterministicI2vCrewPlan,
   buildDeterministicPdfCrewPlanResult,
   buildDeterministicT2iCrewPlan,
-  pickTextAuthor,
+  buildDeterministicTextCrewPlan,
 } from './deterministic-draft';
-import { buildWriterStepContext } from './step-context';
 import type { SessionBrief } from './session-brief';
 import {
   briefIsDocx,
@@ -97,8 +98,19 @@ export function compileSemanticSkeleton(
         };
   }
 
-  // Image transform / I2I — typed goals only (no language keyword routing).
+  // Image transform — crop/convert is a single local converter; restyle stays I2I editor.
   if (brief.goals.transform && wantsImage && !wantsDocument && !wantsVideo) {
+    const family = inferCapabilityFamily(brief) ?? 'transform_still';
+    const budget = workerBudgetFor(family, brief);
+    if (budget.roles.length === 1 && budget.roles[0] === 'image_converter') {
+      const plan = buildDeterministicConvertCrewPlan(summary, allowlist, { brief });
+      return plan
+        ? { kind: 'skeleton', plan }
+        : {
+            kind: 'capability_gap',
+            message: 'No healthy runtime-ready image converter can cover this crop/convert request.',
+          };
+    }
     const plan = buildDeterministicI2iCrewPlan(summary, allowlist, { brief });
     return plan
       ? { kind: 'skeleton', plan }
@@ -119,32 +131,15 @@ export function compileSemanticSkeleton(
   }
 
   if (wantsText && !wantsImage && !wantsVideo) {
-    const writer = pickTextAuthor(allowlist);
-    if (!writer) {
-      return {
-        kind: 'capability_gap',
-        message: 'No healthy runtime-ready writer can cover this request.',
-      };
-    }
-    const context = buildWriterStepContext(brief);
-    return {
-      kind: 'skeleton',
-      plan: {
-        title: 'Writing crew',
-        description: brief.content_topic ?? 'Text deliverable',
-        steps: [
-          {
-            worker_ref: writer.worker_ref,
-            role_label: writer.role_title,
-            prompt: context.prompt,
-            reads: ['user_input'],
-            writes: ['step_1_output'],
-            expected_input: 'text',
-            expected_output: 'text',
-          },
-        ],
-      },
-    };
+    const plan = buildDeterministicTextCrewPlan(summary, allowlist, { brief });
+    return plan
+      ? { kind: 'skeleton', plan }
+      : {
+          kind: 'capability_gap',
+          message: brief.goals.research
+            ? 'No healthy runtime-ready researcher/writer pair can cover this request.'
+            : 'No healthy runtime-ready writer can cover this request.',
+        };
   }
 
   // Mixed text+image without a document and transform chains remain free-draft

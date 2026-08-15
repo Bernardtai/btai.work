@@ -15,6 +15,8 @@ import { ApiError, api, uploadFile, type CrewSummary, type Quote } from '../lib/
 import { resolveCrewTitle } from '../lib/crewDisplay';
 import { crewPath, liveTaskPath } from '../lib/routes';
 import { formatCredits, t } from '../i18n';
+import { track } from '../lib/crewRunRegistry';
+import { ensureCrewNotificationPermission } from '../lib/crewFinishNotification';
 import {
   getMyCrewBySlug,
   mockUserCrewToSummary,
@@ -147,6 +149,11 @@ export function RunPage() {
 
   const handleSubmit = async () => {
     if (!quote || !crewId) return;
+    try {
+      await ensureCrewNotificationPermission();
+    } catch {
+      // Permission prompt failure must not block the run.
+    }
     setSubmitting(true);
     try {
       const assetIds = [assetId, audioAssetId].filter(Boolean) as string[];
@@ -156,6 +163,11 @@ export function RunPage() {
           asset_ids: assetIds.length ? assetIds : undefined,
           text: brief.trim() || undefined,
         },
+      });
+      track({
+        taskId: task.id,
+        url: liveTaskPath(task.id),
+        crewTitle: crew ? resolveCrewTitle(locale, crew) : undefined,
       });
       await refreshBootstrap();
       toast({ variant: 'success', title: t(locale, 'run.started') });

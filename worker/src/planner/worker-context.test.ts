@@ -11,17 +11,27 @@ const DAY1_IDS = [
   'researcher.senior.gemini-3.1-pro-preview',
   'writer.mid.gemini-3.5-flash-lite',
   'writer.mid.deepseek-v4-flash',
+  'writer.mid.glm-4.7-flash',
+  'researcher.junior.glm-4.7-flash',
+  'quality_inspector.junior.glm-4.7-flash',
   'text_normalizer.utility.local',
   'transcript_cleaner.utility.local',
   'quality_inspector.junior.deepseek-v4-flash',
   'document_assembler.utility.local',
   'animator.mid.seedance-2.0-fast',
   'graphic_designer.junior.seedream-5.0-lite',
+  'graphic_designer.junior.flux-1-schnell',
   'image_editor.mid.riverflow-2.0-fast',
   'image_converter.utility.local',
   'image_extender.utility.runware',
   'video_processor.utility.local',
 ] as const;
+
+function countPublicRuntimeReady(seed: ReturnType<typeof loadSeedCatalog>): number {
+  return seed.workers.filter(
+    (w) => w.runtime_ready === true && w.visibility !== 'internal',
+  ).length;
+}
 
 describe('listPlannerWorkerContext', () => {
   let db: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -38,14 +48,15 @@ describe('listPlannerWorkerContext', () => {
     const allowlist = await listPlannerWorkerContext(db, { environment: 'test' });
 
     // Empty allowlist incorrectly triggers build-crew capability_gap.
+    // Internal workers (e.g. planner.assistant.*) are excluded from allowlist.
     expect(allowlist.length).toBeGreaterThan(0);
-    expect(allowlist.length).toBe(countRuntimeReadyWorkers(seed));
+    expect(allowlist.length).toBe(countPublicRuntimeReady(seed));
 
     for (const entry of allowlist) {
       expect(entry.worker_ref).toMatch(/^wkr_[a-f0-9]{24}$/);
       expect(entry.role_title.trim().length).toBeGreaterThan(0);
-      // Never leak model/provider ids into planner context.
-      expect(JSON.stringify(entry)).not.toMatch(/deepseek\/|openrouter|runware:/i);
+      // Never leak provider route strings into planner context.
+      expect(JSON.stringify(entry)).not.toMatch(/deepseek\/|openrouter|runware:|@cf\//i);
     }
   });
 
@@ -81,7 +92,9 @@ describe('listPlannerWorkerContext', () => {
     const seed = loadSeedCatalog();
 
     const readyIds = new Set(
-      seed.workers.filter((w) => w.runtime_ready === true).map((w) => w.id),
+      seed.workers
+        .filter((w) => w.runtime_ready === true && w.visibility !== 'internal')
+        .map((w) => w.id),
     );
     expect(readyIds.size).toBe(DAY1_IDS.length);
     for (const id of DAY1_IDS) {

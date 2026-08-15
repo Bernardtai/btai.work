@@ -1,4 +1,5 @@
 import type { ExecutionSnapshot } from '../pricing/service';
+import type { CatalogTextBinding } from './text/catalog-text';
 import {
   createHttpVideoProcessBackend,
   createMockVideoProcessBackend,
@@ -8,6 +9,13 @@ import {
 } from '../media/video-process-runtime';
 import { createOpenRouterTextProvider } from './text/openrouter';
 import { createRunwareTextProvider } from './text/runware';
+import { createWorkersAiTextProvider } from './text/workers-ai';
+import type { WorkersAiBinding } from './ai-binding';
+import {
+  resolveWorkersAiInferenceMode,
+  type WorkersAiInferenceMode,
+  workersAiInferenceEnabled,
+} from './workers-ai-mode';
 import { runSnowPfullPipeline } from './snow-pipeline';
 import { runProposalLivePipeline } from './proposal-pipeline';
 import { runIdeaToVideoLivePipeline } from './idea-to-video-pipeline';
@@ -99,6 +107,8 @@ export interface PdfStudioInput {
   task_id?: string;
   max_provider_usd?: number;
   spent_provider_usd?: number;
+  textBindings?: CatalogTextBinding[];
+  writerBindings?: CatalogTextBinding[];
 }
 
 export interface IdeaToVideoInput {
@@ -107,6 +117,9 @@ export interface IdeaToVideoInput {
   user_id?: string;
   max_provider_usd?: number;
   spent_provider_usd?: number;
+  textBindings?: CatalogTextBinding[];
+  writerBindings?: CatalogTextBinding[];
+  researcherBindings?: CatalogTextBinding[];
 }
 
 export interface SocialPostInput {
@@ -114,6 +127,8 @@ export interface SocialPostInput {
   task_id?: string;
   max_provider_usd?: number;
   spent_provider_usd?: number;
+  textBindings?: CatalogTextBinding[];
+  writerBindings?: CatalogTextBinding[];
 }
 
 export interface IllustratedPdfInput {
@@ -122,6 +137,8 @@ export interface IllustratedPdfInput {
   max_provider_usd?: number;
   spent_provider_usd?: number;
   image_count?: number;
+  textBindings?: CatalogTextBinding[];
+  writerBindings?: CatalogTextBinding[];
 }
 
 export interface PhotoRestyleInput {
@@ -145,6 +162,9 @@ export interface QaBriefInput {
   task_id?: string;
   max_provider_usd?: number;
   spent_provider_usd?: number;
+  textBindings?: CatalogTextBinding[];
+  writerBindings?: CatalogTextBinding[];
+  qiBindings?: CatalogTextBinding[];
 }
 
 export interface BrandVisualInput {
@@ -152,6 +172,8 @@ export interface BrandVisualInput {
   task_id?: string;
   max_provider_usd?: number;
   spent_provider_usd?: number;
+  textBindings?: CatalogTextBinding[];
+  writerBindings?: CatalogTextBinding[];
 }
 
 export interface KnowledgeBriefInput {
@@ -159,6 +181,9 @@ export interface KnowledgeBriefInput {
   task_id?: string;
   max_provider_usd?: number;
   spent_provider_usd?: number;
+  textBindings?: CatalogTextBinding[];
+  writerBindings?: CatalogTextBinding[];
+  researcherBindings?: CatalogTextBinding[];
 }
 
 export interface DocumentIntelligenceInput {
@@ -497,6 +522,10 @@ export function createMockProviderRegistry(): ProviderRegistry {
 export interface LiveProviderRegistryOptions {
   openRouterApiKey?: string;
   runwareApiKey?: string;
+  /** Workers AI binding for provider=workers-ai. */
+  workersAi?: WorkersAiBinding;
+  /** WORKERS_AI_INFERENCE mode; default off. */
+  workersAiInferenceMode?: WorkersAiInferenceMode | string;
   /** video_processor runtime env (VIDEO_PROCESSOR / VIDEO_PROCESSOR_HTTP_URL). */
   videoProcessEnv?: VideoProcessEnv;
   /** Override video_processor runtime for tests. */
@@ -518,6 +547,11 @@ export function createLiveProviderRegistry(
   const mock = createMockProviderRegistry();
   const allowTextFallback = opts.allowMockTextFallback !== false;
   const allowSnowFallback = opts.allowMockSnowFallback === true;
+  const workersAiMode = resolveWorkersAiInferenceMode(
+    typeof opts.workersAiInferenceMode === 'string'
+      ? opts.workersAiInferenceMode
+      : undefined,
+  );
 
   return {
     async runSnowScene(input) {
@@ -564,7 +598,11 @@ export function createLiveProviderRegistry(
     },
     async runPdfStudio(input) {
       const hasKeys =
-        Boolean(opts.runwareApiKey) || Boolean(opts.openRouterApiKey) || input.preserve_mode;
+        Boolean(opts.runwareApiKey) ||
+        Boolean(opts.openRouterApiKey) ||
+        Boolean(opts.workersAi) ||
+        input.preserve_mode ||
+        Boolean(input.textBindings?.length || input.writerBindings?.length);
       if (!hasKeys) {
         if (allowTextFallback) return mock.runPdfStudio(input);
         throw new Error('TEXT_PROVIDER_KEY_MISSING');
@@ -575,6 +613,10 @@ export function createLiveProviderRegistry(
           preserve_mode: input.preserve_mode,
           openRouterApiKey: opts.openRouterApiKey,
           runwareApiKey: opts.runwareApiKey,
+          workersAi: opts.workersAi,
+          workersAiInferenceMode: workersAiMode,
+          textBindings: input.textBindings,
+          writerBindings: input.writerBindings,
           taskId: input.task_id,
           fetchImpl: opts.fetchImpl,
           maxProviderUsd: input.max_provider_usd,
@@ -595,6 +637,11 @@ export function createLiveProviderRegistry(
           text: input.text,
           openRouterApiKey: opts.openRouterApiKey,
           runwareApiKey: opts.runwareApiKey,
+          workersAi: opts.workersAi,
+          workersAiInferenceMode: workersAiMode,
+          textBindings: input.textBindings,
+          writerBindings: input.writerBindings,
+          researcherBindings: input.researcherBindings,
           taskId: input.task_id,
           userId: input.user_id,
           fetchImpl: opts.fetchImpl,
@@ -616,6 +663,10 @@ export function createLiveProviderRegistry(
           text: input.text,
           openRouterApiKey: opts.openRouterApiKey,
           runwareApiKey: opts.runwareApiKey,
+          workersAi: opts.workersAi,
+          workersAiInferenceMode: workersAiMode,
+          textBindings: input.textBindings,
+          writerBindings: input.writerBindings,
           taskId: input.task_id,
           fetchImpl: opts.fetchImpl,
           maxProviderUsd: input.max_provider_usd ?? 0.25,
@@ -659,6 +710,10 @@ export function createLiveProviderRegistry(
           text: input.text,
           openRouterApiKey: opts.openRouterApiKey,
           runwareApiKey: opts.runwareApiKey,
+          workersAi: opts.workersAi,
+          workersAiInferenceMode: workersAiMode,
+          textBindings: input.textBindings,
+          writerBindings: input.writerBindings,
           taskId: input.task_id,
           fetchImpl: opts.fetchImpl,
           maxProviderUsd: input.max_provider_usd ?? 0.2,
@@ -692,7 +747,12 @@ export function createLiveProviderRegistry(
       }
     },
     async runQaBriefPack(input) {
-      if (!opts.runwareApiKey && !opts.openRouterApiKey) {
+      if (
+        !opts.runwareApiKey &&
+        !opts.openRouterApiKey &&
+        !opts.workersAi &&
+        !(input.textBindings?.length || input.writerBindings?.length || input.qiBindings?.length)
+      ) {
         if (allowTextFallback) return mock.runQaBriefPack(input);
         throw new Error('QA_BRIEF_TEXT_KEY_MISSING');
       }
@@ -701,6 +761,11 @@ export function createLiveProviderRegistry(
           text: input.text,
           openRouterApiKey: opts.openRouterApiKey,
           runwareApiKey: opts.runwareApiKey,
+          workersAi: opts.workersAi,
+          workersAiInferenceMode: workersAiMode,
+          textBindings: input.textBindings,
+          writerBindings: input.writerBindings,
+          qiBindings: input.qiBindings,
           taskId: input.task_id,
           fetchImpl: opts.fetchImpl,
           maxProviderUsd: input.max_provider_usd ?? 0.05,
@@ -722,6 +787,10 @@ export function createLiveProviderRegistry(
           text: input.text,
           openRouterApiKey: opts.openRouterApiKey,
           runwareApiKey: opts.runwareApiKey,
+          workersAi: opts.workersAi,
+          workersAiInferenceMode: workersAiMode,
+          textBindings: input.textBindings,
+          writerBindings: input.writerBindings,
           taskId: input.task_id,
           fetchImpl: opts.fetchImpl,
           maxProviderUsd: input.max_provider_usd ?? 0.12,
@@ -734,7 +803,16 @@ export function createLiveProviderRegistry(
       }
     },
     async runKnowledgeBrief(input) {
-      if (!opts.runwareApiKey && !opts.openRouterApiKey) {
+      if (
+        !opts.runwareApiKey &&
+        !opts.openRouterApiKey &&
+        !opts.workersAi &&
+        !(
+          input.textBindings?.length ||
+          input.writerBindings?.length ||
+          input.researcherBindings?.length
+        )
+      ) {
         if (allowTextFallback) return mock.runKnowledgeBrief(input);
         throw new Error('KNOWLEDGE_BRIEF_TEXT_KEY_MISSING');
       }
@@ -743,6 +821,11 @@ export function createLiveProviderRegistry(
           text: input.text,
           openRouterApiKey: opts.openRouterApiKey,
           runwareApiKey: opts.runwareApiKey,
+          workersAi: opts.workersAi,
+          workersAiInferenceMode: workersAiMode,
+          textBindings: input.textBindings,
+          writerBindings: input.writerBindings,
+          researcherBindings: input.researcherBindings,
           taskId: input.task_id,
           fetchImpl: opts.fetchImpl,
           maxProviderUsd: input.max_provider_usd ?? 0.05,
@@ -792,6 +875,34 @@ export function createLiveProviderRegistry(
         return mock.executeText(req);
       }
 
+      if (provider === 'workers-ai') {
+        if (!workersAiInferenceEnabled(workersAiMode)) {
+          throw new Error('WORKERS_AI_INFERENCE_OFF');
+        }
+        if (!opts.workersAi) {
+          if (allowTextFallback) return mock.executeText(req);
+          throw new Error('WORKERS_AI_BINDING_MISSING');
+        }
+        const adapter = createWorkersAiTextProvider({ ai: opts.workersAi });
+        const result = await adapter.complete({
+          model: req.provider_model_id,
+          systemPrompt: req.system_prompt,
+          messages: [{ role: 'user', content: req.user_text }],
+          maxOutputTokens: req.max_output_tokens,
+          temperature: req.temperature,
+        });
+        return {
+          text: result.text,
+          usage: {
+            provider: 'workers-ai',
+            model_route: req.model_route,
+            input_tokens: result.inputTokens,
+            output_tokens: result.outputTokens,
+            provider_cost_usd: result.costUsd,
+          },
+        };
+      }
+
       if (provider === 'runware') {
         const apiKey = opts.runwareApiKey;
         if (!apiKey) {
@@ -821,38 +932,38 @@ export function createLiveProviderRegistry(
         };
       }
 
-      const apiKey = opts.openRouterApiKey;
-      if (!apiKey) {
-        if (allowTextFallback) return mock.executeText(req);
-        throw new Error('OPENROUTER_API_KEY_MISSING');
-      }
-      if (provider !== 'openrouter') {
-        if (allowTextFallback) return mock.executeText(req);
-        throw new Error(`PROVIDER_UNSUPPORTED:${req.provider}`);
+      if (provider === 'openrouter') {
+        const apiKey = opts.openRouterApiKey;
+        if (!apiKey) {
+          if (allowTextFallback) return mock.executeText(req);
+          throw new Error('OPENROUTER_API_KEY_MISSING');
+        }
+        const adapter = createOpenRouterTextProvider({
+          apiKey,
+          referer: opts.referer,
+          fetchImpl: opts.fetchImpl,
+        });
+        const result = await adapter.complete({
+          model: req.provider_model_id,
+          systemPrompt: req.system_prompt,
+          messages: [{ role: 'user', content: req.user_text }],
+          maxOutputTokens: req.max_output_tokens,
+          temperature: req.temperature,
+        });
+        return {
+          text: result.text,
+          usage: {
+            provider: 'openrouter',
+            model_route: req.model_route,
+            input_tokens: result.inputTokens,
+            output_tokens: result.outputTokens,
+            provider_cost_usd: result.costUsd,
+          },
+        };
       }
 
-      const adapter = createOpenRouterTextProvider({
-        apiKey,
-        referer: opts.referer,
-        fetchImpl: opts.fetchImpl,
-      });
-      const result = await adapter.complete({
-        model: req.provider_model_id,
-        systemPrompt: req.system_prompt,
-        messages: [{ role: 'user', content: req.user_text }],
-        maxOutputTokens: req.max_output_tokens,
-        temperature: req.temperature,
-      });
-      return {
-        text: result.text,
-        usage: {
-          provider: 'openrouter',
-          model_route: req.model_route,
-          input_tokens: result.inputTokens,
-          output_tokens: result.outputTokens,
-          provider_cost_usd: result.costUsd,
-        },
-      };
+      if (allowTextFallback) return mock.executeText(req);
+      throw new Error(`PROVIDER_UNSUPPORTED:${req.provider}`);
     },
   };
 }

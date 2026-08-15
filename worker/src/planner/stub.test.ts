@@ -47,6 +47,8 @@ describe('planner stub', () => {
         scale: '≤5s 480p',
         constraints: {},
         confirmed: false,
+        research_kind: null,
+        source_refused: false,
       },
     });
     expect(result.kind).toBe('need_clarification');

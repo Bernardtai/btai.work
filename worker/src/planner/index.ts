@@ -17,6 +17,7 @@ export { listPlannerWorkerContext } from './worker-context';
 export {
   detectPlannerContentLocale,
   localeFromUserText,
+  resolvePlannerContentLocale,
   plannerLanguageInstruction,
 } from './language';
 export {
@@ -50,13 +51,25 @@ export {
   formatBriefConfirmationRecommendation,
   isBriefComplete,
   isBriefReadyToConfirm,
+  isIllustrationFlagOnly,
   mergeBrief,
   missingBriefFields,
   normalizeConfirmedBrief,
   parseSessionBrief,
   serializeSessionBrief,
+  briefAssetStateFromMimes,
+  emptyAssetState,
+  inferCapabilityFamily,
+  isReadyToBuild,
+  VISUAL_STYLE_IDS,
 } from './session-brief';
-export type { BriefGoals, SessionBrief } from './session-brief';
+export {
+  lockGoalsFromText,
+  isFamilyPlaceholderTopic,
+} from './lock-goals-from-text';
+export { isCropConvertOnly, workerBudgetFor } from './capability-family';
+export type { CrewRole, WorkerBudget } from './capability-family';
+export type { BriefGoals, SessionBrief, BriefAssetState, CapabilityFamily } from './session-brief';
 export { isCrewConfirmText } from './confirm-text';
 export {
   DESIGNER_PROMPT_SOFT_MAX,
@@ -80,13 +93,19 @@ export {
   buildDeterministicI2vCrewPlan,
   buildDeterministicPdfCrewPlan,
   buildDeterministicPdfCrewPlanResult,
+  buildDeterministicConvertCrewPlan,
   buildDeterministicT2iCrewPlan,
+  buildDeterministicTextCrewPlan,
   isGenerativeImageDesigner,
+  isImageConverterWorker,
   isPdfAssembler,
   isTextAuthor,
   mergeLockedSkeletonPrompts,
+  pickGenerativeStillDesigner,
+  pickIllustratedDesigner,
   pickResearcher,
   pickTextAuthor,
+  pickQualityInspector,
 } from './deterministic-draft';
 export {
   emptyIntentBrief,
@@ -102,6 +121,8 @@ export {
   normalizeClarificationGrill,
   validateGrillChoice,
   allowlistedChoiceIds,
+  isServerOwnedGrillField,
+  SERVER_OWNED_GRILL_FIELDS,
 } from './grill-clarify';
 export {
   parsePlannerPlanSchema,

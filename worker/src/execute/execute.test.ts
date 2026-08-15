@@ -4,6 +4,8 @@ import {
   creditsForTokenUsage,
   executeCatalogWorker,
   executeLaneC,
+  orderBindingsByPriority,
+  pickPreferredBinding,
   resolveWorkerStep,
 } from './index';
 import {
@@ -42,6 +44,36 @@ describe('execute glue · resolve', () => {
     const resolved = resolveWorkerStep(catalog, 'text_normalizer.utility.local');
     expect(resolved.lane).toBe('A');
     expect(resolved.skill_id).toBe('skill.text.normalize');
+  });
+
+  it('pickPreferredBinding prefers workers-ai by priority (no OpenRouter privilege)', () => {
+    const resolved = resolveWorkerStep(
+      catalog,
+      'researcher.junior.deepseek-v4-flash',
+    );
+    // Inject CF as priority 1 ahead of existing OR/RW.
+    resolved.bindings = [
+      {
+        provider: 'workers-ai',
+        provider_model_id: '@cf/zai-org/glm-4.7-flash',
+        priority: 1,
+        cost_basis_usd_per_m_prompt: 0.06,
+        cost_basis_usd_per_m_completion: 0.4,
+      },
+      {
+        provider: 'openrouter',
+        provider_model_id: 'deepseek/deepseek-v4-flash-0731',
+        priority: 2,
+        cost_basis_usd_per_m_prompt: 0.14,
+        cost_basis_usd_per_m_completion: 0.28,
+      },
+    ];
+    const preferred = pickPreferredBinding(resolved);
+    expect(preferred?.provider).toBe('workers-ai');
+    expect(orderBindingsByPriority(resolved.bindings).map((b) => b.provider)).toEqual([
+      'workers-ai',
+      'openrouter',
+    ]);
   });
 });
 
@@ -289,6 +321,88 @@ describe('execute glue · Lane B dispatch', () => {
     expect(result.usage.provider).toBe('runware');
   });
 
+  it('Lane B tries workers-ai p1 then openrouter p2 on CF capacity failure', async () => {
+    const attempted: string[] = [];
+    const catalogWithCf = structuredClone(catalog);
+    const worker = catalogWithCf.workers.find(
+      (w) => w.id === 'researcher.junior.deepseek-v4-flash',
+    );
+    expect(worker).toBeTruthy();
+    worker!.bindings = [
+      {
+        provider: 'workers-ai',
+        provider_model_id: '@cf/zai-org/glm-4.7-flash',
+        priority: 1,
+      },
+      {
+        provider: 'openrouter',
+        provider_model_id: 'deepseek/deepseek-v4-flash-0731',
+        priority: 2,
+      },
+    ];
+    worker!.logical_model_id = 'deepseek-v4-flash';
+
+    const base = createMockProviderRegistry();
+    setProviderRegistry({
+      ...base,
+      async executeText(req) {
+        attempted.push(`${req.provider}:${req.provider_model_id}`);
+        if (req.provider === 'workers-ai') {
+          throw new Error('Out of capacity 3040');
+        }
+        return {
+          text: 'Recovered via OpenRouter after CF capacity.',
+          usage: {
+            provider: 'openrouter',
+            model_route: req.model_route,
+            input_tokens: 10,
+            output_tokens: 20,
+          },
+        };
+      },
+    });
+
+    const result = await executeCatalogWorker({
+      catalog: catalogWithCf,
+      workerId: 'researcher.junior.deepseek-v4-flash',
+      input: { text: 'Brief: Cloudflare-first binding order.' },
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(attempted).toEqual([
+      'workers-ai:@cf/zai-org/glm-4.7-flash',
+      'openrouter:deepseek/deepseek-v4-flash-0731',
+    ]);
+    expect(result.usage.provider).toBe('openrouter');
+  });
+
+  it('Lane B workers-ai missing binding does not mock when live keys present', async () => {
+    const cat = structuredClone(catalog);
+    const worker = cat.workers.find((w) => w.id === 'researcher.junior.deepseek-v4-flash')!;
+    worker.bindings = [
+      {
+        provider: 'workers-ai',
+        provider_model_id: '@cf/zai-org/glm-4.7-flash',
+        priority: 1,
+      },
+    ];
+    worker.logical_model_id = 'glm-4.7-flash';
+    resetProviderRegistry();
+    const result = await executeCatalogWorker({
+      catalog: cat,
+      workerId: 'researcher.junior.deepseek-v4-flash',
+      openRouterApiKey: 'or-key',
+      workersAiInferenceMode: 'enforce',
+      // no workersAi binding
+      input: { text: 'hello' },
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('PROVIDER_EXECUTE_FAILED');
+    expect(result.error_message).toMatch(/WORKERS_AI_BINDING_MISSING|WORKERS_AI_INFERENCE/);
+  });
+
   it('REG: resolveRegistry wires runware key → Lane B runware fallback works through the task-pipeline path', async () => {
     // Regression guard for v1.11.2: resolveRegistry() (dispatch.ts) built the live
     // registry with ONLY openRouterApiKey, dropping runwareApiKey. In the real task
@@ -481,6 +595,120 @@ describe('execute glue · Lane B dispatch', () => {
     const head = String.fromCharCode(stored![0]!, stored![1]!, stored![2]!, stored![3]!);
     expect(head).toBe('%PDF');
   });
+
+  it('Lane A document_assembler embeds R2 CJK font and does not ship title Document', async () => {
+    const { CJK_FONT_R2_KEY, getBundledCjkFont } = await import(
+      '../skills/handlers/pdf-font-loader'
+    );
+    const font = getBundledCjkFont();
+    expect(font).toBeTruthy();
+
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        if (!value) return null;
+        return {
+          body: value,
+          arrayBuffer: async () =>
+            value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength),
+        };
+      },
+    };
+    assets.storage.set(CJK_FONT_R2_KEY, font!);
+
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'document_assembler.utility.local',
+      input: {
+        markdown: '遠距工作的晨間儀式\n\n固定起床時間、十五分鐘伸展、一杯水再開電腦。',
+        config: { locale: 'zh-TW', output_format: 'pdf' },
+      },
+      assets: assets as unknown as R2Bucket,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const stored = assets.storage.get(result.artifact_key);
+    expect(stored).toBeTruthy();
+    const latin = new TextDecoder('latin1').decode(stored);
+    expect(latin).toContain('/FontFile2');
+    expect(latin).toContain('/Encoding /Identity-H');
+    expect(latin).not.toContain('/Title (Document)');
+    expect(latin).toContain('/Title <FEFF');
+  });
+
+  it('Lane A assemble with stored PDF succeeds even if runtime_status is not ready', async () => {
+    const { documentAssembleHandler } = await import('../skills/handlers/document-assemble');
+    const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
+    const spy = vi.spyOn(documentAssembleHandler, 'run').mockResolvedValue({
+      ok: true,
+      skill_id: 'skill.document.assemble',
+      runtime_status: 'unsupported_config',
+      artifact: { mime: 'application/pdf', bytes: pdf },
+      usage: {
+        credits: 10,
+        unit: 'job',
+        unit_count: 1,
+        skill_id: 'skill.document.assemble',
+      },
+      warnings: ['font coverage warning'],
+      config: { output_format: 'pdf' },
+    });
+
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        return value ? { body: value } : null;
+      },
+    };
+
+    try {
+      const result = await executeCatalogWorker({
+        catalog,
+        workerId: 'document_assembler.utility.local',
+        input: { markdown: '# 台北充電\n\n內容' },
+        assets: assets as unknown as R2Bucket,
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.mime).toMatch(/pdf/i);
+      const stored = assets.storage.get(result.artifact_key);
+      expect(stored).toEqual(pdf);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('Lane A assemble ok:false still fails the step (no stored-PDF success)', async () => {
+    const { documentAssembleHandler } = await import('../skills/handlers/document-assemble');
+    const spy = vi.spyOn(documentAssembleHandler, 'run').mockResolvedValue({
+      ok: false,
+      skill_id: 'skill.document.assemble',
+      code: 'runtime_unavailable',
+      message: 'CJK font unavailable',
+    });
+
+    try {
+      const result = await executeCatalogWorker({
+        catalog,
+        workerId: 'document_assembler.utility.local',
+        input: { markdown: '# 台北充電\n\n內容' },
+      });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error_code).toBe('RUNTIME_UNAVAILABLE');
+      expect(result.error_message).toContain('CJK font');
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe('execute glue · thin I2V (animator)', () => {
@@ -659,6 +887,70 @@ describe('execute glue · thin T2I (graphic designer)', () => {
     expect(result.details?.recovery_reason).toBe('size_reject');
     // HITL: one attempt only — no silent re-submit loop.
     expect(inferenceCalls).toBe(1);
+  });
+
+  it('routes flux-1-schnell through Workers AI and stores a real PNG', async () => {
+    const jpeg = await import('jpeg-js');
+    const data = Buffer.alloc(512 * 512 * 4);
+    for (let i = 0; i < 512 * 512; i++) {
+      data[i * 4] = (20 + (i * 11) % 200) & 255;
+      data[i * 4 + 1] = (40 + (i * 5) % 180) & 255;
+      data[i * 4 + 2] = (80 + (i * 3) % 160) & 255;
+      data[i * 4 + 3] = 255;
+    }
+    const encode = jpeg.encode ?? jpeg.default.encode;
+    const b64 = Buffer.from(encode({ data, width: 512, height: 512 }, 85).data).toString(
+      'base64',
+    );
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        return value ? { body: value } : null;
+      },
+    };
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'graphic_designer.junior.flux-1-schnell',
+      input: { text: '藍色山脈靜幀' },
+      assets: assets as unknown as R2Bucket,
+      workersAi: {
+        async run() {
+          return { image: b64 };
+        },
+      },
+      workersAiInferenceMode: 'enforce',
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.mime).toBe('image/png');
+    expect(result.usage.provider).toBe('workers-ai');
+    expect(result.usage.credits).toBeLessThan(4000);
+    expect(result.usage.credits).toBe(108.67);
+    const stored = assets.storage.get(result.artifact_key);
+    expect(stored?.[0]).toBe(0x89);
+    expect(stored?.[1]).toBe(0x50);
+  });
+
+  it('fails flux still when Workers AI returns an empty image', async () => {
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'graphic_designer.junior.flux-1-schnell',
+      input: { text: 'a red apple' },
+      workersAi: {
+        async run() {
+          return { image: '' };
+        },
+      },
+      workersAiInferenceMode: 'enforce',
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('PROVIDER_EXECUTE_FAILED');
+    expect(result.error_message).toMatch(/EMPTY|UNUSABLE/i);
   });
 });
 

@@ -1,10 +1,10 @@
 /**
- * Minimal Workers-compatible PPTX (OOXML ZIP, store-only) from Markdown.
- * One slide per heading/paragraph chunk — structured text only (no charts/images).
- * No PptxGenJS — hand-built slide XML.
+ * Minimal Workers-compatible PPTX from shared document blocks.
+ * Each heading(level<=2) starts a slide; images may attach to the current slide.
  */
 
 import type { DocumentManifest } from '../document-manifest';
+import { parseMarkdownToBlocks } from '../document-blocks';
 import { encodeUtf8, zipStore } from './ooxml-zip';
 
 function xmlEscape(s: string): string {
@@ -15,11 +15,16 @@ function xmlEscape(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-export type PptxSlide = { title: string; body: string };
+export type PptxSlide = {
+  title: string;
+  body: string;
+  /** Optional embedded image bytes for this slide */
+  image?: { bytes: Uint8Array; mime: 'image/png' | 'image/jpeg'; alt: string };
+};
 
-/** Split markdown into slides: H1/H2 start a slide; body lines accumulate. */
+/** Split markdown into slides via shared blocks. */
 export function markdownToSlides(markdown: string, fallbackTitle: string): PptxSlide[] {
-  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  const blocks = parseMarkdownToBlocks(markdown);
   const slides: PptxSlide[] = [];
   let title = fallbackTitle || 'Slide';
   let body: string[] = [];
@@ -28,25 +33,58 @@ export function markdownToSlides(markdown: string, fallbackTitle: string): PptxS
     if (title.trim() || b) slides.push({ title: title.trim() || 'Slide', body: b });
     body = [];
   };
-  for (const raw of lines) {
-    const line = raw.replace(/\s+$/g, '');
-    if (/^#{1,2}\s+/.test(line)) {
+  for (const block of blocks) {
+    if (block.kind === 'heading' && block.level <= 2) {
       if (slides.length || body.length || title !== (fallbackTitle || 'Slide')) flush();
-      title = line.replace(/^#{1,2}\s+/, '').replace(/[*_`]/g, '').trim();
+      title = block.text;
       continue;
     }
-    if (!line.trim()) {
-      if (body.length) body.push('');
-      continue;
+    if (block.kind === 'heading') {
+      body.push(block.text);
+    } else if (block.kind === 'paragraph') {
+      body.push(block.text);
+    } else if (block.kind === 'list') {
+      for (const item of block.items) body.push(`• ${item}`);
+    } else if (block.kind === 'table') {
+      body.push(block.headers.join(' | '));
+      for (const row of block.rows) body.push(row.join(' | '));
     }
-    body.push(line.replace(/^[-*+]\s+/, '• ').replace(/[*_`]/g, '').trim());
   }
   flush();
   if (!slides.length) slides.push({ title: fallbackTitle || 'Slide', body: '(empty)' });
   return slides.slice(0, 30);
 }
 
-function slideXml(slide: PptxSlide, index: number): string {
+function attachImagesToSlides(
+  slides: PptxSlide[],
+  manifest: DocumentManifest,
+): PptxSlide[] {
+  const images = manifest.images.filter((i) => i.bytes && i.bytes.byteLength > 0);
+  if (!images.length) return slides;
+  // Map after_block (content index) → slide: approximate by walking blocks
+  const blocks = parseMarkdownToBlocks(manifest.markdown).filter((b) => b.kind !== 'blank');
+  let slideIdx = 0;
+  blocks.forEach((b, contentIdx) => {
+    if (b.kind === 'heading' && b.level <= 2) {
+      const found = slides.findIndex((s) => s.title === b.text);
+      if (found >= 0) slideIdx = found;
+    }
+    for (const img of images) {
+      if (img.placement.after_block !== contentIdx) continue;
+      const target = slides[slideIdx];
+      if (target && !target.image) {
+        target.image = {
+          bytes: img.bytes!,
+          mime: img.mime,
+          alt: img.alt,
+        };
+      }
+    }
+  });
+  return slides;
+}
+
+function slideXml(slide: PptxSlide, index: number, hasImage: boolean): string {
   const titleRuns = `<a:r><a:rPr lang="en-US" sz="2800" b="1"/><a:t>${xmlEscape(slide.title.slice(0, 200))}</a:t></a:r>`;
   const bodyLines = (slide.body || ' ').split('\n').slice(0, 20);
   const bodyParas = bodyLines
@@ -55,6 +93,15 @@ function slideXml(slide: PptxSlide, index: number): string {
         `<a:p><a:r><a:rPr lang="en-US" sz="1600"/><a:t>${xmlEscape(line.slice(0, 500) || ' ')}</a:t></a:r></a:p>`,
     )
     .join('');
+
+  const imageShape = hasImage
+    ? `<p:pic>
+        <p:nvPicPr><p:cNvPr id="4" name="${xmlEscape(slide.image?.alt || 'Image')}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>
+        <p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>
+        <p:spPr><a:xfrm><a:off x="4572000" y="1371600"/><a:ext cx="4114800" cy="2743200"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>
+      </p:pic>`
+    : '';
+
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
   <p:cSld>
@@ -71,6 +118,7 @@ function slideXml(slide: PptxSlide, index: number): string {
         <p:spPr/>
         <p:txBody><a:bodyPr/><a:lstStyle/>${bodyParas}</p:txBody>
       </p:sp>
+      ${imageShape}
     </p:spTree>
   </p:cSld>
   <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
@@ -80,13 +128,16 @@ function slideXml(slide: PptxSlide, index: number): string {
 export const PPTX_MIME =
   'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
-/**
- * Build a minimal but structurally valid PPTX.
- * Notes: no theme polish; readable by LibreOffice / PowerPoint as text slides.
- */
 export function assembleMarkdownToPptx(manifest: DocumentManifest): Uint8Array {
-  const slides = markdownToSlides(manifest.markdown, manifest.title || 'Presentation');
+  let slides = markdownToSlides(manifest.markdown, manifest.title || 'Presentation');
+  slides = attachImagesToSlides(slides, manifest);
   const files: Array<{ name: string; data: Uint8Array }> = [];
+
+  const hasAnyImage = slides.some((s) => s.image);
+  const mediaDefaults = hasAnyImage
+    ? `<Default Extension="png" ContentType="image/png"/>
+  <Default Extension="jpeg" ContentType="image/jpeg"/>`
+    : '';
 
   const slideOverrides = slides
     .map(
@@ -99,6 +150,7 @@ export function assembleMarkdownToPptx(manifest: DocumentManifest): Uint8Array {
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
+  ${mediaDefaults}
   <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
   <Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>
   <Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>
@@ -115,10 +167,7 @@ export function assembleMarkdownToPptx(manifest: DocumentManifest): Uint8Array {
   });
 
   const sldIdLst = slides
-    .map(
-      (_, i) =>
-        `<p:sldId id="${256 + i}" r:id="rId${i + 2}"/>`,
-    )
+    .map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 2}"/>`)
     .join('');
   files.push({
     name: 'ppt/presentation.xml',
@@ -146,7 +195,6 @@ export function assembleMarkdownToPptx(manifest: DocumentManifest): Uint8Array {
 </Relationships>`),
   });
 
-  // Minimal master + layout (required by many readers)
   files.push({
     name: 'ppt/slideMasters/slideMaster1.xml',
     data: encodeUtf8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -184,15 +232,30 @@ export function assembleMarkdownToPptx(manifest: DocumentManifest): Uint8Array {
   });
 
   slides.forEach((slide, i) => {
+    const hasImage = Boolean(slide.image);
     files.push({
       name: `ppt/slides/slide${i + 1}.xml`,
-      data: encodeUtf8(slideXml(slide, i + 1)),
+      data: encodeUtf8(slideXml(slide, i + 1, hasImage)),
     });
+    const relParts = [
+      `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>`,
+    ];
+    if (hasImage && slide.image) {
+      const ext = slide.image.mime === 'image/png' ? 'png' : 'jpeg';
+      const mediaName = `image${i + 1}.${ext}`;
+      files.push({
+        name: `ppt/media/${mediaName}`,
+        data: slide.image.bytes,
+      });
+      relParts.push(
+        `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${mediaName}"/>`,
+      );
+    }
     files.push({
       name: `ppt/slides/_rels/slide${i + 1}.xml.rels`,
       data: encodeUtf8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
+  ${relParts.join('\n  ')}
 </Relationships>`),
     });
   });

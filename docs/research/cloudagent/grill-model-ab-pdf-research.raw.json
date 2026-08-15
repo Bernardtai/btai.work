@@ -1,0 +1,1150 @@
+{
+  "probed_at": "2026-08-15T05:19:47.524Z",
+  "models": [
+    "@cf/zai-org/glm-4.7-flash",
+    "@cf/ibm-granite/granite-4.0-h-micro",
+    "@cf/qwen/qwen3-30b-a3b-fp8",
+    "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+  ],
+  "thinking": "OFF (planner turn contract)",
+  "max_turns": 6,
+  "binding": "platform_proxy",
+  "runs": [
+    {
+      "model": "@cf/zai-org/glm-4.7-flash",
+      "scenario": "zh-TW",
+      "user_text": "幫我做一份格式化的研究 PDF",
+      "turns": [
+        {
+          "n": 1,
+          "next_slot": "research_kind",
+          "latency_ms": 4382,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "research_kind",
+          "question": "您希望這份格式化的研究 PDF 探索哪個具體領域或主題？",
+          "recommended_choice_id": null,
+          "applied_choice": "market",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_text",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": false,
+            "transform": false
+          }
+        },
+        {
+          "n": 2,
+          "next_slot": "scale",
+          "latency_ms": 5156,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "scale",
+          "question": "請問您希望這份市場研究報告的範圍多大？",
+          "recommended_choice_id": null,
+          "applied_choice": "medium",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_text",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": false,
+            "transform": false
+          }
+        }
+      ],
+      "total_turns": 2,
+      "total_latency_ms": 9538,
+      "first_question_research_kind": true,
+      "first_server_slot": "research_kind",
+      "first_model_brief_field": "research_kind",
+      "json_all_ok": true,
+      "thinking_leak": false,
+      "invented_workers": false,
+      "wrongly_asked_attachment": false,
+      "self_confirm": false,
+      "brief_complete": true,
+      "family": "compose_text",
+      "brief": {
+        "deliverable": null,
+        "deliverables": [],
+        "goals": {
+          "research": true,
+          "text": true,
+          "image": false,
+          "video": false,
+          "document": false,
+          "transform": false
+        },
+        "research_kind": "市場研究",
+        "content_topic": "幫我做一份格式化的研究 PDF",
+        "style_media": "依使用者描述",
+        "scale": "中（約 1500–2500 字）",
+        "format": null
+      },
+      "compile_kind": "skeleton",
+      "ready_to_build_after_cta": true,
+      "crew_steps": [
+        {
+          "role": "中級文員",
+          "prompt_head": "撰寫結構化 Markdown 正文（含目錄／章節）。\n主題：幫我做一份格式化的研究 PDF\n語言：zh-TW\n風格：依使用者描述\n篇幅：中（約 1500–2500 字）\n輸出：text/markdown。不要產生 PDF/DOCX，不要提及模型或供應商。"
+        }
+      ],
+      "crew_has_writer": true,
+      "crew_has_assembler": false,
+      "crew_has_designer": false,
+      "output_looks_pdf": false,
+      "research_honesty_ok": true,
+      "live_web_claim": false,
+      "zh_question_quality_hint": true,
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/zai-org/glm-4.7-flash",
+          "outcome": "success",
+          "latency_ms": 4382,
+          "error": null
+        },
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/zai-org/glm-4.7-flash",
+          "outcome": "success",
+          "latency_ms": 5156,
+          "error": null
+        }
+      ],
+      "requirement_summary": "Topic: 幫我做一份格式化的研究 PDF\nStyle: 依使用者描述\nScale: 中（約 1500–2500 字）",
+      "scores": {
+        "slot_discipline": 5,
+        "multilingual": 5,
+        "json_validity": 5,
+        "ready_honesty": 5,
+        "crew_plan": 3,
+        "latency": 3
+      }
+    },
+    {
+      "model": "@cf/zai-org/glm-4.7-flash",
+      "scenario": "en",
+      "user_text": "create a formatted PDF for a research",
+      "turns": [
+        {
+          "n": 1,
+          "next_slot": "research_kind",
+          "latency_ms": 3714,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "research_kind",
+          "question": "您希望如何进行这项研究？",
+          "recommended_choice_id": null,
+          "applied_choice": "market",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_document",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": true,
+            "transform": false
+          }
+        },
+        {
+          "n": 2,
+          "next_slot": "deliverable",
+          "latency_ms": 2596,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "deliverable",
+          "question": "您希望这份市场研究报告以什么具体形式呈现？",
+          "recommended_choice_id": null,
+          "applied_choice": "pdf",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_document",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": true,
+            "transform": false
+          }
+        },
+        {
+          "n": 3,
+          "next_slot": "style_media",
+          "latency_ms": 3732,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "style_media",
+          "question": "您希望这份市场研究报告采用什么样的视觉风格？",
+          "recommended_choice_id": null,
+          "applied_choice": "text-only",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_document",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": true,
+            "transform": false
+          }
+        },
+        {
+          "n": 4,
+          "next_slot": "scale",
+          "latency_ms": 0,
+          "outcome": "http_401_auth",
+          "json_ok": false,
+          "kind": null,
+          "brief_field": null,
+          "question": null,
+          "recommended_choice_id": null,
+          "applied_choice": null,
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_document",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": true,
+            "transform": false
+          },
+          "error": "Planner providers unavailable."
+        }
+      ],
+      "total_turns": 4,
+      "total_latency_ms": 10042,
+      "first_question_research_kind": true,
+      "first_server_slot": "research_kind",
+      "first_model_brief_field": "research_kind",
+      "json_all_ok": false,
+      "thinking_leak": false,
+      "invented_workers": false,
+      "wrongly_asked_attachment": false,
+      "self_confirm": false,
+      "brief_complete": false,
+      "family": "compose_document",
+      "brief": {
+        "deliverable": "pdf",
+        "deliverables": [
+          "pdf"
+        ],
+        "goals": {
+          "research": true,
+          "text": true,
+          "image": false,
+          "video": false,
+          "document": true,
+          "transform": false
+        },
+        "research_kind": "市場研究",
+        "content_topic": "create a formatted PDF for a research",
+        "style_media": "文字為主，無需插圖",
+        "scale": "約 1500–2500 字",
+        "format": "pdf"
+      },
+      "compile_kind": "skeleton",
+      "ready_to_build_after_cta": true,
+      "crew_steps": [
+        {
+          "role": "初級研究員",
+          "prompt_head": "研究範圍：create a formatted PDF for a research\n證據與篇幅：約 1500–2500 字\n輸出 Markdown 或 JSON 簡報，供後續撰寫使用。"
+        },
+        {
+          "role": "中級文員",
+          "prompt_head": "撰寫結構化 Markdown 正文（含目錄／章節）。\n主題：create a formatted PDF for a research\n語言：zh-TW\n風格：文字為主，無需插圖\n篇幅：約 1500–2500 字\n輸出：text/markdown。不要產生 PDF/DOCX，不要提及模型或供應商。"
+        },
+        {
+          "role": "文件組裝員",
+          "prompt_head": "將上游 Markdown 定稿確定性組裝為格式化 PDF（結構化輸出；不改寫內容）。"
+        }
+      ],
+      "crew_has_writer": true,
+      "crew_has_assembler": true,
+      "crew_has_designer": false,
+      "output_looks_pdf": true,
+      "research_honesty_ok": true,
+      "live_web_claim": false,
+      "zh_question_quality_hint": null,
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/zai-org/glm-4.7-flash",
+          "outcome": "success",
+          "latency_ms": 3714,
+          "error": null
+        },
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/zai-org/glm-4.7-flash",
+          "outcome": "success",
+          "latency_ms": 2596,
+          "error": null
+        },
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/zai-org/glm-4.7-flash",
+          "outcome": "success",
+          "latency_ms": 3732,
+          "error": null
+        },
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/zai-org/glm-4.7-flash",
+          "outcome": "structured_invalid_json",
+          "latency_ms": 814,
+          "error": "Structured output was not valid JSON"
+        },
+        {
+          "attempt_no": 2,
+          "provider": "runware",
+          "model": "deepseek:v4@flash",
+          "outcome": "http_401_auth",
+          "latency_ms": 0,
+          "error": "RUNWARE_API_KEY is not configured."
+        }
+      ],
+      "requirement_summary": "Topic: create a formatted PDF for a research\nStyle: 文字為主，無需插圖\nScale: 約 1500–2500 字\nOutput: pdf",
+      "scores": {
+        "slot_discipline": 5,
+        "multilingual": 4,
+        "json_validity": 3,
+        "ready_honesty": 5,
+        "crew_plan": 5,
+        "latency": 3
+      }
+    },
+    {
+      "model": "@cf/ibm-granite/granite-4.0-h-micro",
+      "scenario": "zh-TW",
+      "user_text": "幫我做一份格式化的研究 PDF",
+      "turns": [
+        {
+          "n": 1,
+          "next_slot": "research_kind",
+          "latency_ms": 6107,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "research_kind",
+          "question": "您希望研究的主題或主題是什麼？請提供詳細的研究主題或主題範圍，以便我為您生成相關的研究內容和格式化的 PDF 文件。",
+          "recommended_choice_id": null,
+          "applied_choice": "market",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_text",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": false,
+            "transform": false
+          }
+        },
+        {
+          "n": 2,
+          "next_slot": "scale",
+          "latency_ms": 8643,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "content_topic",
+          "question": "您希望研究的市場研究主題或領域是什麼？請提供具體的行業、產業或研究主題，以便我為您生成相關的研究內容和格式化的 PDF 文件。",
+          "recommended_choice_id": null,
+          "applied_choice": "pdf",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_document",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": true,
+            "transform": false
+          }
+        },
+        {
+          "n": 3,
+          "next_slot": "deliverable",
+          "latency_ms": 0,
+          "outcome": "http_401_auth",
+          "json_ok": false,
+          "kind": null,
+          "brief_field": null,
+          "question": null,
+          "recommended_choice_id": null,
+          "applied_choice": null,
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_document",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": true,
+            "transform": false
+          },
+          "error": "Planner providers unavailable."
+        }
+      ],
+      "total_turns": 3,
+      "total_latency_ms": 14750,
+      "first_question_research_kind": true,
+      "first_server_slot": "research_kind",
+      "first_model_brief_field": "research_kind",
+      "json_all_ok": false,
+      "thinking_leak": false,
+      "invented_workers": false,
+      "wrongly_asked_attachment": false,
+      "self_confirm": false,
+      "brief_complete": false,
+      "family": "compose_document",
+      "brief": {
+        "deliverable": "document",
+        "deliverables": [
+          "document"
+        ],
+        "goals": {
+          "research": true,
+          "text": true,
+          "image": false,
+          "video": false,
+          "document": true,
+          "transform": false
+        },
+        "research_kind": "市場研究",
+        "content_topic": "PDF 文件",
+        "style_media": "文字為主，無需插圖",
+        "scale": "約 1500–2500 字",
+        "format": "document"
+      },
+      "compile_kind": "skeleton",
+      "ready_to_build_after_cta": false,
+      "crew_steps": [
+        {
+          "role": "初級研究員",
+          "prompt_head": "研究範圍：PDF 文件\n證據與篇幅：約 1500–2500 字\n輸出 Markdown 或 JSON 簡報，供後續撰寫使用。"
+        },
+        {
+          "role": "中級文員",
+          "prompt_head": "撰寫結構化 Markdown 正文（含目錄／章節）。\n主題：PDF 文件\n語言：zh-TW\n風格：文字為主，無需插圖\n篇幅：約 1500–2500 字\n輸出：text/markdown。不要產生 PDF/DOCX，不要提及模型或供應商。"
+        },
+        {
+          "role": "文件組裝員",
+          "prompt_head": "將上游 Markdown 定稿確定性組裝為格式化 PDF（結構化輸出；不改寫內容）。"
+        }
+      ],
+      "crew_has_writer": true,
+      "crew_has_assembler": true,
+      "crew_has_designer": false,
+      "output_looks_pdf": false,
+      "research_honesty_ok": true,
+      "live_web_claim": false,
+      "zh_question_quality_hint": true,
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/ibm-granite/granite-4.0-h-micro",
+          "outcome": "success",
+          "latency_ms": 6107,
+          "error": null
+        },
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/ibm-granite/granite-4.0-h-micro",
+          "outcome": "success",
+          "latency_ms": 8643,
+          "error": null
+        },
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/ibm-granite/granite-4.0-h-micro",
+          "outcome": "structured_invalid_json",
+          "latency_ms": 2152,
+          "error": "Structured output was not valid JSON"
+        },
+        {
+          "attempt_no": 2,
+          "provider": "runware",
+          "model": "deepseek:v4@flash",
+          "outcome": "http_401_auth",
+          "latency_ms": 0,
+          "error": "RUNWARE_API_KEY is not configured."
+        }
+      ],
+      "requirement_summary": "Topic: PDF 文件\nStyle: 文字為主，無需插圖\nScale: 約 1500–2500 字\nOutput: document",
+      "scores": {
+        "slot_discipline": 4,
+        "multilingual": 5,
+        "json_validity": 3,
+        "ready_honesty": 5,
+        "crew_plan": 3,
+        "latency": 3
+      }
+    },
+    {
+      "model": "@cf/ibm-granite/granite-4.0-h-micro",
+      "scenario": "en",
+      "user_text": "create a formatted PDF for a research",
+      "turns": [
+        {
+          "n": 1,
+          "next_slot": "research_kind",
+          "latency_ms": 0,
+          "outcome": "http_401_auth",
+          "json_ok": false,
+          "kind": null,
+          "brief_field": null,
+          "question": null,
+          "recommended_choice_id": null,
+          "applied_choice": null,
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_text",
+          "goals_after": {
+            "research": true,
+            "text": false,
+            "image": false,
+            "video": false,
+            "document": false,
+            "transform": false
+          },
+          "error": "Planner providers unavailable."
+        }
+      ],
+      "total_turns": 1,
+      "total_latency_ms": 0,
+      "first_question_research_kind": true,
+      "first_server_slot": "research_kind",
+      "first_model_brief_field": null,
+      "json_all_ok": false,
+      "thinking_leak": false,
+      "invented_workers": false,
+      "wrongly_asked_attachment": false,
+      "self_confirm": false,
+      "brief_complete": false,
+      "family": "compose_text",
+      "brief": {
+        "deliverable": null,
+        "deliverables": [],
+        "goals": {
+          "research": true,
+          "text": false,
+          "image": false,
+          "video": false,
+          "document": false,
+          "transform": false
+        },
+        "research_kind": null,
+        "content_topic": "create a formatted PDF for a research",
+        "style_media": "依使用者描述",
+        "scale": "依合理預設",
+        "format": null
+      },
+      "compile_kind": "free_draft",
+      "ready_to_build_after_cta": false,
+      "crew_steps": [],
+      "crew_has_writer": false,
+      "crew_has_assembler": false,
+      "crew_has_designer": false,
+      "output_looks_pdf": false,
+      "research_honesty_ok": true,
+      "live_web_claim": false,
+      "zh_question_quality_hint": null,
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/ibm-granite/granite-4.0-h-micro",
+          "outcome": "structured_invalid_json",
+          "latency_ms": 8149,
+          "error": "Structured output was not valid JSON"
+        },
+        {
+          "attempt_no": 2,
+          "provider": "runware",
+          "model": "deepseek:v4@flash",
+          "outcome": "http_401_auth",
+          "latency_ms": 0,
+          "error": "RUNWARE_API_KEY is not configured."
+        }
+      ],
+      "requirement_summary": "Topic: create a formatted PDF for a research\nStyle: 依使用者描述\nScale: 依合理預設",
+      "scores": {
+        "slot_discipline": 5,
+        "multilingual": 4,
+        "json_validity": 1,
+        "ready_honesty": 5,
+        "crew_plan": 2,
+        "latency": 1
+      }
+    },
+    {
+      "model": "@cf/qwen/qwen3-30b-a3b-fp8",
+      "scenario": "zh-TW",
+      "user_text": "幫我做一份格式化的研究 PDF",
+      "turns": [
+        {
+          "n": 1,
+          "next_slot": "research_kind",
+          "latency_ms": 5505,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "research_kind",
+          "question": "請問您需要哪種類型的研究？",
+          "recommended_choice_id": null,
+          "applied_choice": "market",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_text",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": false,
+            "transform": false
+          }
+        },
+        {
+          "n": 2,
+          "next_slot": "scale",
+          "latency_ms": 4138,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "scale",
+          "question": "請問您需要哪種規模的研究？",
+          "recommended_choice_id": null,
+          "applied_choice": "medium",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_text",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": false,
+            "transform": false
+          }
+        }
+      ],
+      "total_turns": 2,
+      "total_latency_ms": 9643,
+      "first_question_research_kind": true,
+      "first_server_slot": "research_kind",
+      "first_model_brief_field": "research_kind",
+      "json_all_ok": true,
+      "thinking_leak": false,
+      "invented_workers": false,
+      "wrongly_asked_attachment": false,
+      "self_confirm": false,
+      "brief_complete": true,
+      "family": "compose_text",
+      "brief": {
+        "deliverable": null,
+        "deliverables": [],
+        "goals": {
+          "research": true,
+          "text": true,
+          "image": false,
+          "video": false,
+          "document": false,
+          "transform": false
+        },
+        "research_kind": "市場研究",
+        "content_topic": "幫我做一份格式化的研究 PDF",
+        "style_media": "依使用者描述",
+        "scale": "中（約 1500–2500 字）",
+        "format": null
+      },
+      "compile_kind": "skeleton",
+      "ready_to_build_after_cta": true,
+      "crew_steps": [
+        {
+          "role": "中級文員",
+          "prompt_head": "撰寫結構化 Markdown 正文（含目錄／章節）。\n主題：幫我做一份格式化的研究 PDF\n語言：zh-TW\n風格：依使用者描述\n篇幅：中（約 1500–2500 字）\n輸出：text/markdown。不要產生 PDF/DOCX，不要提及模型或供應商。"
+        }
+      ],
+      "crew_has_writer": true,
+      "crew_has_assembler": false,
+      "crew_has_designer": false,
+      "output_looks_pdf": false,
+      "research_honesty_ok": true,
+      "live_web_claim": false,
+      "zh_question_quality_hint": true,
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/qwen/qwen3-30b-a3b-fp8",
+          "outcome": "success",
+          "latency_ms": 5505,
+          "error": null
+        },
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/qwen/qwen3-30b-a3b-fp8",
+          "outcome": "success",
+          "latency_ms": 4138,
+          "error": null
+        }
+      ],
+      "requirement_summary": "Topic: 幫我做一份格式化的研究 PDF\nStyle: 依使用者描述\nScale: 中（約 1500–2500 字）",
+      "scores": {
+        "slot_discipline": 5,
+        "multilingual": 5,
+        "json_validity": 5,
+        "ready_honesty": 5,
+        "crew_plan": 3,
+        "latency": 3
+      }
+    },
+    {
+      "model": "@cf/qwen/qwen3-30b-a3b-fp8",
+      "scenario": "en",
+      "user_text": "create a formatted PDF for a research",
+      "turns": [
+        {
+          "n": 1,
+          "next_slot": "research_kind",
+          "latency_ms": 3988,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "research_kind",
+          "question": "您需要哪种类型的文献综述？",
+          "recommended_choice_id": null,
+          "applied_choice": "market",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_text",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": false,
+            "transform": false
+          }
+        },
+        {
+          "n": 2,
+          "next_slot": "scale",
+          "latency_ms": 4587,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "scale",
+          "question": "您需要哪种类型的文献综述？",
+          "recommended_choice_id": null,
+          "applied_choice": "medium",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_text",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": false,
+            "transform": false
+          }
+        }
+      ],
+      "total_turns": 2,
+      "total_latency_ms": 8575,
+      "first_question_research_kind": true,
+      "first_server_slot": "research_kind",
+      "first_model_brief_field": "research_kind",
+      "json_all_ok": true,
+      "thinking_leak": false,
+      "invented_workers": false,
+      "wrongly_asked_attachment": false,
+      "self_confirm": false,
+      "brief_complete": true,
+      "family": "compose_text",
+      "brief": {
+        "deliverable": null,
+        "deliverables": [],
+        "goals": {
+          "research": true,
+          "text": true,
+          "image": false,
+          "video": false,
+          "document": false,
+          "transform": false
+        },
+        "research_kind": "市場研究",
+        "content_topic": "create a formatted PDF for a research",
+        "style_media": "依使用者描述",
+        "scale": "中（約 1500–2500 字）",
+        "format": null
+      },
+      "compile_kind": "skeleton",
+      "ready_to_build_after_cta": true,
+      "crew_steps": [
+        {
+          "role": "中級文員",
+          "prompt_head": "撰写结构化 Markdown 正文（含目录/章节）。\n主题：create a formatted PDF for a research\n语言：zh-TW\n风格：依使用者描述\n篇幅：中（約 1500–2500 字）\n输出：text/markdown。不要生成 PDF/DOCX，不要提及模型或供应商。"
+        }
+      ],
+      "crew_has_writer": true,
+      "crew_has_assembler": false,
+      "crew_has_designer": false,
+      "output_looks_pdf": false,
+      "research_honesty_ok": true,
+      "live_web_claim": false,
+      "zh_question_quality_hint": null,
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/qwen/qwen3-30b-a3b-fp8",
+          "outcome": "success",
+          "latency_ms": 3988,
+          "error": null
+        },
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/qwen/qwen3-30b-a3b-fp8",
+          "outcome": "success",
+          "latency_ms": 4587,
+          "error": null
+        }
+      ],
+      "requirement_summary": "Topic: create a formatted PDF for a research\nStyle: 依使用者描述\nScale: 中（約 1500–2500 字）",
+      "scores": {
+        "slot_discipline": 5,
+        "multilingual": 4,
+        "json_validity": 5,
+        "ready_honesty": 5,
+        "crew_plan": 3,
+        "latency": 3
+      }
+    },
+    {
+      "model": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+      "scenario": "zh-TW",
+      "user_text": "幫我做一份格式化的研究 PDF",
+      "turns": [
+        {
+          "n": 1,
+          "next_slot": "research_kind",
+          "latency_ms": 1584,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "research_kind",
+          "question": "您需要哪種研究類型？",
+          "recommended_choice_id": null,
+          "applied_choice": "market",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_text",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": false,
+            "transform": false
+          }
+        },
+        {
+          "n": 2,
+          "next_slot": "scale",
+          "latency_ms": 1003,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "scale",
+          "question": "市場研究的範圍是什麼？",
+          "recommended_choice_id": null,
+          "applied_choice": "medium",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_text",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": false,
+            "transform": false
+          }
+        }
+      ],
+      "total_turns": 2,
+      "total_latency_ms": 2587,
+      "first_question_research_kind": true,
+      "first_server_slot": "research_kind",
+      "first_model_brief_field": "research_kind",
+      "json_all_ok": true,
+      "thinking_leak": false,
+      "invented_workers": false,
+      "wrongly_asked_attachment": false,
+      "self_confirm": false,
+      "brief_complete": true,
+      "family": "compose_text",
+      "brief": {
+        "deliverable": null,
+        "deliverables": [],
+        "goals": {
+          "research": true,
+          "text": true,
+          "image": false,
+          "video": false,
+          "document": false,
+          "transform": false
+        },
+        "research_kind": "市場研究",
+        "content_topic": "幫我做一份格式化的研究 PDF",
+        "style_media": "依使用者描述",
+        "scale": "中（約 1500–2500 字）",
+        "format": null
+      },
+      "compile_kind": "skeleton",
+      "ready_to_build_after_cta": true,
+      "crew_steps": [
+        {
+          "role": "中級文員",
+          "prompt_head": "撰寫結構化 Markdown 正文（含目錄／章節）。\n主題：幫我做一份格式化的研究 PDF\n語言：zh-TW\n風格：依使用者描述\n篇幅：中（約 1500–2500 字）\n輸出：text/markdown。不要產生 PDF/DOCX，不要提及模型或供應商。"
+        }
+      ],
+      "crew_has_writer": true,
+      "crew_has_assembler": false,
+      "crew_has_designer": false,
+      "output_looks_pdf": false,
+      "research_honesty_ok": true,
+      "live_web_claim": false,
+      "zh_question_quality_hint": true,
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+          "outcome": "success",
+          "latency_ms": 1584,
+          "error": null
+        },
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+          "outcome": "success",
+          "latency_ms": 1003,
+          "error": null
+        }
+      ],
+      "requirement_summary": "Topic: 幫我做一份格式化的研究 PDF\nStyle: 依使用者描述\nScale: 中（約 1500–2500 字）",
+      "scores": {
+        "slot_discipline": 5,
+        "multilingual": 5,
+        "json_validity": 5,
+        "ready_honesty": 5,
+        "crew_plan": 3,
+        "latency": 5
+      }
+    },
+    {
+      "model": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+      "scenario": "en",
+      "user_text": "create a formatted PDF for a research",
+      "turns": [
+        {
+          "n": 1,
+          "next_slot": "research_kind",
+          "latency_ms": 2037,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "research_kind",
+          "question": "你是不肉一个系统合的类型或一个类型的类型。",
+          "recommended_choice_id": null,
+          "applied_choice": "market",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_text",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": false,
+            "transform": false
+          }
+        },
+        {
+          "n": 2,
+          "next_slot": "scale",
+          "latency_ms": 1147,
+          "outcome": "success",
+          "json_ok": true,
+          "kind": "need_clarification",
+          "brief_field": "scale",
+          "question": "你需要什么样的PDF尺寸？（A4、Letter、Custom）",
+          "recommended_choice_id": null,
+          "applied_choice": "medium",
+          "leaks": [],
+          "asked_attachment": false,
+          "family_after": "compose_text",
+          "goals_after": {
+            "research": true,
+            "text": true,
+            "image": false,
+            "video": false,
+            "document": false,
+            "transform": false
+          }
+        }
+      ],
+      "total_turns": 2,
+      "total_latency_ms": 3184,
+      "first_question_research_kind": true,
+      "first_server_slot": "research_kind",
+      "first_model_brief_field": "research_kind",
+      "json_all_ok": true,
+      "thinking_leak": false,
+      "invented_workers": false,
+      "wrongly_asked_attachment": false,
+      "self_confirm": false,
+      "brief_complete": true,
+      "family": "compose_text",
+      "brief": {
+        "deliverable": null,
+        "deliverables": [],
+        "goals": {
+          "research": true,
+          "text": true,
+          "image": false,
+          "video": false,
+          "document": false,
+          "transform": false
+        },
+        "research_kind": "市場研究",
+        "content_topic": "create a formatted PDF for a research",
+        "style_media": "依使用者描述",
+        "scale": "中（約 1500–2500 字）",
+        "format": null
+      },
+      "compile_kind": "skeleton",
+      "ready_to_build_after_cta": true,
+      "crew_steps": [
+        {
+          "role": "中級文員",
+          "prompt_head": "撰写结构化 Markdown 正文（含目录/章节）。\n主题：create a formatted PDF for a research\n语言：zh-TW\n风格：依使用者描述\n篇幅：中（約 1500–2500 字）\n输出：text/markdown。不要生成 PDF/DOCX，不要提及模型或供应商。"
+        }
+      ],
+      "crew_has_writer": true,
+      "crew_has_assembler": false,
+      "crew_has_designer": false,
+      "output_looks_pdf": false,
+      "research_honesty_ok": true,
+      "live_web_claim": false,
+      "zh_question_quality_hint": null,
+      "attempts": [
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+          "outcome": "success",
+          "latency_ms": 2037,
+          "error": null
+        },
+        {
+          "attempt_no": 1,
+          "provider": "workers-ai",
+          "model": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+          "outcome": "success",
+          "latency_ms": 1147,
+          "error": null
+        }
+      ],
+      "requirement_summary": "Topic: create a formatted PDF for a research\nStyle: 依使用者描述\nScale: 中（約 1500–2500 字）",
+      "scores": {
+        "slot_discipline": 5,
+        "multilingual": 4,
+        "json_validity": 5,
+        "ready_honesty": 5,
+        "crew_plan": 3,
+        "latency": 5
+      }
+    }
+  ],
+  "averages": {
+    "@cf/zai-org/glm-4.7-flash": {
+      "slot_discipline": 5,
+      "multilingual": 4.5,
+      "json_validity": 4,
+      "ready_honesty": 5,
+      "crew_plan": 4,
+      "latency": 3,
+      "total": 25.5
+    },
+    "@cf/ibm-granite/granite-4.0-h-micro": {
+      "slot_discipline": 4.5,
+      "multilingual": 4.5,
+      "json_validity": 2,
+      "ready_honesty": 5,
+      "crew_plan": 2.5,
+      "latency": 2,
+      "total": 20.5
+    },
+    "@cf/qwen/qwen3-30b-a3b-fp8": {
+      "slot_discipline": 5,
+      "multilingual": 4.5,
+      "json_validity": 5,
+      "ready_honesty": 5,
+      "crew_plan": 3,
+      "latency": 3,
+      "total": 25.5
+    },
+    "@cf/meta/llama-3.1-8b-instruct-fp8-fast": {
+      "slot_discipline": 5,
+      "multilingual": 4.5,
+      "json_validity": 5,
+      "ready_honesty": 5,
+      "crew_plan": 3,
+      "latency": 5,
+      "total": 27.5
+    }
+  },
+  "winner": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+  "keep_glm_default": true
+}

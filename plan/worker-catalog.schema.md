@@ -14,7 +14,7 @@
 | `catalog_version` | 現行 | 日期字串；**publish 時 bump**（ADR-0009） |
 | `provider` | **deprecated** | 舊：單一 `"runware"`。改用 `providers[]` |
 | `provider_note` | 現行 | 人類可讀遷移說明 |
-| `providers` | 現行 | `["runware", "openrouter", …]` |
+| `providers` | 現行 | `["runware", "openrouter", "workers-ai", …]` |
 | `roster_doc` | 現行 | 人類可讀名單路徑（例 `plan/worker-roster.md`） |
 | `v0_roster_ids` / `v0_roster_count` | 現行 | MVP 首批 Base Worker 清單 |
 | `tier_taxonomy` | 現行 | 職級顯示名（實習生／初級／中級／高級 × 文員／設計師／動畫師） |

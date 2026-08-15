@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  DOCUMENT_ASSEMBLE_TIMEOUT_MS,
+  LLM_PROVIDER_TIMEOUT_MS,
   LLM_STEP_TIMEOUT_MS,
   LOCAL_TOOL_TIMEOUT_MS,
   MEDIA_STEP_TIMEOUT_MS,
@@ -14,7 +16,12 @@ describe('execute timeouts', () => {
   it('exports P0 budgets', () => {
     expect(TASK_WALL_TIMEOUT_MS).toBe(12 * 60 * 1000);
     expect(LLM_STEP_TIMEOUT_MS).toBe(90 * 1000);
+    expect(LLM_PROVIDER_TIMEOUT_MS).toBe(60 * 1000);
+    expect(LLM_PROVIDER_TIMEOUT_MS).toBeLessThan(LLM_STEP_TIMEOUT_MS);
     expect(LOCAL_TOOL_TIMEOUT_MS).toBe(30 * 1000);
+    expect(DOCUMENT_ASSEMBLE_TIMEOUT_MS).toBe(180 * 1000);
+    expect(DOCUMENT_ASSEMBLE_TIMEOUT_MS).toBeGreaterThan(LOCAL_TOOL_TIMEOUT_MS);
+    expect(TASK_WALL_TIMEOUT_MS).toBeGreaterThan(DOCUMENT_ASSEMBLE_TIMEOUT_MS);
     expect(MEDIA_STEP_TIMEOUT_MS).toBe(
       RUNWARE_IMAGE_POLL.intervalMs * RUNWARE_IMAGE_POLL.maxAttempts,
     );

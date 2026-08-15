@@ -19,7 +19,7 @@ export const SOCIAL_POST_CONTRACT = {
   steps: [
     {
       step_order: 1,
-      worker_id: 'writer.mid.gemini-3.5-flash-lite',
+      worker_id: 'writer.mid.glm-4.7-flash',
       writes_mime: 'text/markdown; charset=utf-8',
     },
     {

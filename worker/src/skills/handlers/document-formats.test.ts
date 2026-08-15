@@ -105,7 +105,7 @@ describe('document assemble Phase 2 bytes', () => {
     }
   });
 
-  it('DOCX is OOXML ZIP with document.xml, headings, and media', () => {
+  it('DOCX is OOXML ZIP with styles.xml, numbering.xml, headings, and media', () => {
     const manifest = manifestFromMarkdown('# Title\n\n## Section\n\nHello world.', {
       title: 'Title',
       locale: 'en',
@@ -125,10 +125,24 @@ describe('document assemble Phase 2 bytes', () => {
     const text = new TextDecoder().decode(bytes);
     expect(text).toContain('[Content_Types].xml');
     expect(text).toContain('word/document.xml');
+    expect(text).toContain('word/styles.xml');
+    expect(text).toContain('word/numbering.xml');
     expect(text).toContain('word/media/');
     expect(text).toContain('w:val="Heading1"');
     expect(text).toContain('w:val="Heading2"');
     expect(text).toContain('Hello world');
+    expect(text).toContain('w:styleId="Heading1"');
+  });
+
+  it('DOCX emits native w:tbl for markdown pipe tables', () => {
+    const md = '# Report\n\n## Pricing\n\n| Item | Cost |\n| --- | --- |\n| A | 10 |\n| B | 20 |\n';
+    const bytes = assembleMarkdownToDocx(
+      manifestFromMarkdown(md, { title: 'Report', locale: 'en' }),
+    );
+    const text = new TextDecoder().decode(bytes);
+    expect(text).toContain('<w:tbl>');
+    expect(text).toContain('Item');
+    expect(text).toContain('Cost');
   });
 
   it('handler returns DOCX MIME for output_format=docx', async () => {

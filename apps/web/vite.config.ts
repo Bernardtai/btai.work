@@ -25,7 +25,14 @@ export default defineConfig({
     tailwindcss(),
     react(),
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       registerType: 'autoUpdate',
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2,webmanifest}'],
+        globIgnores: ['**/crew-samples/**', '**/avatars/**'],
+      },
       manifest: {
         name: 'btai.work Studio',
         short_name: 'btai.work',

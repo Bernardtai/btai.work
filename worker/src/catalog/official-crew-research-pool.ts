@@ -59,7 +59,7 @@ export const OFFICIAL_CREW_RESEARCH_POOL: OfficialCrewResearchEntry[] = [
     inputs: ['text brief', 'optional .md'],
     outputs: ['proposal.docx'],
     worker_steps: [
-      'writer.mid.gemini-3.5-flash-lite',
+      'writer.mid.glm-4.7-flash',
       'graphic_designer.junior.seedream-5.0-lite',
       'document_assembler.utility.local',
     ],
@@ -131,8 +131,8 @@ export const OFFICIAL_CREW_RESEARCH_POOL: OfficialCrewResearchEntry[] = [
     inputs: ['text idea'],
     outputs: ['creative-brief.md', 'shot-plan.md', 'style-frame.png', 'concept.mp4'],
     worker_steps: [
-      'researcher.junior.deepseek-v4-flash',
-      'writer.mid.gemini-3.5-flash-lite',
+      'researcher.junior.glm-4.7-flash',
+      'writer.mid.glm-4.7-flash',
       'graphic_designer.junior.seedream-5.0-lite',
       'animator.mid.seedance-2.0-fast',
     ],

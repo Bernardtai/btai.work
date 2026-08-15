@@ -8,7 +8,7 @@ import { loadSeedCatalog } from './seed';
 export const OFFICIAL_ILLUSTRATED_PDF_CREW_ID = 'official.structured-illustrated-pdf';
 
 /** Locked illustration cap for Quote / live sample / Markets honesty. */
-export const ILLUSTRATED_PDF_IMAGE_CAP = 2;
+export const ILLUSTRATED_PDF_IMAGE_CAP = 5;
 
 export const ILLUSTRATED_PDF_CONTRACT = {
   id: OFFICIAL_ILLUSTRATED_PDF_CREW_ID,
@@ -22,7 +22,7 @@ export const ILLUSTRATED_PDF_CONTRACT = {
   steps: [
     {
       step_order: 1,
-      worker_id: 'writer.mid.gemini-3.5-flash-lite',
+      worker_id: 'writer.mid.glm-4.7-flash',
       writes_mime: 'text/markdown; charset=utf-8',
       reads: ['user_input'],
       writes: ['outline.md'],

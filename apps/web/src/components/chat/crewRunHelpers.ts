@@ -10,10 +10,13 @@ export const TASK_TERMINAL: TaskStatus[] = ['succeeded', 'failed', 'cancelled'];
 export const CHAT_TASK_POLL_MS = 1500;
 
 /**
- * Client poll ceiling — must cover server TASK_WALL_TIMEOUT (12m) + buffer.
- * Previously 5m caused false "stuck/failed" while live I2I was still polling.
+ * Client poll ceiling — after this, show soft-timeout UX but do NOT mark
+ * the run as server `failed` (task may still be running on the Worker).
  */
 export const CHAT_TASK_POLL_MAX_MS = 13 * 60 * 1000;
+
+/** Retries for transient getTask network failures before soft-offline UX. */
+export const CHAT_TASK_POLL_NETWORK_RETRIES = 3;
 
 export type ChatCrewRunStatus = 'idle' | 'running' | 'succeeded' | 'failed';
 

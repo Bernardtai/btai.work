@@ -98,6 +98,19 @@ export function validateDocxSemantics(
   });
   if (!pk) return results;
 
+  results.push({
+    gate_id: 'DOCX-A2-styles',
+    ok: Boolean(readZipEntry(bytes, 'word/styles.xml')),
+    detail: readZipEntry(bytes, 'word/styles.xml') ? 'styles.xml present' : 'missing word/styles.xml',
+  });
+  results.push({
+    gate_id: 'DOCX-A3-numbering',
+    ok: Boolean(readZipEntry(bytes, 'word/numbering.xml')),
+    detail: readZipEntry(bytes, 'word/numbering.xml')
+      ? 'numbering.xml present'
+      : 'missing word/numbering.xml',
+  });
+
   const { text, headings, hasTable, hasEmbeddedImage } = extractDocxText(bytes);
   const minChars = opts.minChars ?? 400;
   results.push({

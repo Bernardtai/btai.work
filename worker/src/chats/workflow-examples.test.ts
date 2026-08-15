@@ -229,9 +229,18 @@ async function advanceBriefToCrewPlan(
         choice = { id: 'confirm_downgrade_no_images', label: choice.label };
       }
     } else if (field === 'scale') {
-      choice = pr.options?.find((o) => o.id === 'medium' || o.id === '5s') ?? choice;
+      choice = pr.options?.find((o) => o.id === 'medium' || o.id === '5s' || o.id === '1') ?? choice;
+    } else if (field === 'research_kind') {
+      choice = pr.options?.find((o) => o.id === 'market') ?? choice;
+    } else if (field === 'source_asset') {
+      return {
+        planner_result: pr,
+        session: { crew_ref: null },
+      };
     }
-    if (!choice) throw new Error(`no options for ${field}`);
+    if (!choice) {
+      throw new Error(`no options for ${field}: ${JSON.stringify(pr)}`);
+    }
 
     const res = await app.request(
       `/v1/chats/${sessionId}/messages`,
@@ -717,16 +726,31 @@ describe('Workflow Example B — shark boat I2V', () => {
     expect(create.status).toBe(201);
     const created = (await create.json()) as { data: { id: string } };
 
-    const confirmBody = await advanceBriefToCrewPlan(
-      created.data.id,
-      cookie,
+    const pickVideo = await app.request(
+      `/v1/chats/${created.data.id}/messages`,
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: '短影片',
+          choice_id: 'video',
+          choice_label: '短影片',
+          client_message_id: 'wf-b-missing-video',
+        }),
+      },
       env,
-      'wf-b-missing',
     );
-
-    expect(confirmBody.planner_result.kind).toBe('need_clarification');
-    expect(confirmBody.planner_result.question).toMatch(/上傳|上传|upload/i);
-    expect(confirmBody.session.crew_ref).toBeNull();
+    expect(pickVideo.status).toBe(201);
+    const body = (await pickVideo.json()) as {
+      data: {
+        planner_result: { kind: string; brief_field?: string; question?: string };
+        session: { crew_ref: string | null };
+      };
+    };
+    expect(body.data.planner_result.kind).toBe('need_clarification');
+    expect(body.data.planner_result.brief_field).toBe('source_asset');
+    expect(body.data.planner_result.question).toMatch(/上傳|上传|upload/i);
+    expect(body.data.session.crew_ref).toBeNull();
   });
 });
 

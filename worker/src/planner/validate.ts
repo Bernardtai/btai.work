@@ -10,11 +10,16 @@ import type {
 } from './types';
 
 const MODEL_ID_LEAK =
-  /\b(deepseek|gemini|moonshot|kimi|seedance|seedream|openrouter|runware|anthropic|openai|gpt-4|claude)[^\s,)]*/gi;
+  /\b(deepseek|gemini|moonshot|kimi|seedance|seedream|openrouter|runware|anthropic|openai|gpt-4|claude|glm-4\.7|glm-5\.2|workers-ai)[^\s,)]*/gi;
+const CF_MODEL_PATH = /@cf\/[a-z0-9._\-]+\/[a-z0-9._\-]+/gi;
 
 /** Strip provider / model tokens from user-facing planner strings. */
 export function redactModelIds(text: string): string {
-  return text.replace(MODEL_ID_LEAK, 'assistant').replace(/\s{2,}/g, ' ').trim();
+  return text
+    .replace(CF_MODEL_PATH, 'assistant')
+    .replace(MODEL_ID_LEAK, 'assistant')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -109,6 +114,8 @@ export function parsePlannerResult(
       briefFieldRaw === 'content_topic' ||
       briefFieldRaw === 'style_media' ||
       briefFieldRaw === 'scale' ||
+      briefFieldRaw === 'research_kind' ||
+      briefFieldRaw === 'source_asset' ||
       briefFieldRaw === 'confirm'
         ? briefFieldRaw
         : undefined;

@@ -25,7 +25,7 @@ describe('Structured Illustrated PDF Studio vertical slice (research)', () => {
     expect(ILLUSTRATED_PDF_CONTRACT.id).toBe(OFFICIAL_ILLUSTRATED_PDF_CREW_ID);
     expect(ILLUSTRATED_PDF_CONTRACT.primary_output).toBe('pdf');
     expect(ILLUSTRATED_PDF_CONTRACT.face_lock_guaranteed).toBe(false);
-    expect(ILLUSTRATED_PDF_IMAGE_CAP).toBe(2);
+    expect(ILLUSTRATED_PDF_IMAGE_CAP).toBe(5);
     expect(ILLUSTRATED_PDF_CONTRACT.assembler.embed_images).toBe(true);
     assertIllustratedPdfRuntimeReady();
     assertIllustratedPdfPublished();
@@ -68,8 +68,10 @@ describe('Structured Illustrated PDF Studio vertical slice (research)', () => {
     expect(asText).toMatch(/\/Subtype\s*\/Image/);
     expect(asText).toMatch(/FlateDecode|DCTDecode/);
     expect(asText).toContain('Community Cafe Weekend');
-    expect(asText).toContain('not an editable source');
-    expect(result.page_count).toBeGreaterThanOrEqual(2);
+    // Chrome strings are sanitized out of PDFs (cloud CJK/QC).
+    expect(asText).not.toContain('Structured illustrated finalize');
+    expect(result.page_count).toBeGreaterThanOrEqual(1);
+    expect(asText).toMatch(/\sDo\b/);
     expect(JSON.stringify(result.outline_markdown)).not.toMatch(
       /openrouter|runware|seedream|gemini|deepseek/i,
     );

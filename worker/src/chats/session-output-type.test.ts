@@ -22,6 +22,8 @@ const briefPdf: SessionBrief = {
   scale: null,
   constraints: {},
   confirmed: true,
+  research_kind: null,
+  source_refused: false,
 };
 
 describe('resolveSessionOutputTypeFields', () => {

@@ -154,6 +154,31 @@ export async function listPlannerWorkerContext(
         : {}),
       ...(description ? { description } : {}),
       ...(basePromptSummary ? { base_prompt_summary: basePromptSummary } : {}),
+      // Server-only ranking hints for preferOfficialDefault (not for client echo).
+      ...(worker.logical_model_id
+        ? { logical_model_id: worker.logical_model_id }
+        : {}),
+      ...(worker.geo_profile && typeof worker.geo_profile.asia_safe === 'boolean'
+        ? { asia_safe: worker.geo_profile.asia_safe }
+        : {}),
+      workers_ai_priority_1: (worker.bindings ?? []).some(
+        (b) =>
+          (b.provider || '').toLowerCase() === 'workers-ai' &&
+          (typeof b.priority !== 'number' || b.priority === 1),
+      ),
+      catalog_index: out.length,
+      estimated_credits: (() => {
+        const b =
+          (worker.bindings ?? []).find((x) => x.priority === 1) ??
+          (worker.bindings ?? [])[0];
+        if (b && typeof b.cost_basis_usd_per_m_prompt === 'number') {
+          return b.cost_basis_usd_per_m_prompt;
+        }
+        if (b && typeof b.cost_basis_usd === 'number') {
+          return b.cost_basis_usd * 1000;
+        }
+        return null;
+      })(),
     });
   }
 

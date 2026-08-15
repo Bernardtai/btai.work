@@ -10,6 +10,14 @@ import { assembleMarkdownToDocx } from './docx-from-markdown';
 import { assembleMarkdownToXlsx, XLSX_MIME } from './xlsx-from-markdown';
 import { assembleMarkdownToPptx, PPTX_MIME } from './pptx-from-markdown';
 import { isConfigSupported } from '../runtime-capabilities';
+import { detectPlannerContentLocale } from '../../planner/language';
+import {
+  loadCjkFont,
+  CjkFontUnavailableError,
+  CJK_FONT_R2_KEY,
+} from './pdf-font-loader';
+import { hasCjkCharacters } from './pdf-cjk-font';
+import { resolvePdfTitle } from './pdf-markdown-sanitize';
 
 const ASSEMBLE_FORMATS = new Set(['pdf', 'docx', 'xlsx', 'pptx']);
 
@@ -89,7 +97,8 @@ export const documentAssembleHandler: SkillHandler = {
           ctx.config.locale === 'zh-TW' ||
           ctx.config.locale === 'zh-CN')
           ? ctx.config.locale
-          : 'en';
+          : detectPlannerContentLocale(`${title ?? ''}
+${markdown}`);
 
       const imagesRaw = Array.isArray(ctx.input.images) ? ctx.input.images : [];
       const images = imagesRaw
@@ -122,6 +131,11 @@ export const documentAssembleHandler: SkillHandler = {
 
       manifest = manifestFromMarkdown(markdown, { title, locale, images });
     }
+
+    manifest = {
+      ...manifest,
+      title: resolvePdfTitle(manifest.title, manifest.markdown),
+    };
 
     const pageSize =
       ctx.config.page_size === 'letter' || ctx.config.page_size === 'a4'
@@ -212,7 +226,33 @@ export const documentAssembleHandler: SkillHandler = {
       } satisfies SkillRunOutcome;
     }
 
-    const bytes = await assembleManifestToPdf(manifest);
+    const contentHasCjk =
+      hasCjkCharacters(manifest.markdown) || hasCjkCharacters(manifest.title);
+
+    let cjkFontData: Uint8Array | undefined;
+    let fontSource: 'r2' | 'bundled' | undefined;
+    if (contentHasCjk) {
+      try {
+        const fontResult = await loadCjkFont(ctx.host?.assets);
+        cjkFontData = fontResult.data;
+        fontSource = fontResult.source;
+      } catch (err) {
+        const message =
+          err instanceof CjkFontUnavailableError
+            ? err.message
+            : `CJK font load failed (${CJK_FONT_R2_KEY})`;
+        console.error('[document.assemble]', message, err);
+        return {
+          ok: false,
+          skill_id: this.skill_id,
+          code: 'runtime_unavailable',
+          message,
+          details: { font_key: CJK_FONT_R2_KEY, reason: CjkFontUnavailableError.name },
+        };
+      }
+    }
+
+    const bytes = await assembleManifestToPdf(manifest, { cjkFontData });
     const embeddable = manifest.images.filter(
       (i) =>
         (i.mime === 'image/jpeg' || i.mime === 'image/png') &&
@@ -220,6 +260,7 @@ export const documentAssembleHandler: SkillHandler = {
         i.bytes.byteLength > 0,
     );
     const hasImages = embeddable.length > 0;
+    const fontEmbedded = Boolean(cjkFontData);
     return {
       ok: true,
       skill_id: this.skill_id,
@@ -233,6 +274,8 @@ export const documentAssembleHandler: SkillHandler = {
           page_size: pageSize,
           illustrated: hasImages,
           image_count: embeddable.length,
+          font_embedded: fontEmbedded,
+          font_source: fontSource,
           note: hasImages
             ? 'Illustrated PDF with JPEG DCTDecode and/or PNG FlateDecode XObjects.'
             : 'Text PDF assemble (markdown headings/lists).',

@@ -601,8 +601,8 @@ export function computePdfQuote(
 
   const steps = [
     {
-      worker_id: 'writer.mid.gemini-3.5-flash-lite',
-      model_route: 'lm.gemini-3.5-flash-lite',
+      worker_id: 'writer.mid.glm-4.7-flash',
+      model_route: 'lm.glm-4.7-flash',
       legacy_worker_id: 'writer.standard',
     },
     {
@@ -681,8 +681,8 @@ export function computeIllustratedPdfQuote(
 
   const steps = [
     {
-      worker_id: 'writer.mid.gemini-3.5-flash-lite',
-      model_route: 'lm.gemini-3.5-flash-lite',
+      worker_id: 'writer.mid.glm-4.7-flash',
+      model_route: 'lm.glm-4.7-flash',
       legacy_worker_id: 'writer.standard',
     },
     {
@@ -759,8 +759,8 @@ export function computeSocialPostQuote(
 
   const steps = [
     {
-      worker_id: 'writer.mid.gemini-3.5-flash-lite',
-      model_route: 'lm.gemini-3.5-flash-lite',
+      worker_id: 'writer.mid.glm-4.7-flash',
+      model_route: 'lm.glm-4.7-flash',
       legacy_worker_id: 'writer.standard',
     },
     {
@@ -976,13 +976,13 @@ export function computeQaBriefQuote(
 
   const steps = [
     {
-      worker_id: 'writer.mid.gemini-3.5-flash-lite',
-      model_route: 'lm.gemini-3.5-flash-lite',
+      worker_id: 'writer.mid.glm-4.7-flash',
+      model_route: 'lm.glm-4.7-flash',
       legacy_worker_id: 'writer.standard',
     },
     {
-      worker_id: 'quality_inspector.junior.deepseek-v4-flash',
-      model_route: 'lm.deepseek-v4-flash',
+      worker_id: 'quality_inspector.junior.glm-4.7-flash',
+      model_route: 'lm.glm-4.7-flash',
       legacy_worker_id: 'quality_inspector.standard',
     },
     {
@@ -1058,8 +1058,8 @@ export function computeBrandVisualQuote(
 
   const steps = [
     {
-      worker_id: 'writer.mid.gemini-3.5-flash-lite',
-      model_route: 'lm.gemini-3.5-flash-lite',
+      worker_id: 'writer.mid.glm-4.7-flash',
+      model_route: 'lm.glm-4.7-flash',
       legacy_worker_id: 'writer.standard',
     },
     {
@@ -1137,13 +1137,13 @@ export function computeKnowledgeBriefQuote(
 
   const steps = [
     {
-      worker_id: 'researcher.junior.deepseek-v4-flash',
-      model_route: 'lm.deepseek-v4-flash',
+      worker_id: 'researcher.junior.glm-4.7-flash',
+      model_route: 'lm.glm-4.7-flash',
       legacy_worker_id: 'researcher.standard',
     },
     {
-      worker_id: 'writer.mid.gemini-3.5-flash-lite',
-      model_route: 'lm.gemini-3.5-flash-lite',
+      worker_id: 'writer.mid.glm-4.7-flash',
+      model_route: 'lm.glm-4.7-flash',
       legacy_worker_id: 'writer.standard',
     },
   ];
@@ -1194,12 +1194,12 @@ export function computeIdeaToVideoQuote(
 
   const steps = [
     {
-      worker_id: 'researcher.junior.deepseek-v4-flash',
-      model_route: 'lm.deepseek-v4-flash',
+      worker_id: 'researcher.junior.glm-4.7-flash',
+      model_route: 'lm.glm-4.7-flash',
     },
     {
-      worker_id: 'writer.mid.gemini-3.5-flash-lite',
-      model_route: 'lm.gemini-3.5-flash-lite',
+      worker_id: 'writer.mid.glm-4.7-flash',
+      model_route: 'lm.glm-4.7-flash',
       legacy_worker_id: 'writer.standard',
     },
     {

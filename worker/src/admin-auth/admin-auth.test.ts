@@ -249,7 +249,7 @@ describe('admin session API', () => {
     const reloadBody = (await reloadRes.json()) as {
       data: { catalog: { workers: Array<{ id: string }>; catalog_version: string } };
     };
-    expect(reloadBody.data.catalog.catalog_version).toBe('2026-08-03-markets-ui-v12');
+    expect(reloadBody.data.catalog.catalog_version).toBe('2026-08-15-workers-ai-flux-schnell-v1');
     expect(
       reloadBody.data.catalog.workers.some((w) => w.id === 'document_assembler.utility.local'),
     ).toBe(true);

@@ -1,0 +1,626 @@
+{
+  "probed_at": "2026-08-15T08:14:54.698Z",
+  "planner_model": "@cf/zai-org/glm-4.7-flash",
+  "n": 3,
+  "overall": "pass",
+  "live": {
+    "status": "ok",
+    "via": "platform_proxy",
+    "turns": [
+      {
+        "case_id": "R-zh",
+        "ok": true,
+        "next_slot": "research_kind",
+        "model_field": "research_kind"
+      },
+      {
+        "case_id": "R-en",
+        "ok": true,
+        "next_slot": "research_kind",
+        "model_field": "research_kind"
+      },
+      {
+        "case_id": "S-zh",
+        "ok": true,
+        "next_slot": "confirm",
+        "model_field": "skipped_slots_full"
+      },
+      {
+        "case_id": "S-en",
+        "ok": true,
+        "next_slot": "confirm",
+        "model_field": "skipped_slots_full"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "R-zh",
+      "intent": "R",
+      "locale": "zh",
+      "userText": "幫我做研究並做成 PDF",
+      "repeats": [
+        {
+          "repeat": 1,
+          "family": "compose_document",
+          "roles": [
+            "researcher",
+            "writer",
+            "assembler"
+          ],
+          "output_mime": "application/pdf",
+          "step_count": 3,
+          "step_outputs": [
+            "text",
+            "text",
+            "pdf"
+          ],
+          "compile_kind": "skeleton",
+          "asked_research_kind": true,
+          "asked_illustration": true,
+          "ready_before_cta": false,
+          "ready_after_cta": true,
+          "official_crew_id": null,
+          "document_locked": true,
+          "lock_survives_glm_unset": true,
+          "writer_only_markdown": false,
+          "has_assembler": true,
+          "has_converter": false,
+          "slots_before_fill": [
+            "research_kind",
+            "content_topic",
+            "style_media",
+            "scale"
+          ]
+        },
+        {
+          "repeat": 2,
+          "family": "compose_document",
+          "roles": [
+            "researcher",
+            "writer",
+            "assembler"
+          ],
+          "output_mime": "application/pdf",
+          "step_count": 3,
+          "step_outputs": [
+            "text",
+            "text",
+            "pdf"
+          ],
+          "compile_kind": "skeleton",
+          "asked_research_kind": true,
+          "asked_illustration": true,
+          "ready_before_cta": false,
+          "ready_after_cta": true,
+          "official_crew_id": null,
+          "document_locked": true,
+          "lock_survives_glm_unset": true,
+          "writer_only_markdown": false,
+          "has_assembler": true,
+          "has_converter": false,
+          "slots_before_fill": [
+            "research_kind",
+            "content_topic",
+            "style_media",
+            "scale"
+          ]
+        },
+        {
+          "repeat": 3,
+          "family": "compose_document",
+          "roles": [
+            "researcher",
+            "writer",
+            "assembler"
+          ],
+          "output_mime": "application/pdf",
+          "step_count": 3,
+          "step_outputs": [
+            "text",
+            "text",
+            "pdf"
+          ],
+          "compile_kind": "skeleton",
+          "asked_research_kind": true,
+          "asked_illustration": true,
+          "ready_before_cta": false,
+          "ready_after_cta": true,
+          "official_crew_id": null,
+          "document_locked": true,
+          "lock_survives_glm_unset": true,
+          "writer_only_markdown": false,
+          "has_assembler": true,
+          "has_converter": false,
+          "slots_before_fill": [
+            "research_kind",
+            "content_topic",
+            "style_media",
+            "scale"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R-en",
+      "intent": "R",
+      "locale": "en",
+      "userText": "create a research and result as pdf",
+      "repeats": [
+        {
+          "repeat": 1,
+          "family": "compose_document",
+          "roles": [
+            "researcher",
+            "writer",
+            "assembler"
+          ],
+          "output_mime": "application/pdf",
+          "step_count": 3,
+          "step_outputs": [
+            "text",
+            "text",
+            "pdf"
+          ],
+          "compile_kind": "skeleton",
+          "asked_research_kind": true,
+          "asked_illustration": true,
+          "ready_before_cta": false,
+          "ready_after_cta": true,
+          "official_crew_id": null,
+          "document_locked": true,
+          "lock_survives_glm_unset": true,
+          "writer_only_markdown": false,
+          "has_assembler": true,
+          "has_converter": false,
+          "slots_before_fill": [
+            "research_kind",
+            "content_topic",
+            "style_media",
+            "scale"
+          ]
+        },
+        {
+          "repeat": 2,
+          "family": "compose_document",
+          "roles": [
+            "researcher",
+            "writer",
+            "assembler"
+          ],
+          "output_mime": "application/pdf",
+          "step_count": 3,
+          "step_outputs": [
+            "text",
+            "text",
+            "pdf"
+          ],
+          "compile_kind": "skeleton",
+          "asked_research_kind": true,
+          "asked_illustration": true,
+          "ready_before_cta": false,
+          "ready_after_cta": true,
+          "official_crew_id": null,
+          "document_locked": true,
+          "lock_survives_glm_unset": true,
+          "writer_only_markdown": false,
+          "has_assembler": true,
+          "has_converter": false,
+          "slots_before_fill": [
+            "research_kind",
+            "content_topic",
+            "style_media",
+            "scale"
+          ]
+        },
+        {
+          "repeat": 3,
+          "family": "compose_document",
+          "roles": [
+            "researcher",
+            "writer",
+            "assembler"
+          ],
+          "output_mime": "application/pdf",
+          "step_count": 3,
+          "step_outputs": [
+            "text",
+            "text",
+            "pdf"
+          ],
+          "compile_kind": "skeleton",
+          "asked_research_kind": true,
+          "asked_illustration": true,
+          "ready_before_cta": false,
+          "ready_after_cta": true,
+          "official_crew_id": null,
+          "document_locked": true,
+          "lock_survives_glm_unset": true,
+          "writer_only_markdown": false,
+          "has_assembler": true,
+          "has_converter": false,
+          "slots_before_fill": [
+            "research_kind",
+            "content_topic",
+            "style_media",
+            "scale"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S-zh",
+      "intent": "S",
+      "locale": "zh",
+      "userText": "把我的圖改成 16:9 jpg",
+      "repeats": [
+        {
+          "repeat": 1,
+          "family": "transform_still",
+          "roles": [
+            "image_converter"
+          ],
+          "output_mime": "image/jpeg",
+          "step_count": 1,
+          "step_outputs": [
+            "image"
+          ],
+          "compile_kind": "skeleton",
+          "asked_research_kind": false,
+          "asked_illustration": false,
+          "ready_before_cta": false,
+          "ready_after_cta": true,
+          "official_crew_id": null,
+          "document_locked": false,
+          "lock_survives_glm_unset": true,
+          "writer_only_markdown": false,
+          "has_assembler": false,
+          "has_converter": true,
+          "slots_before_fill": []
+        },
+        {
+          "repeat": 2,
+          "family": "transform_still",
+          "roles": [
+            "image_converter"
+          ],
+          "output_mime": "image/jpeg",
+          "step_count": 1,
+          "step_outputs": [
+            "image"
+          ],
+          "compile_kind": "skeleton",
+          "asked_research_kind": false,
+          "asked_illustration": false,
+          "ready_before_cta": false,
+          "ready_after_cta": true,
+          "official_crew_id": null,
+          "document_locked": false,
+          "lock_survives_glm_unset": true,
+          "writer_only_markdown": false,
+          "has_assembler": false,
+          "has_converter": true,
+          "slots_before_fill": []
+        },
+        {
+          "repeat": 3,
+          "family": "transform_still",
+          "roles": [
+            "image_converter"
+          ],
+          "output_mime": "image/jpeg",
+          "step_count": 1,
+          "step_outputs": [
+            "image"
+          ],
+          "compile_kind": "skeleton",
+          "asked_research_kind": false,
+          "asked_illustration": false,
+          "ready_before_cta": false,
+          "ready_after_cta": true,
+          "official_crew_id": null,
+          "document_locked": false,
+          "lock_survives_glm_unset": true,
+          "writer_only_markdown": false,
+          "has_assembler": false,
+          "has_converter": true,
+          "slots_before_fill": []
+        }
+      ]
+    },
+    {
+      "id": "S-en",
+      "intent": "S",
+      "locale": "en",
+      "userText": "Convert my image to 16:9 jpg",
+      "repeats": [
+        {
+          "repeat": 1,
+          "family": "transform_still",
+          "roles": [
+            "image_converter"
+          ],
+          "output_mime": "image/jpeg",
+          "step_count": 1,
+          "step_outputs": [
+            "image"
+          ],
+          "compile_kind": "skeleton",
+          "asked_research_kind": false,
+          "asked_illustration": false,
+          "ready_before_cta": false,
+          "ready_after_cta": true,
+          "official_crew_id": null,
+          "document_locked": false,
+          "lock_survives_glm_unset": true,
+          "writer_only_markdown": false,
+          "has_assembler": false,
+          "has_converter": true,
+          "slots_before_fill": []
+        },
+        {
+          "repeat": 2,
+          "family": "transform_still",
+          "roles": [
+            "image_converter"
+          ],
+          "output_mime": "image/jpeg",
+          "step_count": 1,
+          "step_outputs": [
+            "image"
+          ],
+          "compile_kind": "skeleton",
+          "asked_research_kind": false,
+          "asked_illustration": false,
+          "ready_before_cta": false,
+          "ready_after_cta": true,
+          "official_crew_id": null,
+          "document_locked": false,
+          "lock_survives_glm_unset": true,
+          "writer_only_markdown": false,
+          "has_assembler": false,
+          "has_converter": true,
+          "slots_before_fill": []
+        },
+        {
+          "repeat": 3,
+          "family": "transform_still",
+          "roles": [
+            "image_converter"
+          ],
+          "output_mime": "image/jpeg",
+          "step_count": 1,
+          "step_outputs": [
+            "image"
+          ],
+          "compile_kind": "skeleton",
+          "asked_research_kind": false,
+          "asked_illustration": false,
+          "ready_before_cta": false,
+          "ready_after_cta": true,
+          "official_crew_id": null,
+          "document_locked": false,
+          "lock_survives_glm_unset": true,
+          "writer_only_markdown": false,
+          "has_assembler": false,
+          "has_converter": true,
+          "slots_before_fill": []
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "id": "R-zh.stable_across_repeats",
+      "pass": true,
+      "detail": "N=3 identical topology"
+    },
+    {
+      "id": "R-zh.family_compose_document",
+      "pass": true,
+      "detail": "family=compose_document"
+    },
+    {
+      "id": "R-zh.roles_researcher_writer_assembler",
+      "pass": true,
+      "detail": "roles=researcher,writer,assembler"
+    },
+    {
+      "id": "R-zh.mime_pdf",
+      "pass": true,
+      "detail": "mime=application/pdf"
+    },
+    {
+      "id": "R-zh.not_text_ready_early",
+      "pass": true,
+      "detail": "ready_before_cta=false"
+    },
+    {
+      "id": "R-zh.asked_research_kind",
+      "pass": true,
+      "detail": "slots=research_kind,content_topic,style_media,scale"
+    },
+    {
+      "id": "R-zh.has_assembler_not_writer_only",
+      "pass": true,
+      "detail": "steps=3 assembler=true writer_only=false"
+    },
+    {
+      "id": "R-zh.document_lock_survives_unset",
+      "pass": true,
+      "detail": "document=true survives=true"
+    },
+    {
+      "id": "R-zh.not_official_research_brief",
+      "pass": true,
+      "detail": "official=null"
+    },
+    {
+      "id": "R-zh.compile_skeleton",
+      "pass": true,
+      "detail": "kind=skeleton ready_after=true"
+    },
+    {
+      "id": "R-en.stable_across_repeats",
+      "pass": true,
+      "detail": "N=3 identical topology"
+    },
+    {
+      "id": "R-en.family_compose_document",
+      "pass": true,
+      "detail": "family=compose_document"
+    },
+    {
+      "id": "R-en.roles_researcher_writer_assembler",
+      "pass": true,
+      "detail": "roles=researcher,writer,assembler"
+    },
+    {
+      "id": "R-en.mime_pdf",
+      "pass": true,
+      "detail": "mime=application/pdf"
+    },
+    {
+      "id": "R-en.not_text_ready_early",
+      "pass": true,
+      "detail": "ready_before_cta=false"
+    },
+    {
+      "id": "R-en.asked_research_kind",
+      "pass": true,
+      "detail": "slots=research_kind,content_topic,style_media,scale"
+    },
+    {
+      "id": "R-en.has_assembler_not_writer_only",
+      "pass": true,
+      "detail": "steps=3 assembler=true writer_only=false"
+    },
+    {
+      "id": "R-en.document_lock_survives_unset",
+      "pass": true,
+      "detail": "document=true survives=true"
+    },
+    {
+      "id": "R-en.not_official_research_brief",
+      "pass": true,
+      "detail": "official=null"
+    },
+    {
+      "id": "R-en.compile_skeleton",
+      "pass": true,
+      "detail": "kind=skeleton ready_after=true"
+    },
+    {
+      "id": "S-zh.stable_across_repeats",
+      "pass": true,
+      "detail": "N=3 identical topology"
+    },
+    {
+      "id": "S-zh.family_transform_still",
+      "pass": true,
+      "detail": "family=transform_still"
+    },
+    {
+      "id": "S-zh.exactly_one_converter",
+      "pass": true,
+      "detail": "roles=image_converter steps=1 converter=true"
+    },
+    {
+      "id": "S-zh.mime_jpeg",
+      "pass": true,
+      "detail": "mime=image/jpeg"
+    },
+    {
+      "id": "S-zh.no_research_kind",
+      "pass": true,
+      "detail": "asked=false slots="
+    },
+    {
+      "id": "S-zh.not_photo_restyle",
+      "pass": true,
+      "detail": "official=null"
+    },
+    {
+      "id": "S-zh.not_text_ready_early",
+      "pass": true,
+      "detail": "ready_before_cta=false"
+    },
+    {
+      "id": "S-en.stable_across_repeats",
+      "pass": true,
+      "detail": "N=3 identical topology"
+    },
+    {
+      "id": "S-en.family_transform_still",
+      "pass": true,
+      "detail": "family=transform_still"
+    },
+    {
+      "id": "S-en.exactly_one_converter",
+      "pass": true,
+      "detail": "roles=image_converter steps=1 converter=true"
+    },
+    {
+      "id": "S-en.mime_jpeg",
+      "pass": true,
+      "detail": "mime=image/jpeg"
+    },
+    {
+      "id": "S-en.no_research_kind",
+      "pass": true,
+      "detail": "asked=false slots="
+    },
+    {
+      "id": "S-en.not_photo_restyle",
+      "pass": true,
+      "detail": "official=null"
+    },
+    {
+      "id": "S-en.not_text_ready_early",
+      "pass": true,
+      "detail": "ready_before_cta=false"
+    },
+    {
+      "id": "R.zh_eq_en_family",
+      "pass": true,
+      "detail": "zh=compose_document en=compose_document"
+    },
+    {
+      "id": "R.zh_eq_en_roles",
+      "pass": true,
+      "detail": "zh=researcher,writer,assembler en=researcher,writer,assembler"
+    },
+    {
+      "id": "R.zh_eq_en_mime",
+      "pass": true,
+      "detail": "zh=application/pdf en=application/pdf"
+    },
+    {
+      "id": "R.zh_eq_en_step_count",
+      "pass": true,
+      "detail": "zh=3 en=3"
+    },
+    {
+      "id": "S.zh_eq_en_family",
+      "pass": true,
+      "detail": "zh=transform_still en=transform_still"
+    },
+    {
+      "id": "S.zh_eq_en_roles",
+      "pass": true,
+      "detail": "zh=image_converter en=image_converter"
+    },
+    {
+      "id": "S.zh_eq_en_mime",
+      "pass": true,
+      "detail": "zh=image/jpeg en=image/jpeg"
+    },
+    {
+      "id": "S.zh_eq_en_step_count",
+      "pass": true,
+      "detail": "zh=1 en=1"
+    }
+  ],
+  "passed": 42,
+  "failed": 0
+}
