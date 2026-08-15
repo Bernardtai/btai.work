@@ -22,14 +22,14 @@ describe('Workers AI still adapter', () => {
           expect(model).toBe(WORKERS_AI_STILL_MODEL);
           expect((input as { steps?: number }).steps).toBe(WORKERS_AI_STILL_STEPS);
           expect(String((input as { prompt?: string }).prompt).length).toBeGreaterThan(0);
-          return { image: jpegB64(256, 256) };
+          return { image: jpegB64(512, 512) };
         },
       },
       prompt: 'a blue mountain still',
     });
     expect(result.png[0]).toBe(0x89);
-    expect(result.width).toBe(256);
-    expect(result.height).toBe(256);
+    expect(result.width).toBe(512);
+    expect(result.height).toBe(512);
     expect(result.model).toBe(WORKERS_AI_STILL_MODEL);
   });
 

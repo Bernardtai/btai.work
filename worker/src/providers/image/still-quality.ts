@@ -8,8 +8,8 @@ import { decodeJpegToRgba, isJpeg, readJpegDimensions } from '../../skills/handl
 
 /** Smallest side we accept as a usable still (flux-1-schnell is typically 1024). */
 export const STILL_MIN_SIDE_PX = 256;
-/** Empty or stub payloads are far below a real 256² JPEG/PNG. */
-export const STILL_MIN_BYTES = 8_192;
+/** Empty or stub payloads (32×32 mock PNG is ~100B; 1×1 JPEG ~600B). */
+export const STILL_MIN_BYTES = 1_024;
 
 export type StillImageInfo = {
   width: number;

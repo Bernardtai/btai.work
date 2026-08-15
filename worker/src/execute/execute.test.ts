@@ -891,15 +891,15 @@ describe('execute glue · thin T2I (graphic designer)', () => {
 
   it('routes flux-1-schnell through Workers AI and stores a real PNG', async () => {
     const jpeg = await import('jpeg-js');
-    const data = Buffer.alloc(256 * 256 * 4);
-    for (let i = 0; i < 256 * 256; i++) {
+    const data = Buffer.alloc(512 * 512 * 4);
+    for (let i = 0; i < 512 * 512; i++) {
       data[i * 4] = (20 + (i * 11) % 200) & 255;
       data[i * 4 + 1] = (40 + (i * 5) % 180) & 255;
       data[i * 4 + 2] = (80 + (i * 3) % 160) & 255;
       data[i * 4 + 3] = 255;
     }
     const encode = jpeg.encode ?? jpeg.default.encode;
-    const b64 = Buffer.from(encode({ data, width: 256, height: 256 }, 85).data).toString(
+    const b64 = Buffer.from(encode({ data, width: 512, height: 512 }, 85).data).toString(
       'base64',
     );
     const assets = {

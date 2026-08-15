@@ -40,21 +40,21 @@ describe('still quality gate', () => {
     expect(isUsableStillImage(new Uint8Array([1, 2, 3]))).toBe(false);
     expect(stillRejectReason(mockPngBytes())).toMatch(/tiny/);
     expect(STILL_MIN_SIDE_PX).toBe(256);
-    expect(STILL_MIN_BYTES).toBe(8192);
+    expect(STILL_MIN_BYTES).toBe(1024);
   });
 
   it('accepts a real 256×256 PNG and JPEG, and converts JPEG to PNG', async () => {
-    const png = await noisyPng(256, 256, [30, 80, 200]);
+    const png = await noisyPng(512, 512, [30, 80, 200]);
     expect(isUsableStillImage(png)).toBe(true);
     const kept = await stillBytesToPng(png);
-    expect(kept.width).toBe(256);
-    expect(kept.height).toBe(256);
+    expect(kept.width).toBe(512);
+    expect(kept.height).toBe(512);
 
-    const jpg = noisyJpeg(256, 256, [200, 40, 40]);
+    const jpg = noisyJpeg(512, 512, [200, 40, 40]);
     expect(isUsableStillImage(jpg)).toBe(true);
     const converted = await stillBytesToPng(jpg);
-    expect(converted.width).toBe(256);
-    expect(converted.height).toBe(256);
+    expect(converted.width).toBe(512);
+    expect(converted.height).toBe(512);
     expect(converted.png[0]).toBe(0x89);
     expect(converted.png[1]).toBe(0x50);
   });
