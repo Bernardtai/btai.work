@@ -125,6 +125,25 @@ export function explicitlyWantsIllustrations(text: string): boolean {
   );
 }
 
+/**
+ * True when style_media is just the illustration flag (e.g. "含插圖", "illustrated")
+ * but does NOT specify a visual style (clean/cinematic/illustration).
+ * Two-phase Grill: after picking illustrated, we still need to ask for visual style.
+ */
+export function isIllustrationFlagOnly(styleMedia: string | null): boolean {
+  if (!styleMedia?.trim()) return false;
+  const s = styleMedia.trim().toLowerCase();
+  return /^(含插[圖图]|需要插[圖图]|要插[圖图]|illustrated|with[\s-]?illustrat(ions?)?|needs?[\s-]?illustrat(ions?)?)$/i.test(
+    s,
+  );
+}
+
+/**
+ * Valid visual style ids for illustrated documents (after illustration flag is set).
+ * These are the server-owned copy ids from imageStyleCopy.
+ */
+export const VISUAL_STYLE_IDS = new Set(['clean', 'cinematic', 'illustration']);
+
 /** Derive goals + deliverables from a primary deliverable / style blob. */
 export function deriveGoalsAndDeliverables(brief: {
   deliverable?: string | null;
@@ -428,14 +447,31 @@ export function missingBriefFields(
   if (!brief.content_topic?.trim()) missing.push('content_topic');
   // PDF/document media strategy only — I2I/T2I/I2V skip PDF-illustration grill
   // (style defaults apply at confirm; image-edit already has source+transform).
-  if (!brief.style_media?.trim()) {
-    const imageOrVideoModality = briefIsT2i(brief) || briefIsI2i(brief) || briefIsI2v(brief);
-    if (!imageOrVideoModality) {
+  const imageOrVideoModality = briefIsT2i(brief) || briefIsI2i(brief) || briefIsI2v(brief);
+  if (!imageOrVideoModality) {
+    if (!brief.style_media?.trim()) {
+      missing.push('style_media');
+    } else if (
+      brief.goals.image &&
+      isDocumentBrief(brief) &&
+      isIllustrationFlagOnly(brief.style_media)
+    ) {
+      // Two-phase style_media: illustration flag is set, but visual style is not.
+      // The next Grill should ask for visual style (clean/cinematic/illustration).
       missing.push('style_media');
     }
   }
   if (briefRequiresScale(brief) && !brief.scale?.trim()) missing.push('scale');
   return missing;
+}
+
+function isDocumentBrief(brief: SessionBrief): boolean {
+  return (
+    brief.goals.document ||
+    briefIsPdf(brief) ||
+    briefIsDocx(brief) ||
+    briefIsMarkdown(brief)
+  );
 }
 
 function defaultStyleFor(brief: SessionBrief): string {
@@ -799,6 +835,19 @@ export function applyChoiceToBrief(
     }
     if (id === 'illustrated' || id === 'with-illustrations') {
       next.style_media = '含插圖';
+      next.goals.image = true;
+      return mergeBrief(next, {});
+    }
+    // Phase 2: visual style options after illustrated flag is set
+    if (VISUAL_STYLE_IDS.has(id)) {
+      // Visual style id maps to descriptive label for style_media
+      const styleLabels: Record<string, string> = {
+        clean: '清晰寫實',
+        cinematic: '電影感',
+        illustration: '插畫風',
+      };
+      next.style_media = choiceLabel?.trim() || styleLabels[id] || id;
+      // Visual style implies illustration was chosen — keep image goal
       next.goals.image = true;
       return mergeBrief(next, {});
     }

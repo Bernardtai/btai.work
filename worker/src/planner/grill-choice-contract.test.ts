@@ -7,10 +7,13 @@ import { describe, expect, it } from 'vitest';
 import {
   applyChoiceToBrief,
   emptyBrief,
+  isIllustrationFlagOnly,
   missingBriefFields,
+  VISUAL_STYLE_IDS,
   type SessionBrief,
 } from './session-brief';
 import {
+  allowlistedChoiceIds,
   buildMissingFieldGrill,
   normalizeClarificationGrill,
   validateGrillChoice,
@@ -139,5 +142,163 @@ describe('Grill choice contract (chat_052a1765 style_media 400)', () => {
         brief,
       }).code,
     ).toBe('STALE_CLARIFICATION');
+  });
+});
+
+describe('Illustrated PDF two-phase style_media Grill', () => {
+  function illustratedPdfBrief(overrides: Partial<SessionBrief> = {}): SessionBrief {
+    return {
+      ...emptyBrief(),
+      deliverable: 'pdf',
+      deliverables: ['pdf'],
+      goals: { ...emptyBrief().goals, text: true, document: true, image: true },
+      content_topic: '台北電動車公共充電站布局與使用體驗 2024–2026',
+      style_media: '含插圖',
+      scale: null,
+      constraints: { format: 'pdf' },
+      confirmed: false,
+      ...overrides,
+    };
+  }
+
+  it('isIllustrationFlagOnly identifies illustration-flag-only style_media', () => {
+    expect(isIllustrationFlagOnly('含插圖')).toBe(true);
+    expect(isIllustrationFlagOnly('illustrated')).toBe(true);
+    expect(isIllustrationFlagOnly('with illustrations')).toBe(true);
+    expect(isIllustrationFlagOnly('with-illustrations')).toBe(true);
+    expect(isIllustrationFlagOnly('需要插圖')).toBe(true);
+
+    // Not illustration-flag-only: has visual style
+    expect(isIllustrationFlagOnly('清晰寫實')).toBe(false);
+    expect(isIllustrationFlagOnly('電影感')).toBe(false);
+    expect(isIllustrationFlagOnly('插畫風')).toBe(false);
+    expect(isIllustrationFlagOnly('cinematic editorial')).toBe(false);
+    expect(isIllustrationFlagOnly('')).toBe(false);
+    expect(isIllustrationFlagOnly(null)).toBe(false);
+  });
+
+  it('compose_document with illustrated: phase 1 asks illustration yes/no, phase 2 asks visual style', () => {
+    // Phase 1: PDF brief with no style_media → asks illustration yes/no
+    const phase1Brief = pdfBriefNoStyle();
+    const grill1 = buildMissingFieldGrill(phase1Brief, 'PDF 研究報告');
+    expect(grill1.brief_field).toBe('style_media');
+    expect(grill1.options?.map((o) => o.id)).toContain('text-only');
+    expect(grill1.options?.map((o) => o.id)).toContain('illustrated');
+    expect(grill1.options?.map((o) => o.id)).not.toContain('clean');
+
+    // User picks illustrated → sets illustration flag
+    const afterIllustrated = applyChoiceToBrief(phase1Brief, 'style_media', 'illustrated', 'Need illustrations');
+    expect(afterIllustrated).not.toBeNull();
+    expect(afterIllustrated!.goals.image).toBe(true);
+    expect(afterIllustrated!.style_media).toBe('含插圖');
+    expect(isIllustrationFlagOnly(afterIllustrated!.style_media)).toBe(true);
+
+    // Phase 2: brief with illustration flag → still missing style_media (needs visual style)
+    expect(missingBriefFields(afterIllustrated!)).toContain('style_media');
+    const grill2 = buildMissingFieldGrill(afterIllustrated!, '視覺風格');
+    expect(grill2.brief_field).toBe('style_media');
+    expect(grill2.options?.map((o) => o.id)).toContain('clean');
+    expect(grill2.options?.map((o) => o.id)).toContain('cinematic');
+    expect(grill2.options?.map((o) => o.id)).toContain('illustration');
+    expect(grill2.options?.map((o) => o.id)).not.toContain('text-only');
+    expect(grill2.options?.map((o) => o.id)).not.toContain('illustrated');
+  });
+
+  it('picking visual style (clean/cinematic/illustration) sets style and keeps goals.image', () => {
+    const brief = illustratedPdfBrief();
+
+    const afterClean = applyChoiceToBrief(brief, 'style_media', 'clean', '清晰寫實');
+    expect(afterClean).not.toBeNull();
+    expect(afterClean!.goals.image).toBe(true);
+    expect(afterClean!.style_media).toBe('清晰寫實');
+    expect(isIllustrationFlagOnly(afterClean!.style_media)).toBe(false);
+    expect(missingBriefFields(afterClean!)).not.toContain('style_media');
+
+    const afterCinematic = applyChoiceToBrief(brief, 'style_media', 'cinematic', '電影感');
+    expect(afterCinematic).not.toBeNull();
+    expect(afterCinematic!.goals.image).toBe(true);
+    expect(afterCinematic!.style_media).toBe('電影感');
+
+    const afterIllustration = applyChoiceToBrief(brief, 'style_media', 'illustration', '插畫風');
+    expect(afterIllustration).not.toBeNull();
+    expect(afterIllustration!.goals.image).toBe(true);
+    expect(afterIllustration!.style_media).toBe('插畫風');
+  });
+
+  it('allowlistedChoiceIds returns visual style ids after illustration flag is set', () => {
+    const brief = illustratedPdfBrief();
+    const allowed = allowlistedChoiceIds('style_media', brief);
+
+    // Phase 2: visual style ids should be allowed
+    expect(allowed.has('clean')).toBe(true);
+    expect(allowed.has('cinematic')).toBe(true);
+    expect(allowed.has('illustration')).toBe(true);
+    // Phase 1 ids should NOT be allowed in phase 2
+    expect(allowed.has('text-only')).toBe(false);
+    expect(allowed.has('illustrated')).toBe(false);
+  });
+
+  it('GLM professional/policy/magazine options are filtered out on document style_media', () => {
+    const glmResult = {
+      kind: 'need_clarification' as const,
+      questions: ['What style?'],
+      question: 'What style do you want?',
+      recommendation: 'Professional is good for reports',
+      recommended_choice_id: 'professional',
+      options: [
+        { id: 'professional', label: 'Professional report style' },
+        { id: 'policy', label: 'Policy document style' },
+        { id: 'magazine', label: 'Magazine layout style' },
+      ],
+      brief_field: 'style_media' as const,
+      build_crew_cta: false as const,
+      brief: pdfBriefNoStyle(),
+    };
+
+    const normalized = normalizeClarificationGrill(glmResult);
+    // GLM options should be filtered out → returns null → falls back to server copy
+    expect(normalized).toBeNull();
+  });
+
+  it('normalizeClarificationGrill preserves valid options but filters GLM-invented ones', () => {
+    const glmResult = {
+      kind: 'need_clarification' as const,
+      questions: ['Illustrations?'],
+      question: 'Does this need illustrations?',
+      recommendation: 'Text-only is fine',
+      recommended_choice_id: 'text-only',
+      options: [
+        { id: 'text-only', label: 'Text-first, no illustrations' },
+        { id: 'illustrated', label: 'Need illustrations' },
+        { id: 'professional', label: 'Professional style (GLM invented)' },
+      ],
+      brief_field: 'style_media' as const,
+      build_crew_cta: false as const,
+      brief: pdfBriefNoStyle(),
+    };
+
+    const normalized = normalizeClarificationGrill(glmResult);
+    expect(normalized).not.toBeNull();
+    const ids = normalized!.options!.map((o) => o.id);
+    expect(ids).toContain('text-only');
+    expect(ids).toContain('illustrated');
+    expect(ids).not.toContain('professional');
+  });
+
+  it('after visual style is picked, next missing field is scale (not style_media again)', () => {
+    const brief = illustratedPdfBrief({ style_media: '清晰寫實' });
+    const missing = missingBriefFields(brief);
+    expect(missing).not.toContain('style_media');
+    expect(missing).toContain('scale');
+
+    const grill = buildMissingFieldGrill(brief, '規模');
+    expect(grill.brief_field).toBe('scale');
+  });
+
+  it('VISUAL_STYLE_IDS contains the correct ids', () => {
+    expect(VISUAL_STYLE_IDS.has('clean')).toBe(true);
+    expect(VISUAL_STYLE_IDS.has('cinematic')).toBe(true);
+    expect(VISUAL_STYLE_IDS.has('illustration')).toBe(true);
+    expect(VISUAL_STYLE_IDS.size).toBe(3);
   });
 });

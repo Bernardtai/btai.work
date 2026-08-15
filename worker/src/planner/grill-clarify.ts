@@ -14,7 +14,9 @@ import {
   briefIsPdf,
   briefIsT2i,
   briefWantsIllustrations,
+  isIllustrationFlagOnly,
   missingBriefFields,
+  VISUAL_STYLE_IDS,
   type SessionBrief,
 } from './session-brief';
 import type {
@@ -64,6 +66,25 @@ export function allowlistedChoiceIds(
     ]);
   }
   if (field === 'style_media') {
+    // Two-phase style_media for documents:
+    // Phase 1 (no image goal): illustration yes/no (text-only vs illustrated)
+    // Phase 2 (image goal + illustration-flag-only): visual style (clean/cinematic/illustration)
+    const isIllustratedDocNeedingVisualStyle =
+      isDocumentBrief(brief) &&
+      brief.goals.image &&
+      isIllustrationFlagOnly(brief.style_media);
+
+    if (isIllustratedDocNeedingVisualStyle) {
+      // Phase 2: visual style options only
+      const ids = new Set([
+        ...VISUAL_STYLE_IDS,
+        'ack_capability_gap',
+        'keep_goals',
+      ]);
+      return ids;
+    }
+
+    // Phase 1: illustration yes/no
     const ids = new Set([
       'illustrated',
       'with-illustrations',
@@ -317,7 +338,15 @@ function copyForField(
   if (field === 'deliverable') return deliverableCopy(locale);
   if (field === 'content_topic') return contentTopicCopy(locale);
   if (field === 'style_media') {
-    if (isDocumentBrief(brief)) return documentStyleMediaCopy(locale);
+    // Two-phase for documents: illustration yes/no first, then visual style
+    if (isDocumentBrief(brief)) {
+      // Phase 2: if goals.image and style_media is illustration-flag-only, ask visual style
+      if (brief.goals.image && isIllustrationFlagOnly(brief.style_media)) {
+        return imageStyleCopy(locale);
+      }
+      // Phase 1: illustration yes/no
+      return documentStyleMediaCopy(locale);
+    }
     if (briefIsT2i(brief) || briefIsI2i(brief) || briefIsI2v(brief)) {
       return imageStyleCopy(locale);
     }
@@ -373,6 +402,13 @@ export function buildMissingFieldGrill(brief: SessionBrief, userText: string): P
   };
 }
 
+/**
+ * Server-owned fields where GLM options MUST be replaced by server copy.
+ * GLM may invent layout-flavor ids (professional/policy/magazine) that are not
+ * in the allowlist — these must be dropped and replaced with server copy.
+ */
+const SERVER_OWNED_GRILL_FIELDS = new Set<PlannerBriefField>(['style_media']);
+
 /** Drop bad options; ensure recommendation points at a surviving option id. */
 export function normalizeClarificationGrill(
   result: Extract<PlannerResult, { kind: 'need_clarification' }>,
@@ -401,6 +437,14 @@ export function normalizeClarificationGrill(
 
   const seen = new Set<string>();
   const allow = field ? allowlistedChoiceIds(field, briefForAllow) : null;
+
+  // For server-owned fields (style_media on documents), enforce strict allowlist.
+  // GLM may return layout-flavor ids (professional/policy/magazine) that are not valid.
+  const isServerOwned =
+    field &&
+    SERVER_OWNED_GRILL_FIELDS.has(field) &&
+    isDocumentBrief(briefForAllow);
+
   const options: PlannerClarificationOption[] = [];
   for (const opt of result.options ?? []) {
     const id = opt.id?.trim();
@@ -415,6 +459,10 @@ export function normalizeClarificationGrill(
     if (allow && field === 'style_media' && !allow.has(id) && id === 'text-only') {
       continue;
     }
+    // Server-owned fields: strictly enforce allowlist (drop GLM-invented options)
+    if (isServerOwned && allow && !allow.has(id)) {
+      continue;
+    }
     if (allow && field && field !== 'style_media' && field !== 'content_topic' && field !== 'scale') {
       if (!allow.has(id) && field === 'deliverable' && !allow.has(id)) {
         // keep unknown deliverable ids only if in allowlist
@@ -427,6 +475,8 @@ export function normalizeClarificationGrill(
     if (options.length >= 4) break;
   }
 
+  // Server-owned fields: if GLM options were all filtered out, return null
+  // to fall back to server copy in buildMissingFieldGrill.
   if (options.length === 0) return null;
 
   let recommended =

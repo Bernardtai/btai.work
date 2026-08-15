@@ -50,11 +50,13 @@ export {
   formatBriefConfirmationRecommendation,
   isBriefComplete,
   isBriefReadyToConfirm,
+  isIllustrationFlagOnly,
   mergeBrief,
   missingBriefFields,
   normalizeConfirmedBrief,
   parseSessionBrief,
   serializeSessionBrief,
+  VISUAL_STYLE_IDS,
 } from './session-brief';
 export type { BriefGoals, SessionBrief } from './session-brief';
 export { isCrewConfirmText } from './confirm-text';
