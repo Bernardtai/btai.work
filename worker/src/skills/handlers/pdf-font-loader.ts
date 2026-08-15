@@ -21,6 +21,8 @@ export const CJK_FONT_R2_KEY = 'fonts/NotoSansTC-4808-subset.ttf';
  */
 export const REPORT_CJK_EXTRA_CODEPOINTS: readonly number[] = [
   0x500b, // 個
+  0x994b, // 饋 (電力饋線 — not in 4808 常用國字)
+  0x2013, // – en-dash
   0x2014, // —
   0x2026, // …
   0x300c, // 「

@@ -117,11 +117,67 @@ function removeHorizontalRules(text: string): string {
   return result.join('\n');
 }
 
+function isTableAlignmentRow(line: string): boolean {
+  const t = line.trim();
+  if (!t) return false;
+  if (/^\|?\s*[:|\-\s]+\s*\|?\s*$/.test(t) && /-{2,}/.test(t)) return true;
+  return /^\|?\s*[:|-]+\s*\|[\s:|-]*\|?\s*$/.test(t);
+}
+
+function isPipeTableRow(line: string): boolean {
+  const t = line.trim();
+  if (!t.includes('|') || isTableAlignmentRow(t)) return false;
+  return t.startsWith('|') || t.split('|').length >= 3;
+}
+
+function cellsFromPipeRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((c) => c.trim());
+}
+
+/**
+ * Turn markdown pipe tables into space-separated rows (no literal `|`).
+ */
+export function rewritePipeTables(text: string): string {
+  const lines = text.split('\n');
+  const out: string[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i]!;
+    if (isTableAlignmentRow(line)) {
+      i += 1;
+      continue;
+    }
+    if (isPipeTableRow(line)) {
+      while (i < lines.length) {
+        const row = lines[i]!;
+        if (isTableAlignmentRow(row)) {
+          i += 1;
+          continue;
+        }
+        if (!isPipeTableRow(row)) break;
+        const cells = cellsFromPipeRow(row).filter((c) => c.length > 0);
+        if (cells.length) out.push(cells.join('  '));
+        i += 1;
+      }
+      if (out.length && out[out.length - 1] !== '') out.push('');
+      continue;
+    }
+    out.push(line);
+    i += 1;
+  }
+  return out.join('\n');
+}
+
 /**
  * Remove table syntax lines that don't belong in PDF body text.
  */
 function removeTableSyntax(text: string): string {
-  let result = text;
+  let result = rewritePipeTables(text);
   for (const pattern of TABLE_SYNTAX_PATTERNS) {
     result = result.replace(pattern, '');
   }

@@ -8,7 +8,12 @@
  */
 
 import { sanitizeMarkdownForPdf, resolvePdfTitle } from './pdf-markdown-sanitize';
-import { splitTextRuns, textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
+import {
+  splitTextRuns,
+  textToUtf16BeHex,
+  hasCjkCharacters,
+  normalizePdfDrawText,
+} from './pdf-cjk-font';
 import {
   parseTtfMetrics,
   parseTtfCmap,
@@ -58,15 +63,22 @@ export function assembleMarkdownToPdf(
 ): Uint8Array {
   const cleanedMarkdown = sanitizeMarkdownForPdf(markdown);
   const title = resolvePdfTitle(options.title, cleanedMarkdown);
-  const blocks = parseMarkdownBlocks(cleanedMarkdown);
-  const pages = layoutPages(title, blocks);
+  const drawTitle = normalizePdfDrawText(title);
+  const blocks = parseMarkdownBlocks(normalizePdfDrawText(cleanedMarkdown));
+  const pages = layoutPages(drawTitle, blocks);
 
   if (hasCjkCharacters(cleanedMarkdown) || hasCjkCharacters(title)) {
     const font = requireCjkFontData(options.cjkFontData);
-    return buildPdfWithEmbeddedFont(title, pages, options.locale, cleanedMarkdown, font);
+    return buildPdfWithEmbeddedFont(
+      drawTitle,
+      pages,
+      options.locale,
+      normalizePdfDrawText(cleanedMarkdown),
+      font,
+    );
   }
 
-  return buildPdfSync(title, pages, options.locale, cleanedMarkdown);
+  return buildPdfSync(drawTitle, pages, options.locale, normalizePdfDrawText(cleanedMarkdown));
 }
 
 /**

@@ -10,7 +10,12 @@ import {
   resolvePdfTitle,
   isGenericPdfTitle,
 } from './pdf-markdown-sanitize';
-import { splitTextRuns, textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
+import {
+  splitTextRuns,
+  textToUtf16BeHex,
+  hasCjkCharacters,
+  normalizePdfDrawText,
+} from './pdf-cjk-font';
 import {
   loadCjkFont,
   getBundledCjkFont,
@@ -133,11 +138,18 @@ describe('pdf-markdown-sanitize', () => {
     expect(result).toContain('Content here');
   });
 
-  it('removes table alignment syntax', () => {
+  it('rewrites pipe tables without literal pipe characters', () => {
     const input = `| Header | Header |\n|:---|:---:|\n| Cell | Cell |`;
     const result = sanitizeMarkdownForPdf(input);
     expect(result).not.toContain(':---');
+    expect(result).not.toContain('|');
     expect(result).toContain('Header');
+    expect(result).toContain('Cell');
+  });
+
+  it('normalizePdfDrawText maps en-dash to hyphen', () => {
+    expect(normalizePdfDrawText('2024–2026')).toBe('2024-2026');
+    expect(normalizePdfDrawText('2024–2026')).not.toContain('\u2013');
   });
 
   it('removes illustration notes', () => {
@@ -370,6 +382,55 @@ describe('pdf font embedding', () => {
     expect(gidFromCidToGidMap(embedded!, 0x500b)).toBeGreaterThan(0);
     expect(gidFromCidToGidMap(embedded!, 0xff05)).toBeGreaterThan(0);
     expect(gidFromCidToGidMap(embedded!, 0x2014)).toBeGreaterThan(0);
+    expect(gidFromCidToGidMap(embedded!, 0x994b)).toBeGreaterThan(0);
+    expect(gidFromCidToGidMap(embedded!, 0x2013)).toBeGreaterThan(0);
+  });
+
+  it('饋 U+994B has a real GID in the bundled subset CIDToGIDMap', () => {
+    const bundled = getBundledCjkFont();
+    expect(bundled).not.toBeNull();
+    const cmap = parseTtfCmap(bundled!);
+    const gid = cmap.get(0x994b) ?? 0;
+    expect(gid).toBeGreaterThan(0);
+    expect(gidFromCidToGidMap(buildCidToGidMapBytes(cmap), 0x994b)).toBe(gid);
+
+    const pdf = assembleMarkdownToPdf('# 電力饋線\n\n電力饋線容量不足。', {
+      locale: 'zh-TW',
+      cjkFontData: bundled!,
+    });
+    const table = readEmbeddedCidToGidMap(pdf);
+    expect(table).not.toBeNull();
+    expect(gidFromCidToGidMap(table!, 0x994b)).toBeGreaterThan(0);
+    const extracted = extractPdfTextViaToUnicode(pdf);
+    expect(extracted).toContain('饋');
+  });
+
+  it('year range stays readable (not 20242026) when title uses en-dash', () => {
+    const bundled = getBundledCjkFont();
+    const markdown = '# 台北公共充電站研究（2024–2026）：布局\n\n內文。';
+    const pdf = assembleMarkdownToPdf(markdown, {
+      locale: 'zh-TW',
+      title: '台北公共充電站研究（2024–2026）：布局與使用體驗',
+      cjkFontData: bundled!,
+    });
+    const extracted = extractPdfTextViaToUnicode(pdf);
+    expect(extracted).toContain('2024');
+    expect(extracted).toContain('2026');
+    expect(extracted).not.toContain('20242026');
+    expect(extracted).toMatch(/2024\s*[-–—]\s*2026/);
+  });
+
+  it('markdown pipe table does not leak | into extracted page text', () => {
+    const bundled = getBundledCjkFont();
+    const markdown = `# 站點\n\n| 站名 | 容量 |\n|:---|---:|\n| 台北站 | 120 |\n| 饋線A | 80 |\n`;
+    const pdf = assembleMarkdownToPdf(markdown, {
+      locale: 'zh-TW',
+      cjkFontData: bundled!,
+    });
+    const extracted = extractPdfTextViaToUnicode(pdf);
+    expect(extracted).toContain('站名');
+    expect(extracted).toContain('台北站');
+    expect(extracted).not.toContain('|');
   });
 
   it('loadCjkFont uses bundled fallback when R2 is missing or empty', async () => {

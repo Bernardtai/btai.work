@@ -5,7 +5,7 @@
 
 Source: Noto Sans TC Regular, subset to Taiwan MOE 常用國字標準字體表 (4808)
 plus Basic Latin, CJK punctuation, and zh-TW report extras
-（個、— … 「」『』（）％、全形數字與常用標點）.
+（個、饋、— – … 「」『』（）％、全形數字與常用標點）.
 
 R2 objects that miss those extras fall back to this bundled file
 (do not embed a Thin/incomplete font that paints empty boxes).

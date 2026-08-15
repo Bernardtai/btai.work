@@ -11,7 +11,7 @@ import { assembleMarkdownToPdf, assembleMarkdownToPdfAsync } from './pdf-from-ma
 import type { DocumentManifest } from '../document-manifest';
 import { decodePngRgba, isPng } from './png-fit';
 import { sanitizeMarkdownForPdf, resolvePdfTitle } from './pdf-markdown-sanitize';
-import { textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
+import { textToUtf16BeHex, hasCjkCharacters, normalizePdfDrawText } from './pdf-cjk-font';
 import {
   parseTtfMetrics,
   parseTtfCmap,
@@ -137,8 +137,8 @@ async function buildIllustratedPdf(
   cjkFontData?: Uint8Array,
 ): Promise<Uint8Array> {
   // Sanitize markdown to remove artifacts (---, :---, chrome, etc.)
-  const cleanedMarkdown = sanitizeMarkdownForPdf(markdown);
-  const cleanTitle = resolvePdfTitle(title, cleanedMarkdown);
+  const cleanedMarkdown = normalizePdfDrawText(sanitizeMarkdownForPdf(markdown));
+  const cleanTitle = normalizePdfDrawText(resolvePdfTitle(title, cleanedMarkdown));
 
   const objects: string[] = [];
   const binaryObjects: Map<number, Uint8Array> = new Map();

@@ -349,6 +349,15 @@ export function textToIdentityGidHex(
 }
 
 /**
+ * En-dash (U+2013) is stripped from Helvetica WinAnsi literals (code > 255)
+ * and is often .notdef in Thin R2 fonts — titles become "20242026".
+ * Map to ASCII hyphen so year ranges stay readable on F1 and F2.
+ */
+export function normalizePdfDrawText(text: string): string {
+  return text.replace(/\u2013/g, '-');
+}
+
+/**
  * Check if text contains CJK characters requiring embedded font.
  */
 export function hasCjkCharacters(text: string): boolean {
