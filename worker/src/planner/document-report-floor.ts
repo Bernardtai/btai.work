@@ -2,6 +2,10 @@
  * Short-report floor for compose_document bodies.
  * A stub (title + two thin pages, or chrome / model-name padding) is not up to standard.
  * Page count is an aim (~4 A4); structured sections are the pass gate.
+ *
+ * Goal 3 (inspect result vs standard) scores the assembler PDF via
+ * `evaluateShortReportFloorFromPdf` in assembler-pdf-text.ts — keep this
+ * module free of zlib so planner/Grill does not load a PDF inflater.
  */
 
 export const DOCUMENT_REPORT_MAX_OUTPUT_TOKENS = 2560;
@@ -39,6 +43,9 @@ const HEADING_RE = /^\s{0,3}(#{1,3})\s+(.+?)\s*$/;
 const CHROME_LINE_RE = /^\s*(?:[-*_]){3,}\s*$/;
 const MODEL_LEAK_RE =
   /glm-4|deepseek|openrouter|workers\s*ai|@cf\/|gemini|chatgpt|openai|runware|cloudflare/i;
+/** zh-TW / zh-CN chapter markers that survive pdftotext (no markdown #). */
+const CJK_SECTION_RE =
+  /^(?:[(（]?[一二三四五六七八九十]+[)）]、?|[一二三四五六七八九十]+[、．.]|第[一二三四五六七八九十百千0-9]+[章節部篇])\s*\S/;
 
 export type ShortReportFloorResult = {
   ok: boolean;
@@ -53,8 +60,12 @@ export type ShortReportFloorResult = {
 
 function headingText(line: string): { level: number; text: string } | null {
   const m = line.match(HEADING_RE);
-  if (!m) return null;
-  return { level: m[1]!.length, text: m[2]!.trim() };
+  if (m) return { level: m[1]!.length, text: m[2]!.trim() };
+  const trimmed = line.trim();
+  if (trimmed.length > 0 && trimmed.length <= 80 && CJK_SECTION_RE.test(trimmed)) {
+    return { level: 2, text: trimmed };
+  }
+  return null;
 }
 
 function isMetaHeading(text: string): boolean {
@@ -78,9 +89,15 @@ export function evaluateShortReportFloor(markdown: string): ShortReportFloorResu
     })
     .filter((h): h is { level: number; text: string; index: number } => Boolean(h));
 
-  const hasTitle = headings.some((h) => h.level === 1) || headings.length > 0;
   const hasToc = headings.some((h) => TOC_RE.test(h.text)) || TOC_RE.test(markdown);
   const hasAbstract = headings.some((h) => ABSTRACT_RE.test(h.text)) || ABSTRACT_RE.test(markdown);
+  const firstLine = lines
+    .map((l) => l.trim())
+    .find((l) => l && !CHROME_LINE_RE.test(l) && l !== 'btai.work' && !/^#+\s*$/.test(l));
+  const hasTitle =
+    headings.some((h) => h.level === 1) ||
+    headings.length > 0 ||
+    Boolean(firstLine && (hasToc || hasAbstract) && firstLine.replace(/^#+\s*/, '').length >= 2);
 
   const bodyHeadings = headings.filter((h) => h.level >= 2 && !isMetaHeading(h.text));
   let bodySectionCount = 0;

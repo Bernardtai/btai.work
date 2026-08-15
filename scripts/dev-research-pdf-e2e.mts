@@ -17,6 +17,7 @@
  * Usage:
  *   npx tsx scripts/dev-research-pdf-e2e.mts
  *   DEV_API_BASE=http://localhost:8787/v1 npx tsx scripts/dev-research-pdf-e2e.mts
+ *   npx tsx scripts/dev-research-pdf-e2e.mts --pdf .scratch/dev-research-pdf/research-pdf-1786797633130.pdf
  */
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -28,6 +29,10 @@ import {
   buildResearcherStepContext,
   buildWriterStepContext,
 } from '../worker/src/planner/step-context.ts';
+import {
+  extractAssemblerPdfText,
+  evaluateShortReportFloorFromPdf,
+} from '../worker/src/planner/assembler-pdf-text.ts';
 import { evaluateShortReportFloor, pdfPageCount } from '../worker/src/planner/document-report-floor.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -113,7 +118,54 @@ function hasTraditionalChinese(text: string): boolean {
   return /[的是與為這研究文件組裝]/.test(text);
 }
 
+function probePdfFloor(buf: Buffer, label: string): {
+  pages: number | null;
+  floor: ReturnType<typeof evaluateShortReportFloorFromPdf>;
+  extracted: string;
+  traditionalOk: boolean;
+} {
+  const extracted = extractAssemblerPdfText(buf);
+  const pages = pdfPageCount(buf);
+  const floor = evaluateShortReportFloorFromPdf(buf);
+  const traditionalOk = hasTraditionalChinese(extracted);
+  console.log(
+    `  short-report floor (${label}): ${floor.ok ? 'PASS' : 'FAIL'} title=${floor.hasTitle} toc=${floor.hasToc} abstract=${floor.hasAbstract} body=${floor.bodySectionCount} pages=${pages ?? '?'} extracted_cjk=${[...extracted].filter((c) => /[\u4e00-\u9fff]/.test(c)).length}`,
+  );
+  if (!floor.ok) {
+    console.error(`✗ body is a stub / below short-report floor: ${floor.reasons.join('; ')}`);
+  }
+  if (!traditionalOk) {
+    console.error('✗ ToUnicode extract has no 繁中 (raw PDF bytes are not a substitute)');
+  }
+  return { pages, floor, extracted, traditionalOk };
+}
+
+function runPdfOnly(pdfPath: string): void {
+  if (!existsSync(pdfPath)) {
+    console.error(`✗ --pdf not found: ${pdfPath}`);
+    process.exit(2);
+  }
+  const buf = readFileSync(pdfPath);
+  const header = buf.subarray(0, 4).toString('latin1');
+  console.log(`\n=== btai.work Research PDF floor probe (offline) ===`);
+  console.log(`pdf: ${pdfPath} · ${buf.byteLength} bytes · header "${header}"`);
+  if (header !== '%PDF' || buf.byteLength < 1000) {
+    console.error('✗ not a %PDF');
+    process.exit(1);
+  }
+  const { floor, traditionalOk } = probePdfFloor(buf, 'assembler-pdf');
+  const ok = floor.ok && traditionalOk;
+  console.log(`\n${ok ? '✅ PASS' : '❌ FAIL'} — assembler PDF floor (ToUnicode / Identity-H)`);
+  if (!ok) process.exit(1);
+}
+
 async function main(): Promise<void> {
+  const pdfOnly = argVal('--pdf');
+  if (pdfOnly) {
+    runPdfOnly(pdfOnly);
+    return;
+  }
+
   mkdirSync(OUT_DIR, { recursive: true });
   const wallStart = Date.now();
   console.log(`\n=== btai.work LIVE Research→PDF E2E (dev, bernardtai@gmail.com) ===`);
@@ -287,7 +339,7 @@ async function main(): Promise<void> {
   console.log(`  HTTP ${dl.status} · Content-Type: ${contentType} · ${buf.byteLength} bytes · header "${header}"`);
   console.log(`  saved: ${pdfPath}`);
 
-  let traditionalOk = hasTraditionalChinese(buf.toString('utf8'));
+  let traditionalOk = false;
   let writerMarkdown = '';
   for (const step of task.steps ?? []) {
     for (const id of step.artifact_ids ?? []) {
@@ -322,13 +374,13 @@ async function main(): Promise<void> {
     }
   }
 
-  const pages = pdfPageCount(buf);
-  const floor = evaluateShortReportFloor(writerMarkdown);
-  console.log(
-    `  short-report floor: ${floor.ok ? 'PASS' : 'FAIL'} title=${floor.hasTitle} toc=${floor.hasToc} abstract=${floor.hasAbstract} body=${floor.bodySectionCount} pages=${pages ?? '?'}`,
-  );
-  if (!floor.ok) {
-    console.error(`✗ body is a stub / below short-report floor: ${floor.reasons.join('; ')}`);
+  const { floor, traditionalOk: pdfZh } = probePdfFloor(buf, 'assembler-pdf');
+  traditionalOk = traditionalOk || pdfZh;
+  if (writerMarkdown) {
+    const writerFloor = evaluateShortReportFloor(writerMarkdown);
+    console.log(
+      `  writer markdown floor (info): ${writerFloor.ok ? 'PASS' : 'FAIL'} title=${writerFloor.hasTitle} toc=${writerFloor.hasToc} abstract=${writerFloor.hasAbstract} body=${writerFloor.bodySectionCount}`,
+    );
   }
 
   const walletAfter = await api(`/wallet`, cookie);
