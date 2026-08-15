@@ -50,6 +50,9 @@ import {
   withTimeout,
 } from './timeouts';
 import { clampWorkersAiMaxTokens } from '../providers/text/workers-ai';
+import { runWorkersAiStill } from '../providers/image/workers-ai';
+import { stillRejectReason } from '../providers/image/still-quality';
+import { resolveWorkersAiInferenceMode } from '../providers/workers-ai-mode';
 
 function fail(
   workerId: string,
@@ -599,7 +602,8 @@ function canThinT2i(resolved: ResolvedWorkerStep): boolean {
     [];
   if (!outs.includes('image') || outs.includes('video')) return false;
   const runware = resolved.bindings.find((b) => b.provider === 'runware');
-  return Boolean(runware?.provider_model_id);
+  const workersAi = resolved.bindings.find((b) => b.provider === 'workers-ai');
+  return Boolean(runware?.provider_model_id || workersAi?.provider_model_id);
 }
 
 function clampT2iCount(n: number): number {
@@ -778,15 +782,148 @@ async function runThinT2i(
     };
   }
 
+  const cfBinding = resolved.bindings.find((b) => (b.provider || '').toLowerCase() === 'workers-ai');
+  const runwareBinding = resolved.bindings.find((b) => (b.provider || '').toLowerCase() === 'runware');
+  const inferenceMode = resolveWorkersAiInferenceMode(opts.workersAiInferenceMode);
+  const cfOnly = Boolean(cfBinding?.provider_model_id) && !runwareBinding?.provider_model_id;
+  const mayCallCf =
+    Boolean(cfBinding?.provider_model_id) &&
+    (inferenceMode !== 'off' || cfOnly);
+
+  if (mayCallCf) {
+    if (!opts.workersAi) {
+      if (cfOnly) {
+        return fail(
+          opts.workerId,
+          'WORKERS_AI_BINDING_MISSING',
+          'Workers AI binding (env.AI) is required for this still worker.',
+          { lane: 'B', captured },
+        );
+      }
+    } else {
+      try {
+        const cfResults: Array<{ bytes: Uint8Array; key: string; width: number; height: number }> =
+          [];
+        for (let i = 0; i < prompts.length; i++) {
+          const still = await runWorkersAiStill({
+            ai: opts.workersAi,
+            prompt: prompts[i]!,
+          });
+          const artifactKey = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/t2i/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}_${i + 1}.png`;
+          if (opts.assets) {
+            await opts.assets.put(artifactKey, still.png, {
+              httpMetadata: { contentType: 'image/png' },
+            });
+          }
+          cfResults.push({
+            bytes: still.png,
+            key: artifactKey,
+            width: still.width,
+            height: still.height,
+          });
+        }
+        const primary = cfResults[0]!;
+        const mismatch = pngAspectMismatch(primary.bytes, basePrompt);
+        if (mismatch.mismatch && mismatch.hint) {
+          return fail(
+            opts.workerId,
+            'FULFILLMENT_UNMET',
+            `Image aspect does not match the brief (got ${mismatch.width}×${mismatch.height}, expected ${mismatch.hint}).`,
+            {
+              lane: 'B',
+              captured,
+              details: {
+                recovery_reason: 'wrong_aspect',
+                target_aspect: mismatch.hint,
+                width: mismatch.width,
+                height: mismatch.height,
+                artifact_key: primary.key,
+                suggested_worker: 'image_converter.utility.local',
+              },
+            },
+          );
+        }
+        const extraArtifacts: ExtraArtifact[] = cfResults.slice(1).map((r, idx) => ({
+          artifact_key: r.key,
+          mime: 'image/png',
+          label: `圖 ${idx + 2}`,
+        }));
+        const credits = creditsFromCatalogFlat(
+          opts.catalog.rate_cards,
+          resolved.rate_card_ids,
+          cfResults.length,
+        );
+        await opts.credits?.onCaptureStep?.(credits, {
+          worker_id: opts.workerId,
+          step_index: 0,
+        });
+        return {
+          ok: true,
+          worker_id: opts.workerId,
+          lane: 'B',
+          artifact_key: primary.key,
+          mime: 'image/png',
+          usage: {
+            credits,
+            provider: 'workers-ai',
+            model_route: resolved.model_route,
+            unit: 'image',
+            unit_count: cfResults.length,
+            provider_usage: {
+              provider: 'workers-ai',
+              model_route: resolved.model_route,
+              image_count: cfResults.length,
+              width: primary.width,
+              height: primary.height,
+            },
+          },
+          ...(extraArtifacts.length > 0 ? { extra_artifacts: extraArtifacts } : {}),
+        };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (cfOnly) {
+          const { classifyProviderFailure: classify } = await import('../providers/failure-classify');
+          return fail(opts.workerId, 'PROVIDER_EXECUTE_FAILED', message, {
+            lane: 'B',
+            captured,
+            details: {
+              failure_kind: classify(message, { errorCode: 'PROVIDER_EXECUTE_FAILED' }),
+              still_reject: /UNUSABLE|empty|tiny/i.test(message)
+                ? message
+                : stillRejectReason(new Uint8Array()),
+              provider: 'workers-ai',
+            },
+          });
+        }
+        // Dual-bind same worker only — Seedream fallback is a different SKU (picker).
+      }
+    }
+  }
+
   const apiKey = opts.runwareApiKey?.trim();
   if (!apiKey) {
-    return fail(opts.workerId, 'RUNWARE_API_KEY_MISSING', 'Runware API key required for T2I.', {
+    return fail(
+      opts.workerId,
+      runwareBinding ? 'RUNWARE_API_KEY_MISSING' : 'WORKERS_AI_BINDING_MISSING',
+      runwareBinding
+        ? 'Runware API key required for T2I.'
+        : 'Workers AI binding (env.AI) is required for this still worker.',
+      {
       lane: 'B',
       captured,
     });
   }
 
-  const binding = resolved.bindings.find((b) => b.provider === 'runware')!;
+  if (!runwareBinding) {
+    return fail(
+      opts.workerId,
+      'PROVIDER_BINDING_MISSING',
+      'No Runware or Workers AI image binding for this still worker.',
+      { lane: 'B', captured },
+    );
+  }
+
+  const binding = runwareBinding;
   const model = toRunwareModelId(binding.provider_model_id);
   const defaults = resolved.config_defaults ?? {};
   const defaultSize =

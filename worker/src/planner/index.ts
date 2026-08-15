@@ -101,6 +101,8 @@ export {
   isPdfAssembler,
   isTextAuthor,
   mergeLockedSkeletonPrompts,
+  pickGenerativeStillDesigner,
+  pickIllustratedDesigner,
   pickResearcher,
   pickTextAuthor,
   pickQualityInspector,

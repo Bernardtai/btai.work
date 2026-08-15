@@ -319,10 +319,9 @@ export function buildDeterministicPdfCrewPlanResult(
   const outputFormat: 'pdf' | 'docx' | 'xlsx' | 'pptx' =
     options.outputFormat ?? (briefIsDocx(brief) ? 'docx' : 'pdf');
 
-  const designer = includeIllustrations
-    ? pickWorkerFirst(
-        allowlist,
-        (w) => isGenerativeImageDesigner(w) && w.worker_ref !== assembler.worker_ref,
+    const designer = includeIllustrations
+    ? pickIllustratedDesigner(
+        allowlist.filter((w) => w.worker_ref !== assembler.worker_ref),
       )
     : undefined;
 
@@ -584,12 +583,40 @@ export function buildDeterministicI2vCrewPlan(
 /**
  * Deterministic text→image crew when a graphic designer / image worker is allowlisted.
  */
+/**
+ * 1-step generate_still: prefer Cloudflare-hosted T2I when allowlisted.
+ * Seedream stays the fallback if no CF designer is present.
+ */
+export function pickGenerativeStillDesigner(
+  allowlist: PlannerWorkerContext[],
+): PlannerWorkerContext | undefined {
+  return pickWorker(
+    allowlist,
+    (w) => isGenerativeImageDesigner(w) && w.workers_ai_priority_1 === true,
+    isGenerativeImageDesigner,
+  );
+}
+
+/**
+ * Official / illustrated document stills stay on Seedream (or other non-CF T2I).
+ * Do not silently replace official illustration quality with flux-schnell.
+ */
+export function pickIllustratedDesigner(
+  allowlist: PlannerWorkerContext[],
+): PlannerWorkerContext | undefined {
+  return pickWorkerFirst(
+    allowlist,
+    (w) => isGenerativeImageDesigner(w) && w.workers_ai_priority_1 !== true,
+    isGenerativeImageDesigner,
+  );
+}
+
 export function buildDeterministicT2iCrewPlan(
   requirementSummary: string,
   allowlist: PlannerWorkerContext[],
   options: DeterministicDraftOptions = {},
 ): CrewDraftPlan | null {
-  const designer = pickWorkerFirst(allowlist, isGenerativeImageDesigner);
+  const designer = pickGenerativeStillDesigner(allowlist);
   if (!designer) return null;
 
   const locale = localeFromUserText(requirementSummary);
