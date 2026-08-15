@@ -5,6 +5,9 @@
   "account_id": "8ec7208ef26a3ff5ef460895910c3a3f",
   "compatibility_date": "2026-07-01",
   "compatibility_flags": ["nodejs_compat"],
+  "rules": [
+    { "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }
+  ],
   "observability": {
     "enabled": true
   },
@@ -85,6 +88,9 @@
       "observability": {
         "enabled": true
       },
+      "rules": [
+        { "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }
+      ],
       "vars": {
         "ENVIRONMENT": "production",
         "PUBLIC_APP_URL": "https://btai.work",

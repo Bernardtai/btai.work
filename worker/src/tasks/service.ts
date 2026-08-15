@@ -3589,7 +3589,7 @@ async function runCatalogStepsTask(
               /^(writer|researcher|quality_inspector|planner)\./i.test(executeWorkerId)
             ? 'text'
             : undefined;
-      await failStep(step, executeWorkerId, result.error_code, result.error_message, {
+      await failStep(step, executeWorkerId, result.error_code || 'STEP_FAILED', result.error_message || result.error_code || 'STEP_FAILED', {
         captured_credits_so_far: result.captured_credits_so_far,
         rerun_hint: result.rerun_hint,
         details: result.details ?? null,

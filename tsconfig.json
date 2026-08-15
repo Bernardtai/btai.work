@@ -12,5 +12,11 @@
     "verbatimModuleSyntax": true,
     "resolveJsonModule": true
   },
-  "include": ["worker/src/**/*.ts", "worker/src/**/*.test.ts", "vitest.config.ts", "worker-configuration.d.ts"]
+  "include": [
+    "worker/src/**/*.ts",
+    "worker/src/**/*.d.ts",
+    "worker/src/**/*.test.ts",
+    "vitest.config.ts",
+    "worker-configuration.d.ts"
+  ]
 }

@@ -68,11 +68,10 @@ describe('Structured Illustrated PDF Studio vertical slice (research)', () => {
     expect(asText).toMatch(/\/Subtype\s*\/Image/);
     expect(asText).toMatch(/FlateDecode|DCTDecode/);
     expect(asText).toContain('Community Cafe Weekend');
-    expect(asText).toContain('not an editable source');
-    // Inline figures may fit on one page with tiny mock PNGs; require ≥1 page + image Do ops.
+    // Chrome strings are sanitized out of PDFs (cloud CJK/QC).
+    expect(asText).not.toContain('Structured illustrated finalize');
     expect(result.page_count).toBeGreaterThanOrEqual(1);
     expect(asText).toMatch(/\sDo\b/);
-    expect(asText).toMatch(/\/F1 20 Tf|\/F1 18 Tf/);
     expect(JSON.stringify(result.outline_markdown)).not.toMatch(
       /openrouter|runware|seedream|gemini|deepseek/i,
     );

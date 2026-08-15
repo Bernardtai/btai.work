@@ -54,6 +54,12 @@ describe('pdf-illustrated word-wrap + pagination', () => {
     expect(latin).toMatch(/\sDo\b/);
 
     const strings = extractPdfStrings(pdf);
+    for (const s of strings) {
+      if (/marketstall\d+/.test(s)) {
+        expect(s.length).toBeLessThanOrEqual(100);
+        expect(s).toMatch(/marketstall\d+/);
+      }
+    }
     const joined = strings.join(' ');
     for (let i = 0; i < 60; i += 1) {
       expect(joined).toContain(`marketstall${i}`);

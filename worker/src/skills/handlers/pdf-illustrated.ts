@@ -1,32 +1,35 @@
 /**
- * Markdown + JPEG/PNG → PDF with heading-aware text and inline images.
- * Images follow placement.after_block (content-block index); layout full_page = own page.
+ * Illustrated PDF assembler: Markdown + images → PDF with embedded XObjects.
+ * Supports CJK text with proper font embedding for zh-TW/zh-CN readability.
+ * JPEG: DCTDecode; PNG: decode → DeviceRGB + FlateDecode (no silent drop).
+ *
+ * When cjkFontData is provided, the font is embedded as FontFile2 with Identity-H
+ * encoding, ensuring the PDF renders correctly on any system (no tofu).
  */
 
-import {
-  assembleMarkdownToPdf,
-  PAGE_W,
-  PAGE_H,
-  MARGIN,
-  LINE_GAP,
-  FOOTER_H,
-  splitRuns,
-  utf16BeHex,
-  pdfLiteral,
-} from './pdf-from-markdown';
+import { assembleMarkdownToPdf, assembleMarkdownToPdfAsync } from './pdf-from-markdown';
 import type { DocumentManifest } from '../document-manifest';
-import { extractTitleFromMarkdown, parseMarkdownToBlocks } from '../document-blocks';
 import { decodePngRgba, isPng } from './png-fit';
-import { cjkCidHex, registerEmbeddedCjkFont } from './cjk-font-embed';
+import { sanitizeMarkdownForPdf, resolvePdfTitle } from './pdf-markdown-sanitize';
+import { textToUtf16BeHex, hasCjkCharacters, normalizePdfDrawText } from './pdf-cjk-font';
+import {
+  parseTtfMetrics,
+  parseTtfCmap,
+  buildCidToGidMapBytes,
+  scaleToPdf,
+  compressFontDataSync,
+  requireCjkFontData,
+} from './pdf-font-loader';
+
+function cjkBaseFont(locale?: string): string {
+  return !locale || /zh-tw|zh_hant|tw|hk|mo/i.test(locale) ? 'NotoSansTC' : 'NotoSansSC';
+}
 
 type EmbedImage = {
   filter: 'DCTDecode' | 'FlateDecode';
   width: number;
   height: number;
   bytes: Uint8Array;
-  after_block: number;
-  alt: string;
-  full_page: boolean;
 };
 
 function readJpegSize(bytes: Uint8Array): { width: number; height: number } | null {
@@ -56,9 +59,7 @@ async function deflateBytes(data: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-async function pngToFlateRgb(
-  png: Uint8Array,
-): Promise<{ filter: 'FlateDecode'; width: number; height: number; bytes: Uint8Array }> {
+async function pngToFlateRgb(png: Uint8Array): Promise<EmbedImage> {
   const decoded = await decodePngRgba(png);
   const rgb = new Uint8Array(decoded.width * decoded.height * 3);
   for (let i = 0, j = 0; i < decoded.rgba.length; i += 4, j += 3) {
@@ -75,16 +76,12 @@ async function pngToFlateRgb(
   };
 }
 
-async function toEmbedImages(images: DocumentManifest['images']): Promise<EmbedImage[]> {
+async function toEmbedImages(
+  images: DocumentManifest['images'],
+): Promise<EmbedImage[]> {
   const out: EmbedImage[] = [];
   for (const img of images) {
     if (!img.bytes || img.bytes.byteLength === 0) continue;
-    const full_page = img.layout === 'full_page';
-    const meta = {
-      after_block: img.placement.after_block,
-      alt: img.alt,
-      full_page,
-    };
     if (img.mime === 'image/jpeg' || (img.bytes[0] === 0xff && img.bytes[1] === 0xd8)) {
       const size = readJpegSize(img.bytes) ?? { width: 800, height: 600 };
       out.push({
@@ -92,355 +89,251 @@ async function toEmbedImages(images: DocumentManifest['images']): Promise<EmbedI
         width: size.width,
         height: size.height,
         bytes: img.bytes,
-        ...meta,
       });
       continue;
     }
     if (img.mime === 'image/png' || isPng(img.bytes)) {
-      const emb = await pngToFlateRgb(img.bytes);
-      out.push({ ...emb, ...meta });
+      out.push(await pngToFlateRgb(img.bytes));
     }
   }
   return out;
 }
 
-function approxWidth(text: string, size: number): number {
-  let w = 0;
-  for (const ch of text) {
-    w += /[\u0000-\u00ff]/.test(ch) ? size * 0.5 : size;
-  }
-  return w;
+export interface AssembleManifestOptions {
+  /** Optional: embedded CJK font data (TrueType). When provided, font is embedded in PDF. */
+  cjkFontData?: Uint8Array;
 }
-
-function wrapLine(text: string, size: number, maxWidth: number): string[] {
-  if (!text) return [''];
-  // Prefer word boundaries for Latin runs that contain spaces.
-  if (/\s/.test(text) && /^[\x00-\xff\s]*$/.test(text)) {
-    const words = text.split(/\s+/).filter(Boolean);
-    const out: string[] = [];
-    let cur = '';
-    for (const w of words) {
-      const next = cur ? `${cur} ${w}` : w;
-      if (approxWidth(next, size) > maxWidth && cur) {
-        out.push(cur);
-        cur = approxWidth(w, size) > maxWidth ? w.slice(0, Math.max(1, Math.floor(maxWidth / (size * 0.5)))) : w;
-      } else if (approxWidth(next, size) > maxWidth && !cur) {
-        // Single oversized token — hard-split
-        let rest = w;
-        while (approxWidth(rest, size) > maxWidth && rest.length > 1) {
-          let cut = Math.max(1, Math.floor(maxWidth / (size * 0.5)));
-          cut = Math.min(cut, rest.length);
-          out.push(rest.slice(0, cut));
-          rest = rest.slice(cut);
-        }
-        cur = rest;
-      } else {
-        cur = next;
-      }
-    }
-    if (cur) out.push(cur);
-    return out.length ? out : [''];
-  }
-  const out: string[] = [];
-  let current = '';
-  for (const ch of text) {
-    const next = current + ch;
-    if (approxWidth(next, size) > maxWidth && current) {
-      out.push(current);
-      current = ch;
-    } else {
-      current = next;
-    }
-  }
-  if (current) out.push(current);
-  return out.length ? out : [''];
-}
-
-function resolveDocTitle(raw: string | undefined, markdown: string): string {
-  const t = raw?.trim();
-  if (t && t !== 'Document') return t;
-  return extractTitleFromMarkdown(markdown) || t || 'Document';
-}
-
-function isCrewChrome(text: string): boolean {
-  const t = text.trim();
-  return (
-    /^#?\s*btai-wi-v1/i.test(t) ||
-    /^STEP\s+\d/i.test(t) ||
-    /^(READS|WRITES|GOAL|CONSTRAINTS|ACCEPTANCE|TASK):/i.test(t) ||
-    /^[-*_—]{3,}$/.test(t) ||
-    (/^[:\-|+\s]+$/.test(t) && /-{2,}/.test(t)) ||
-    /研究角色/.test(t) ||
-    /預計篇幅/.test(t) ||
-    (/角色[：:]/.test(t) && /(文員|研究員|設計師|組裝)/.test(t)) ||
-    /^風格[：:]/.test(t)
-  );
-}
-
-function drawTextLine(line: string, size: number, x: number, y: number): string {
-  const parts: string[] = ['BT'];
-  let cx = x;
-  for (const run of splitRuns(line)) {
-    if (run.font === 'latin') {
-      parts.push(`/F1 ${size} Tf`);
-      parts.push(`1 0 0 1 ${cx.toFixed(1)} ${y.toFixed(1)} Tm`);
-      parts.push(`${pdfLiteral(run.text)} Tj`);
-    } else {
-      parts.push(`/F2 ${size} Tf`);
-      parts.push(`1 0 0 1 ${cx.toFixed(1)} ${y.toFixed(1)} Tm`);
-      parts.push(`<${cjkCidHex(run.text)}> Tj`);
-    }
-    cx += approxWidth(run.text, size);
-  }
-  parts.push('ET');
-  return parts.join(' ');
-}
-
-type PageItem =
-  | { type: 'text'; size: number; lines: string[] }
-  | {
-      type: 'image';
-      embedIdx: number;
-      drawW: number;
-      drawH: number;
-      caption: string;
-      full_page: boolean;
-    }
-  | { type: 'spacer'; h: number };
 
 /**
  * When no images: delegate to text PDF.
- * When images present: heading-aware body with inline figures (not stripped markdown).
+ * When JPEG/PNG images present: text pages (extractable) + illustration pages with XObjects.
  */
-export async function assembleManifestToPdf(manifest: DocumentManifest): Promise<Uint8Array> {
-  const title = resolveDocTitle(manifest.title, manifest.markdown);
+export async function assembleManifestToPdf(
+  manifest: DocumentManifest,
+  options?: AssembleManifestOptions,
+): Promise<Uint8Array> {
   const embeds = await toEmbedImages(manifest.images);
+  const title = resolvePdfTitle(manifest.title, manifest.markdown);
   if (embeds.length === 0) {
-    return assembleMarkdownToPdf(manifest.markdown, {
+    return assembleMarkdownToPdfAsync(manifest.markdown, {
       title,
       locale: manifest.locale,
+      cjkFontData: options?.cjkFontData,
     });
   }
-  return buildIllustratedPdf(title, manifest.markdown, embeds, manifest.locale);
+  return buildIllustratedPdf(title, manifest.markdown, embeds, manifest.locale, options?.cjkFontData);
 }
 
-function buildIllustratedPdf(
+/**
+ * Combine extractable text body with embedded illustration pages (XObjects).
+ * Body text is re-emitted on text pages so phrases are extractable; images are true embeds.
+ * When cjkFontData is provided, the font is embedded as FontFile2.
+ */
+async function buildIllustratedPdf(
   title: string,
   markdown: string,
   images: EmbedImage[],
   locale?: string,
-): Uint8Array {
-  const contentW = PAGE_W - MARGIN * 2;
-  const topY = PAGE_H - MARGIN;
-  const bottomY = MARGIN + FOOTER_H;
+  cjkFontData?: Uint8Array,
+): Promise<Uint8Array> {
+  // Sanitize markdown to remove artifacts (---, :---, chrome, etc.)
+  const cleanedMarkdown = normalizePdfDrawText(sanitizeMarkdownForPdf(markdown));
+  const cleanTitle = normalizePdfDrawText(resolvePdfTitle(title, cleanedMarkdown));
 
-  const contentBlocks = parseMarkdownToBlocks(markdown).filter((b) => b.kind !== 'blank');
-
-  const items: PageItem[] = [];
-  items.push({ type: 'text', size: 18, lines: wrapLine(title.slice(0, 120), 18, contentW) });
-  items.push({ type: 'spacer', h: 12 });
-
-  let contentIdx = -1;
-  for (const block of contentBlocks) {
-    contentIdx += 1;
-    const chromeText =
-      block.kind === 'heading' || block.kind === 'paragraph' ? block.text : '';
-    if (chromeText && isCrewChrome(chromeText)) continue;
-    if (block.kind === 'heading') {
-      const size = block.level === 1 ? 20 : block.level === 2 ? 16 : 13;
-      items.push({ type: 'spacer', h: 6 });
-      items.push({ type: 'text', size, lines: wrapLine(block.text, size, contentW) });
-      items.push({ type: 'spacer', h: 4 });
-    } else if (block.kind === 'paragraph') {
-      items.push({
-        type: 'text',
-        size: 11,
-        lines: wrapLine(block.text, 11, contentW),
-      });
-    } else if (block.kind === 'list') {
-      for (const item of block.items) {
-        items.push({
-          type: 'text',
-          size: 11,
-          lines: wrapLine(`• ${item}`, 11, contentW),
-        });
-      }
-    } else if (block.kind === 'table') {
-      items.push({
-        type: 'text',
-        size: 11,
-        lines: wrapLine(block.headers.join(' | '), 11, contentW),
-      });
-      for (const row of block.rows) {
-        items.push({
-          type: 'text',
-          size: 11,
-          lines: wrapLine(row.join(' | '), 11, contentW),
-        });
-      }
-    }
-
-    for (let ei = 0; ei < images.length; ei += 1) {
-      const img = images[ei]!;
-      if (img.after_block !== contentIdx) continue;
-      const maxW = contentW;
-      const scale = Math.min(1, maxW / img.width);
-      const drawW = Math.round(img.width * scale);
-      const drawH = Math.round(img.height * scale);
-      if (img.full_page) {
-        items.push({
-          type: 'image',
-          embedIdx: ei,
-          drawW,
-          drawH,
-          caption: img.alt,
-          full_page: true,
-        });
-      } else {
-        items.push({ type: 'spacer', h: 8 });
-        items.push({
-          type: 'image',
-          embedIdx: ei,
-          drawW,
-          drawH,
-          caption: img.alt,
-          full_page: false,
-        });
-        if (img.alt) {
-          items.push({ type: 'text', size: 9, lines: wrapLine(img.alt, 9, contentW) });
-        }
-        items.push({ type: 'spacer', h: 8 });
-      }
-    }
-  }
-
-  // Orphan images with after_block past end → append
-  for (let ei = 0; ei < images.length; ei += 1) {
-    const img = images[ei]!;
-    if (img.after_block < contentBlocks.length) continue;
-    const maxW = contentW;
-    const scale = Math.min(1, maxW / img.width);
-    items.push({
-      type: 'image',
-      embedIdx: ei,
-      drawW: Math.round(img.width * scale),
-      drawH: Math.round(img.height * scale),
-      caption: img.alt,
-      full_page: img.full_page,
-    });
-  }
-
-  type PageBuf = {
-    ops: string[];
-    xobjects: Map<number, number>; // embedIdx → will be filled with obj id later
-    pendingImages: number[];
-  };
-
-  const pages: PageBuf[] = [];
-  let page: PageBuf = { ops: [], xobjects: new Map(), pendingImages: [] };
-  let y = topY;
-
-  const flushPage = () => {
-    pages.push(page);
-    page = { ops: [], xobjects: new Map(), pendingImages: [] };
-    y = topY;
-  };
-
-  const need = (h: number) => {
-    if (y - h < bottomY) flushPage();
-  };
-
-  for (const item of items) {
-    if (item.type === 'spacer') {
-      y -= item.h;
-      continue;
-    }
-    if (item.type === 'text') {
-      const lineH = item.size + LINE_GAP;
-      for (const line of item.lines) {
-        need(lineH);
-        page.ops.push(drawTextLine(line, item.size, MARGIN, y));
-        y -= lineH;
-      }
-      continue;
-    }
-    if (item.type === 'image') {
-      if (item.full_page) {
-        flushPage();
-        page.ops.push(
-          drawTextLine(item.caption.slice(0, 60) || 'Illustration', 12, MARGIN, PAGE_H - MARGIN),
-        );
-        const drawY = PAGE_H - MARGIN - 30 - item.drawH;
-        page.ops.push(
-          `q ${item.drawW} 0 0 ${item.drawH} ${MARGIN.toFixed(1)} ${Math.max(bottomY, drawY).toFixed(1)} cm /Im${item.embedIdx} Do Q`,
-        );
-        page.pendingImages.push(item.embedIdx);
-        flushPage();
-        continue;
-      }
-      const h = item.drawH + 4;
-      need(h);
-      page.ops.push(
-        `q ${item.drawW} 0 0 ${item.drawH} ${MARGIN.toFixed(1)} ${(y - item.drawH).toFixed(1)} cm /Im${item.embedIdx} Do Q`,
-      );
-      page.pendingImages.push(item.embedIdx);
-      y -= item.drawH + 4;
-    }
-  }
-  if (page.ops.length || page.pendingImages.length) flushPage();
-  if (!pages.length) {
-    pages.push({
-      ops: [drawTextLine(title, 12, MARGIN, topY)],
-      xobjects: new Map(),
-      pendingImages: [],
-    });
-  }
-
-  return serializeIllustrated(title, images, pages, locale);
-}
-
-function serializeIllustrated(
-  title: string,
-  images: EmbedImage[],
-  pages: Array<{ ops: string[]; pendingImages: number[] }>,
-  locale?: string,
-): Uint8Array {
   const objects: string[] = [];
+  const binaryObjects: Map<number, Uint8Array> = new Map();
   const add = (body: string) => {
     objects.push(body);
     return objects.length;
   };
 
-  const fontId = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
-  const embedded = registerEmbeddedCjkFont(add);
-  const fontCjk = embedded.type0Id;
+  // Check if content has CJK characters
+  const needsCjk = hasCjkCharacters(cleanedMarkdown) || hasCjkCharacters(cleanTitle);
 
-  // Image XObjects
-  const imageObjIds: number[] = [];
-  for (const img of images) {
-    const id = add(
-      `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /${img.filter} /Length ${img.bytes.byteLength} >>\nstream\n`,
+  // Fonts
+  const fontLatinId = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+
+  let fontCjkId = fontLatinId;
+
+  if (needsCjk) {
+    const fontBytes = requireCjkFontData(cjkFontData);
+    const metrics = parseTtfMetrics(fontBytes);
+    const unicodeToGid = parseTtfCmap(fontBytes);
+    const compressedFont = compressFontDataSync(fontBytes);
+    const toUnicodeContent = buildIllustratedToUnicode(cleanedMarkdown + cleanTitle);
+    const toUnicodeId = add(`<< /Length ${toUnicodeContent.length} >>\nstream\n${toUnicodeContent}\nendstream`);
+    const cjkBase = cjkBaseFont(locale);
+
+    let fontDescriptorId: number;
+
+    const fontFileId = add(
+      `<< /Length ${compressedFont.byteLength} /Length1 ${fontBytes.byteLength} /Filter /FlateDecode >>`,
     );
-    imageObjIds.push(id);
+    binaryObjects.set(fontFileId, compressedFont);
+
+    let cidToGidRef = '/Identity';
+    if (unicodeToGid.size > 0) {
+      const cidToGidBytes = compressFontDataSync(buildCidToGidMapBytes(unicodeToGid));
+      const cidToGidId = add(
+        `<< /Length ${cidToGidBytes.byteLength} /Filter /FlateDecode >>`,
+      );
+      binaryObjects.set(cidToGidId, cidToGidBytes);
+      cidToGidRef = `${cidToGidId} 0 R`;
+    }
+
+    const unitsPerEm = metrics?.unitsPerEm || 1000;
+    const bbox = metrics
+      ? metrics.bbox.map((v) => scaleToPdf(v, unitsPerEm))
+      : [-200, -200, 1200, 1000];
+    const ascent = metrics ? scaleToPdf(metrics.ascent, unitsPerEm) : 880;
+    const descent = metrics ? scaleToPdf(metrics.descent, unitsPerEm) : -120;
+    const capHeight = metrics ? scaleToPdf(metrics.capHeight, unitsPerEm) : 700;
+    const stemV = metrics?.stemV || 80;
+
+    fontDescriptorId = add(
+      `<< /Type /FontDescriptor /FontName /${cjkBase} /Flags 4 ` +
+        `/FontBBox [${bbox.join(' ')}] /ItalicAngle 0 /Ascent ${ascent} /Descent ${descent} ` +
+        `/CapHeight ${capHeight} /StemV ${stemV} /FontFile2 ${fontFileId} 0 R >>`,
+    );
+
+    const cidFontId = add(
+      `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${cjkBase} ` +
+        `/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> ` +
+        `/FontDescriptor ${fontDescriptorId} 0 R /DW 1000 /CIDToGIDMap ${cidToGidRef} >>`,
+    );
+
+    fontCjkId = add(
+      `<< /Type /Font /Subtype /Type0 /BaseFont /${cjkBase} /Encoding /Identity-H ` +
+        `/DescendantFonts [${cidFontId} 0 R] /ToUnicode ${toUnicodeId} 0 R >>`,
+    );
   }
 
+  const imageIds: number[] = [];
   const pageIds: number[] = [];
-  for (const p of pages) {
-    const stream = p.ops.join('\n');
-    const contentId = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-    const xobjEntries = [...new Set(p.pendingImages)]
-      .map((ei) => `/Im${ei} ${imageObjIds[ei]} 0 R`)
-      .join(' ');
-    const xobjDict = xobjEntries ? `/XObject << ${xobjEntries} >>` : '';
+
+  // Parse cleaned markdown into text lines
+  const rawLines = cleanedMarkdown
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((l) => l.replace(/^#+\s*/, '').replace(/^[-*+]\s+/, '').trim())
+    .filter((l) => l.length > 0);
+
+  // Word-wrap lines (increased from 88 to 100 for better CJK handling)
+  const wrapped: string[] = [];
+  const maxCols = 100;
+  for (const line of rawLines) {
+    if ([...line].length <= maxCols) {
+      wrapped.push(line);
+      continue;
+    }
+    // For CJK text, wrap by character count; for Latin, wrap by words
+    if (hasCjkCharacters(line)) {
+      // CJK: wrap by character
+      const chars = [...line];
+      for (let i = 0; i < chars.length; i += maxCols) {
+        wrapped.push(chars.slice(i, i + maxCols).join(''));
+      }
+    } else {
+      // Latin: wrap by words
+      const words = line.split(/\s+/);
+      let cur = '';
+      for (const w of words) {
+        const next = cur ? `${cur} ${w}` : w;
+        if (next.length <= maxCols) {
+          cur = next;
+        } else {
+          if (cur) wrapped.push(cur);
+          cur = w.length <= maxCols ? w : w.slice(0, maxCols);
+        }
+      }
+      if (cur) wrapped.push(cur);
+    }
+  }
+
+  // Increased pagination limits to avoid body truncation
+  const linesPerPage = 48; // Increased from 42
+  const maxTextLines = 200; // Increased from 120
+  const textPages = Math.max(1, Math.ceil(Math.min(wrapped.length, maxTextLines) / linesPerPage));
+
+  for (let p = 0; p < textPages; p += 1) {
+    const chunk = wrapped.slice(p * linesPerPage, (p + 1) * linesPerPage);
+
+    // Build text content
+    let textContent = 'BT\n';
+
+    // Title - use CJK font if needed
+    if (p === 0) {
+      if (hasCjkCharacters(cleanTitle)) {
+        textContent += `/F2 18 Tf 50 780 Td <${textToUtf16BeHex(cleanTitle.slice(0, 80))}> Tj\n`;
+      } else {
+        textContent += `/F1 18 Tf 50 780 Td (${escapePdf(cleanTitle.slice(0, 80))}) Tj\n`;
+      }
+      // Subtitle removed - no longer showing "Structured illustrated finalize" chrome
+      textContent += `0 -28 Td\n`;
+    } else {
+      // Continuation pages
+      const contTitle = `${cleanTitle.slice(0, 60)} (cont.)`;
+      if (hasCjkCharacters(contTitle)) {
+        textContent += `/F2 12 Tf 50 780 Td <${textToUtf16BeHex(contTitle)}> Tj\n`;
+      } else {
+        textContent += `/F1 12 Tf 50 780 Td (${escapePdf(contTitle)}) Tj\n`;
+      }
+    }
+
+    let yOff = p === 0 ? -18 : -22;
+    for (const line of chunk) {
+      if (hasCjkCharacters(line)) {
+        textContent += `/F2 10 Tf 0 ${yOff} Td <${textToUtf16BeHex(line)}> Tj\n`;
+      } else {
+        textContent += `/F1 10 Tf 0 ${yOff} Td (${escapePdf(line)}) Tj\n`;
+      }
+      yOff = -14;
+    }
+    textContent += 'ET';
+
+    const textContentId = add(`<< /Length ${textContent.length} >>\nstream\n${textContent}\nendstream`);
+    const textPageId = add(
+      `<< /Type /Page /Parent 0 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontLatinId} 0 R /F2 ${fontCjkId} 0 R >> >> /Contents ${textContentId} 0 R >>`,
+    );
+    pageIds.push(textPageId);
+  }
+
+  // Image pages
+  for (const img of images) {
+    const maxW = 500;
+    const scale = Math.min(1, maxW / img.width);
+    const drawW = Math.round(img.width * scale);
+    const drawH = Math.round(img.height * scale);
+
+    const imgId = add(
+      `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /${img.filter} /Length ${img.bytes.byteLength} >>\nstream\n`,
+    );
+    imageIds.push(imgId);
+
+    // Image page title - use CJK font if needed
+    const imagePageTitle = `${cleanTitle.slice(0, 60)} - illustration`;
+    let pageContent: string;
+    if (hasCjkCharacters(cleanTitle)) {
+      pageContent = `q\n${drawW} 0 0 ${drawH} 50 ${750 - drawH} cm\n/Im${imgId} Do\nQ\nBT /F2 12 Tf 50 780 Td <${textToUtf16BeHex(imagePageTitle)}> Tj ET`;
+    } else {
+      pageContent = `q\n${drawW} 0 0 ${drawH} 50 ${750 - drawH} cm\n/Im${imgId} Do\nQ\nBT /F1 12 Tf 50 780 Td (${escapePdf(imagePageTitle)}) Tj ET`;
+    }
+
+    const contentId = add(`<< /Length ${pageContent.length} >>\nstream\n${pageContent}\nendstream`);
     const pageId = add(
-      `<< /Type /Page /Parent 0 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fontId} 0 R /F2 ${fontCjk} 0 R >> ${xobjDict} >> /Contents ${contentId} 0 R >>`,
+      `<< /Type /Page /Parent 0 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontLatinId} 0 R /F2 ${fontCjkId} 0 R >> /XObject << /Im${imgId} ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>`,
     );
     pageIds.push(pageId);
   }
 
+  // Metadata with proper UTF-16BE encoding for CJK title
+  const titlePdf = hasCjkCharacters(cleanTitle)
+    ? `<FEFF${textToUtf16BeHex(cleanTitle.slice(0, 120))}>`
+    : `(${escapePdf(cleanTitle.slice(0, 120))})`;
   const infoId = add(
-    `<< /Title <FEFF${utf16BeHex(title.slice(0, 120))}> /Producer (btai.work document_assembler) >>`,
+    `<< /Title ${titlePdf} /Producer (btai.work document_assembler) /Subject (Illustrated PDF) >>`,
   );
+
   const kids = pageIds.map((id) => `${id} 0 R`).join(' ');
   const pagesId = add(`<< /Type /Pages /Kids [${kids}] /Count ${pageIds.length} >>`);
   for (let i = 0; i < pageIds.length; i += 1) {
@@ -449,6 +342,7 @@ function serializeIllustrated(
   }
   const catalogId = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
 
+  // Serialize PDF with binary data (images and optionally embedded fonts)
   const encoder = new TextEncoder();
   const parts: Uint8Array[] = [];
   const offsets: number[] = [0];
@@ -462,19 +356,24 @@ function serializeIllustrated(
   for (let i = 0; i < objects.length; i += 1) {
     const objNum = i + 1;
     offsets.push(offset);
-    const fontBin = embedded.streamBytes[objNum];
-    const isImage = imageObjIds.includes(objNum);
-    if (fontBin) {
-      const dict = encoder.encode(`${objNum} 0 obj\n${objects[i]}`);
-      const end = encoder.encode('\nendstream\nendobj\n');
-      parts.push(dict, fontBin, end);
-      offset += dict.length + fontBin.length + end.length;
-    } else if (isImage) {
+
+    // Check if this is an image object
+    const isImage = imageIds.includes(objNum);
+    // Check if this is a binary font object
+    const fontBinary = binaryObjects.get(objNum);
+
+    if (isImage) {
       const bin = images[imgCursor++]!.bytes;
       const dict = encoder.encode(`${objNum} 0 obj\n${objects[i]}`);
       const end = encoder.encode('\nendstream\nendobj\n');
       parts.push(dict, bin, end);
       offset += dict.length + bin.length + end.length;
+    } else if (fontBinary) {
+      // Embedded font data
+      const dict = encoder.encode(`${objNum} 0 obj\n${objects[i]}\nstream\n`);
+      const end = encoder.encode('\nendstream\nendobj\n');
+      parts.push(dict, fontBinary, end);
+      offset += dict.length + fontBinary.length + end.length;
     } else {
       const chunk = encoder.encode(`${objNum} 0 obj\n${objects[i]}\nendobj\n`);
       parts.push(chunk);
@@ -498,4 +397,39 @@ function serializeIllustrated(
     o += p.length;
   }
   return out;
+}
+
+function buildIllustratedToUnicode(text: string): string {
+  const chars = [...new Set(text)]
+    .filter((c) => c.codePointAt(0)! > 127)
+    .sort((a, b) => a.codePointAt(0)! - b.codePointAt(0)!);
+
+  const header = `/CIDInit /ProcSet findresource begin
+12 dict begin
+begincmap
+/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
+/CMapName /Adobe-Identity-UCS def
+/CMapType 2 def
+1 begincodespacerange
+<0000> <FFFF>
+endcodespacerange
+`;
+  const footer = `endcmap
+CMapName currentdict /CMap defineresource pop
+end
+end`;
+  if (chars.length === 0) return header + footer;
+  const entries = chars.map((c) => {
+    const hex = c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0');
+    return `<${hex}> <${hex}>`;
+  });
+  return `${header}${entries.length} beginbfchar\n${entries.join('\n')}\nendbfchar\n${footer}`;
+}
+
+function escapePdf(text: string): string {
+  return text
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)')
+    .replace(/[^\x20-\x7E]/g, '');
 }

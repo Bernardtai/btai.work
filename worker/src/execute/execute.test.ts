@@ -595,6 +595,120 @@ describe('execute glue · Lane B dispatch', () => {
     const head = String.fromCharCode(stored![0]!, stored![1]!, stored![2]!, stored![3]!);
     expect(head).toBe('%PDF');
   });
+
+  it('Lane A document_assembler embeds R2 CJK font and does not ship title Document', async () => {
+    const { CJK_FONT_R2_KEY, getBundledCjkFont } = await import(
+      '../skills/handlers/pdf-font-loader'
+    );
+    const font = getBundledCjkFont();
+    expect(font).toBeTruthy();
+
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        if (!value) return null;
+        return {
+          body: value,
+          arrayBuffer: async () =>
+            value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength),
+        };
+      },
+    };
+    assets.storage.set(CJK_FONT_R2_KEY, font!);
+
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'document_assembler.utility.local',
+      input: {
+        markdown: '遠距工作的晨間儀式\n\n固定起床時間、十五分鐘伸展、一杯水再開電腦。',
+        config: { locale: 'zh-TW', output_format: 'pdf' },
+      },
+      assets: assets as unknown as R2Bucket,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const stored = assets.storage.get(result.artifact_key);
+    expect(stored).toBeTruthy();
+    const latin = new TextDecoder('latin1').decode(stored);
+    expect(latin).toContain('/FontFile2');
+    expect(latin).toContain('/Encoding /Identity-H');
+    expect(latin).not.toContain('/Title (Document)');
+    expect(latin).toContain('/Title <FEFF');
+  });
+
+  it('Lane A assemble with stored PDF succeeds even if runtime_status is not ready', async () => {
+    const { documentAssembleHandler } = await import('../skills/handlers/document-assemble');
+    const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
+    const spy = vi.spyOn(documentAssembleHandler, 'run').mockResolvedValue({
+      ok: true,
+      skill_id: 'skill.document.assemble',
+      runtime_status: 'unsupported_config',
+      artifact: { mime: 'application/pdf', bytes: pdf },
+      usage: {
+        credits: 10,
+        unit: 'job',
+        unit_count: 1,
+        skill_id: 'skill.document.assemble',
+      },
+      warnings: ['font coverage warning'],
+      config: { output_format: 'pdf' },
+    });
+
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        return value ? { body: value } : null;
+      },
+    };
+
+    try {
+      const result = await executeCatalogWorker({
+        catalog,
+        workerId: 'document_assembler.utility.local',
+        input: { markdown: '# 台北充電\n\n內容' },
+        assets: assets as unknown as R2Bucket,
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.mime).toMatch(/pdf/i);
+      const stored = assets.storage.get(result.artifact_key);
+      expect(stored).toEqual(pdf);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('Lane A assemble ok:false still fails the step (no stored-PDF success)', async () => {
+    const { documentAssembleHandler } = await import('../skills/handlers/document-assemble');
+    const spy = vi.spyOn(documentAssembleHandler, 'run').mockResolvedValue({
+      ok: false,
+      skill_id: 'skill.document.assemble',
+      code: 'runtime_unavailable',
+      message: 'CJK font unavailable',
+    });
+
+    try {
+      const result = await executeCatalogWorker({
+        catalog,
+        workerId: 'document_assembler.utility.local',
+        input: { markdown: '# 台北充電\n\n內容' },
+      });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error_code).toBe('RUNTIME_UNAVAILABLE');
+      expect(result.error_message).toContain('CJK font');
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe('execute glue · thin I2V (animator)', () => {
