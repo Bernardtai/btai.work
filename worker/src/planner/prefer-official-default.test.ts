@@ -3,8 +3,11 @@ import { loadSeedCatalog } from '../catalog/seed';
 import { opaqueWorkerRef } from '../catalog/projection';
 import {
   buildDeterministicPdfCrewPlan,
+  buildDeterministicT2iCrewPlan,
   buildDeterministicTextCrewPlan,
   isNeverAutoPickTextWorker,
+  pickGenerativeStillDesigner,
+  pickIllustratedDesigner,
   pickPreferredOfficialDefault,
   pickQualityInspector,
   pickResearcher,
@@ -218,5 +221,55 @@ describe('preferOfficialDefault across families (catalog seed)', () => {
     expect(compiled.kind).toBe('skeleton');
     if (compiled.kind !== 'skeleton') return;
     expect(compiled.plan.steps.map((s) => s.worker_ref)).toEqual([glmResearcher, glmWriter]);
+  });
+
+  it('generate_still prefers flux-1-schnell; illustrated PDF keeps Seedream', async () => {
+    const catalog = loadSeedCatalog();
+    const ids = [
+      'graphic_designer.junior.seedream-5.0-lite',
+      'graphic_designer.junior.flux-1-schnell',
+      'writer.mid.glm-4.7-flash',
+      'document_assembler.utility.local',
+    ];
+    const allowlist: PlannerWorkerContext[] = [];
+    for (const [catalog_index, id] of ids.entries()) {
+      const w = catalog.workers.find((x) => x.id === id);
+      expect(w, id).toBeTruthy();
+      allowlist.push({
+        worker_ref: await opaqueWorkerRef(id),
+        role_title: w!.role_title || w!.display_name || id,
+        tier: w!.tier,
+        search_tags: w!.search_tags,
+        input_modalities: w!.input_modalities,
+        output_modalities: w!.output_modalities,
+        io_contract: w!.io_contract,
+        abilities: (w!.abilities ?? {}) as PlannerWorkerContext['abilities'],
+        logical_model_id: w!.logical_model_id ?? undefined,
+        asia_safe: w!.geo_profile?.asia_safe === true,
+        workers_ai_priority_1: (w!.bindings ?? []).some(
+          (b) =>
+            (b.provider || '').toLowerCase() === 'workers-ai' &&
+            (typeof b.priority !== 'number' || b.priority === 1),
+        ),
+        catalog_index,
+        estimated_credits:
+          (w!.bindings ?? []).find((b) => b.priority === 1)?.cost_basis_usd ?? null,
+      });
+    }
+    const fluxRef = await opaqueWorkerRef('graphic_designer.junior.flux-1-schnell');
+    const seedreamRef = await opaqueWorkerRef('graphic_designer.junior.seedream-5.0-lite');
+    expect(pickGenerativeStillDesigner(allowlist)?.worker_ref).toBe(fluxRef);
+    expect(pickIllustratedDesigner(allowlist)?.worker_ref).toBe(seedreamRef);
+
+    const still = buildDeterministicT2iCrewPlan('畫一張藍色山脈壁紙', allowlist);
+    expect(still?.steps.map((s) => s.worker_ref)).toEqual([fluxRef]);
+
+    const illustrated = buildDeterministicPdfCrewPlan(
+      'Deliverable: pdf\nContent/topic: 產品手冊\nStyle/media: 需要插圖\nScale: 2000 字',
+      allowlist,
+      { includeIllustrations: true },
+    );
+    expect(illustrated?.steps.map((s) => s.expected_output)).toEqual(['text', 'image', 'pdf']);
+    expect(illustrated?.steps[1]?.worker_ref).toBe(seedreamRef);
   });
 });

@@ -888,6 +888,70 @@ describe('execute glue · thin T2I (graphic designer)', () => {
     // HITL: one attempt only — no silent re-submit loop.
     expect(inferenceCalls).toBe(1);
   });
+
+  it('routes flux-1-schnell through Workers AI and stores a real PNG', async () => {
+    const jpeg = await import('jpeg-js');
+    const data = Buffer.alloc(256 * 256 * 4);
+    for (let i = 0; i < 256 * 256; i++) {
+      data[i * 4] = (20 + (i * 11) % 200) & 255;
+      data[i * 4 + 1] = (40 + (i * 5) % 180) & 255;
+      data[i * 4 + 2] = (80 + (i * 3) % 160) & 255;
+      data[i * 4 + 3] = 255;
+    }
+    const encode = jpeg.encode ?? jpeg.default.encode;
+    const b64 = Buffer.from(encode({ data, width: 256, height: 256 }, 85).data).toString(
+      'base64',
+    );
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        return value ? { body: value } : null;
+      },
+    };
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'graphic_designer.junior.flux-1-schnell',
+      input: { text: '藍色山脈靜幀' },
+      assets: assets as unknown as R2Bucket,
+      workersAi: {
+        async run() {
+          return { image: b64 };
+        },
+      },
+      workersAiInferenceMode: 'enforce',
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.mime).toBe('image/png');
+    expect(result.usage.provider).toBe('workers-ai');
+    expect(result.usage.credits).toBeLessThan(4000);
+    expect(result.usage.credits).toBe(108.67);
+    const stored = assets.storage.get(result.artifact_key);
+    expect(stored?.[0]).toBe(0x89);
+    expect(stored?.[1]).toBe(0x50);
+  });
+
+  it('fails flux still when Workers AI returns an empty image', async () => {
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'graphic_designer.junior.flux-1-schnell',
+      input: { text: 'a red apple' },
+      workersAi: {
+        async run() {
+          return { image: '' };
+        },
+      },
+      workersAiInferenceMode: 'enforce',
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('PROVIDER_EXECUTE_FAILED');
+    expect(result.error_message).toMatch(/EMPTY|UNUSABLE/i);
+  });
 });
 
 describe('execute glue · thin I2I (image editor)', () => {

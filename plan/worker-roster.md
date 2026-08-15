@@ -106,6 +106,12 @@
 | `document_compiler.utility.utility-local` | `document_assembler.utility.local` |
 | `video_editor.utility.utility-local` | `video_processor.utility.local` |
 
+### 新增（2026-08-15-workers-ai-flux-schnell-v1）
+
+| worker_id | 人名 | 職稱 | Model | Provider | Credits |
+|-----------|------|------|-------|----------|---------|
+| `graphic_designer.junior.flux-1-schnell` | Ms Swift | 初級設計師 | FLUX.1 Schnell | Workers AI | **108.67**/圖（\$0.000652 × 2×）；Assistant `generate_still` 預設。官方插圖仍用 Seedream |
+
 完整欄位與 migration map：`plan/worker-catalog.json` → `worker_id_migration`／`identity_rules`。
 
 ---

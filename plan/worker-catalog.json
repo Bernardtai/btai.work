@@ -1,13 +1,13 @@
 {
   "$schema": "btai.work/worker-catalog/v1",
-  "catalog_version": "2026-08-14-workers-ai-glm-v1",
+  "catalog_version": "2026-08-15-workers-ai-flux-schnell-v1",
   "provider": "runware",
   "providers": [
     "runware",
     "openrouter",
     "workers-ai"
   ],
-  "provider_note": "2026-08-01-assistant-orchestration-v2: negation-first brief; capability writer pick; role-specific prompts; document_assembler embed_images runtime-aligned; quality_inspector renamed away from 文員 collision. | 2026-08-14: add workers-ai provider; seed glm-4.7-flash Cloudflare-hosted workers (official text default).",
+  "provider_note": "2026-08-01-assistant-orchestration-v2: negation-first brief; capability writer pick; role-specific prompts; document_assembler embed_images runtime-aligned; quality_inspector renamed away from 文員 collision. | 2026-08-14: add workers-ai provider; seed glm-4.7-flash Cloudflare-hosted workers (official text default). | 2026-08-15: add graphic_designer.junior.flux-1-schnell (Workers AI hosted T2I for Assistant generate_still; Seedream remains official illustrated fallback).",
   "roster_doc": "plan/worker-roster.md",
   "v0_roster_ids": [
     "quality_inspector.junior.deepseek-v4-flash",
@@ -873,6 +873,19 @@
       "provisional": false,
       "note": "Workers AI @cf/google/gemma-4-26b-a4b-it $0.30/M completion; → 50 Credits / 1k (2026-08-14)",
       "cost_basis_usd_per_m": 0.3
+    },
+    "image.flux-1-schnell.per_image": {
+      "unit": "image",
+      "credits_per_unit_block": 108.67,
+      "unit_block_size": 1,
+      "markup_baked_in": true,
+      "basis": "max_provider_cost_x2",
+      "provisional": false,
+      "note": "Workers AI @cf/black-forest-labs/flux-1-schnell 1024² (4×512 tiles) + 4 steps: $0.000053/tile + $0.00011/step → $0.000652; 108.67 Credits / image (2026-08-15 CF pricing)",
+      "legacy_price_profile_key": "image_generate_cf_preview",
+      "resolution": "1k",
+      "formula": "credits_per_unit = round2(usd_per_unit × 2 × (1_000_000/12)); basis = max-cost provider",
+      "cost_basis_usd_per_unit": 0.000652
     }
   },
   "price_profile_map": {
@@ -5670,6 +5683,56 @@
       ],
       "multi_provider": false,
       "note": "Vision-capable CF hosted. OCR worker draft until image probe PASS."
+    },
+    "lm.flux-1-schnell": {
+      "runware_model_id": "@cf/black-forest-labs/flux-1-schnell",
+      "capability": "image_generate",
+      "csv_ref": "image / Cloudflare Workers AI hosted / 初級設計師 — FLUX.1 Schnell",
+      "logical_model_id": "flux-1-schnell",
+      "context_window": null,
+      "bindings": [
+        {
+          "provider": "workers-ai",
+          "provider_model_id": "@cf/black-forest-labs/flux-1-schnell",
+          "priority": 1,
+          "cost_basis_usd": 0.000652,
+          "cost_basis_unit": "image",
+          "cost_basis_usd_per_unit": 0.000652,
+          "cost_unit": "image",
+          "cost_basis_provisional": false,
+          "cost_basis_source": "cloudflare_workers_ai_pricing_flux_1_schnell_2026-08-15"
+        }
+      ],
+      "rate_card_ids": [
+        "image.flux-1-schnell.per_image"
+      ],
+      "search_tags": [
+        "t2i",
+        "illustration",
+        "still-art",
+        "fast-image",
+        "cloudflare",
+        "asia-safe"
+      ],
+      "provider_cost_hint": {
+        "workers-ai": {
+          "per_image_usd": 0.000652,
+          "tiles_512": 4,
+          "steps": 4,
+          "source": "cloudflare_workers_ai_pricing_flux_1_schnell_2026-08-15"
+        }
+      },
+      "display_name": "FLUX.1 Schnell",
+      "rate_basis_binding": {
+        "provider": "workers-ai",
+        "provider_model_id": "@cf/black-forest-labs/flux-1-schnell",
+        "score": 0.000652
+      },
+      "multi_provider": false,
+      "providers": [
+        "workers-ai"
+      ],
+      "note": "Cloudflare-hosted, non-Partner T2I. Assistant generate_still default. Do not dual-bind Seedream (different logical model). Official illustrated crews stay on Seedream."
     }
   },
   "workers": [
@@ -6221,6 +6284,136 @@
         "multimodal": true,
         "source": "catalog",
         "notes": "Asia-safe / local / China-open friendly under asia_primary."
+      }
+    },
+    {
+      "id": "graphic_designer.junior.flux-1-schnell",
+      "tier": "junior",
+      "modality": "image",
+      "display_name": "平面設計師",
+      "display_name_en": "Graphic Designer",
+      "output_type": "image",
+      "model_route": "lm.flux-1-schnell",
+      "runware_model_id": "@cf/black-forest-labs/flux-1-schnell",
+      "price_profile_key": "image_generate",
+      "route_tier": "standard",
+      "catalog_tier": "base_model",
+      "executable": true,
+      "internal_steps": null,
+      "v0_roster": false,
+      "person_name": "Ms Swift",
+      "person_name_zh": "迅小姐",
+      "role_title": "初級設計師",
+      "role_title_en": "Junior Designer",
+      "specialties": [
+        "快速 T2I",
+        "草稿靜圖",
+        "Assistant 單步靜幀"
+      ],
+      "context_window": null,
+      "rate_unit": "image",
+      "official_crews": [],
+      "edit_crew_pool": true,
+      "bindings": [
+        {
+          "provider": "workers-ai",
+          "provider_model_id": "@cf/black-forest-labs/flux-1-schnell",
+          "priority": 1,
+          "cost_basis_usd": 0.000652,
+          "cost_basis_unit": "image",
+          "cost_basis_usd_per_unit": 0.000652,
+          "cost_unit": "image",
+          "cost_basis_provisional": false,
+          "cost_basis_source": "cloudflare_workers_ai_pricing_flux_1_schnell_2026-08-15"
+        }
+      ],
+      "rate_card_ids": [
+        "image.flux-1-schnell.per_image"
+      ],
+      "search_tags": [
+        "illustration",
+        "t2i",
+        "still-art",
+        "fast-image",
+        "cloudflare",
+        "asia-safe",
+        "planning:use-for-still-art"
+      ],
+      "specialty_tags": [
+        "快速 T2I",
+        "草稿靜圖",
+        "Assistant 單步靜幀"
+      ],
+      "base_prompt": "Follow the user's input language and reply in the same language. Organize answers with clear structure (headings, lists, sections). Never invent model or provider names. Flag uncertainty briefly. Follow brief constraints (aspect ratio, style, text-in-image). Prefer clean composition suitable for a single still.",
+      "role_family": "designer",
+      "role_family_zh": "繪圖師",
+      "person_names": {
+        "en": "Ms Swift",
+        "zh-TW": "迅小姐",
+        "zh-CN": "迅小姐"
+      },
+      "person_name_zh_cn": "迅小姐",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "image"
+      ],
+      "visibility": "public",
+      "sort_order": 4,
+      "featured": false,
+      "status": "active",
+      "legacy_ids": [],
+      "logical_model_id": "flux-1-schnell",
+      "identity_note": "Worker unique key = role packaging + single logical model; tier/job title are attributes, not unique keys.",
+      "model_display_name": "FLUX.1 Schnell",
+      "description": "選用時機：Assistant 單步文生圖、快速靜幀草稿（Cloudflare-hosted，亞洲可用、低延遲）。擅長低成本 T2I。不適合：官方插圖 PDF／品牌定稿（用 Seedream）、修圖、或影片。",
+      "abilities": {
+        "vision": false,
+        "thinking": false,
+        "structured_output": false,
+        "tool_use": false,
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "image"
+        ],
+        "options": {
+          "default_resolution": "1k",
+          "supported_resolutions": [
+            "1k"
+          ],
+          "steps_default": 4
+        }
+      },
+      "runtime_ready": true,
+      "config_defaults": {
+        "image_size": "1024x1024",
+        "steps": 4
+      },
+      "io_contract": {
+        "input_mimes": [
+          "text/plain",
+          "text/markdown"
+        ],
+        "output_mimes": [
+          "image/png"
+        ]
+      },
+      "geo_profile": {
+        "capability_class": "graphic_designer",
+        "asia_safe": true,
+        "allow_market_tiers": [
+          "asia_primary",
+          "other_known"
+        ],
+        "deny_countries": [],
+        "replacement_family": "flux",
+        "preferred_replacement_family": "seedream",
+        "multimodal": false,
+        "source": "catalog",
+        "notes": "Cloudflare-hosted Workers AI flux-1-schnell; HK probe 2026-08-14 USABLE, no Partner tag / no geo-block. Official illustrated quality stays Seedream."
       }
     },
     {

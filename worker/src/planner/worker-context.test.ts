@@ -20,6 +20,7 @@ const DAY1_IDS = [
   'document_assembler.utility.local',
   'animator.mid.seedance-2.0-fast',
   'graphic_designer.junior.seedream-5.0-lite',
+  'graphic_designer.junior.flux-1-schnell',
   'image_editor.mid.riverflow-2.0-fast',
   'image_converter.utility.local',
   'image_extender.utility.runware',
