@@ -4,8 +4,20 @@
 import { describe, expect, it } from 'vitest';
 import { assembleMarkdownToPdf, assembleMarkdownToPdfAsync } from './pdf-from-markdown';
 import { assembleManifestToPdf } from './pdf-illustrated';
-import { sanitizeMarkdownForPdf, extractCleanTitle } from './pdf-markdown-sanitize';
+import {
+  sanitizeMarkdownForPdf,
+  extractCleanTitle,
+  resolvePdfTitle,
+  isGenericPdfTitle,
+} from './pdf-markdown-sanitize';
 import { splitTextRuns, textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
+import {
+  loadCjkFont,
+  getBundledCjkFont,
+  requireCjkFontData,
+  CjkFontUnavailableError,
+  CJK_FONT_R2_KEY,
+} from './pdf-font-loader';
 import type { DocumentManifest } from '../document-manifest';
 import { encodePngRgba } from './png-fit';
 
@@ -78,6 +90,24 @@ describe('pdf-markdown-sanitize', () => {
     expect(extractCleanTitle('## Sub only\n\nContent')).toBe('Sub only');
     expect(extractCleanTitle('No heading\n\nContent')).toBe('No heading');
   });
+
+  it('uses first real content line when writer emits no heading', () => {
+    const md = '研究角色：中級文員\n\n遠距工作的晨間儀式是固定起床、伸展、再開電腦。';
+    expect(extractCleanTitle(md)).toBe('遠距工作的晨間儀式是固定起床、伸展、再開電腦。');
+    expect(extractCleanTitle(md)).not.toBe('Document');
+  });
+
+  it('ignores generic Document / manifest placeholder when body has text', () => {
+    expect(isGenericPdfTitle('Document')).toBe(true);
+    expect(isGenericPdfTitle('文件')).toBe(true);
+    expect(isGenericPdfTitle('My Document')).toBe(false);
+    const title = resolvePdfTitle(
+      'Document',
+      '遠距工作的晨間儀式\n\n固定起床時間、十五分鐘伸展。',
+    );
+    expect(title).toBe('遠距工作的晨間儀式');
+    expect(title).not.toBe('Document');
+  });
 });
 
 describe('pdf-from-markdown CJK support', () => {
@@ -97,6 +127,20 @@ describe('pdf-from-markdown CJK support', () => {
 
     // Check for proper UTF-16BE title encoding
     expect(latin).toContain('/Title <FEFF');
+    // CJK must embed a real font file (bundled 4808 subset if R2 empty)
+    expect(latin).toContain('/FontFile2');
+    expect(latin).not.toContain('/Title (Document)');
+  });
+
+  it('never ships Info title Document when body has zh-TW text and no heading', () => {
+    const markdown = '研究角色：中級文員\n\n遠距工作的晨間儀式是固定起床再開電腦。';
+    const pdf = assembleMarkdownToPdf(markdown, { title: 'Document', locale: 'zh-TW' });
+    const latin = new TextDecoder('latin1').decode(pdf);
+    expect(latin).not.toContain('/Title (Document)');
+    expect(latin).toContain('/Title <FEFF');
+    expect(latin).toContain('/FontFile2');
+    // Footer uses CJK font (F2), not Helvetica literals of "?"
+    expect(latin).not.toMatch(/\(Document\)\s*Tj/);
   });
 
   it('falls back to Latin for ASCII-only content', () => {
@@ -175,17 +219,39 @@ describe('pdf font embedding', () => {
     expect(latin).toContain('/Encoding /Identity-H');
   });
 
-  it('falls back to reference-only when no font data provided', () => {
-    const markdown = '# 測試文件\n\n這是參照字型測試。';
+  it('embeds bundled 4808 subset when no cjkFontData / R2 is empty', () => {
+    const bundled = getBundledCjkFont();
+    expect(bundled).not.toBeNull();
+    expect(bundled!.byteLength).toBeGreaterThan(1000);
+
+    const markdown = '# 測試文件\n\n這是內建字型測試。';
     const pdf = assembleMarkdownToPdf(markdown, { locale: 'zh-TW' });
 
     const latin = new TextDecoder('latin1').decode(pdf);
-    // Should have Identity-H encoding
     expect(latin).toContain('/Encoding /Identity-H');
-    // Should have FontDescriptor
     expect(latin).toContain('/FontDescriptor');
-    // Should NOT have FontFile2 (no font data)
-    expect(latin).not.toContain('/FontFile2');
+    expect(latin).toContain('/FontFile2');
+  });
+
+  it('loadCjkFont uses bundled fallback when R2 is missing or empty', async () => {
+    expect(CJK_FONT_R2_KEY).toBe('fonts/NotoSansTC-4808-subset.ttf');
+
+    const missing: R2Bucket = {
+      get: async () => null,
+    } as unknown as R2Bucket;
+    const fromMissing = await loadCjkFont(missing);
+    expect(fromMissing.source).toBe('bundled');
+    expect(fromMissing.data.byteLength).toBeGreaterThan(1000);
+
+    const empty: R2Bucket = {
+      get: async () => ({ arrayBuffer: async () => new ArrayBuffer(0) }),
+    } as unknown as R2Bucket;
+    const fromEmpty = await loadCjkFont(empty);
+    expect(fromEmpty.source).toBe('bundled');
+    expect(fromEmpty.data.byteLength).toBeGreaterThan(1000);
+
+    expect(() => requireCjkFontData(new Uint8Array(0))).not.toThrow(CjkFontUnavailableError);
+    expect(requireCjkFontData(new Uint8Array(0)).byteLength).toBeGreaterThan(1000);
   });
 });
 

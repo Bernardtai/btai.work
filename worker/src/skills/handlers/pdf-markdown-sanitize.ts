@@ -222,37 +222,102 @@ export function sanitizeMarkdownForPdf(
   return trimWhitespace(result);
 }
 
+const GENERIC_TITLE_RE =
+  /^(document|untitled|illustrated pdf(?: finalize)?|文件|未命名)$/i;
+
 /**
- * Extract a clean title from markdown, preferring H1 heading.
- * Falls back to first non-empty line if no H1 found.
+ * True for placeholder titles that must not ship when the body has real text.
+ */
+export function isGenericPdfTitle(title: string | undefined | null): boolean {
+  const t = title?.trim() ?? '';
+  if (!t) return true;
+  if (/^[?\s]+$/.test(t)) return true;
+  return GENERIC_TITLE_RE.test(t);
+}
+
+function isJunkTitleLine(line: string): boolean {
+  const t = line.trim();
+  if (!t) return true;
+  if (/^[-_*]{3,}$/.test(t)) return true;
+  if (/^:?-{3,}:?$/.test(t)) return true;
+  if (/^\|?\s*[:|-]+\s*\|/.test(t)) return true;
+  if (/^(研究角色|撰寫角色|Worker|Role|STEP|步驟|READS?|WRITES?|讀取|寫入)[：:]/i.test(t)) {
+    return true;
+  }
+  if (/^(中級文員|高級文員|實習生)/.test(t)) return true;
+  if (/structured illustrated finalize/i.test(t)) return true;
+  if (/not an editable/i.test(t)) return true;
+  if (/^Illus\s*\d+/i.test(t)) return true;
+  if (/^插圖\s*\d+/.test(t)) return true;
+  if (/^illustration notes?$/i.test(t)) return true;
+  if (/^(插圖說明|插圖備註)$/.test(t)) return true;
+  return false;
+}
+
+function stripInlineForTitle(text: string): string {
+  return text
+    .replace(/^#+\s*/, '')
+    .replace(/^[-*+]\s+/, '')
+    .replace(/^\d+\.\s+/, '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .trim();
+}
+
+function asTitleCandidate(text: string): string {
+  const oneLine = text.replace(/\s+/g, ' ').trim();
+  if (!oneLine) return '';
+  if (oneLine.length <= 80) return oneLine;
+  const sentence = oneLine.split(/[。．.!?！？]/)[0]?.trim() || oneLine;
+  if (sentence.length <= 80) return sentence;
+  return `${[...oneLine].slice(0, 79).join('')}…`;
+}
+
+/**
+ * Extract a clean title from markdown, preferring a heading.
+ * If the writer emitted no `#` heading, use the first real content line.
+ * Never returns the generic "Document" placeholder when the body has text.
  */
 export function extractCleanTitle(markdown: string, fallback = 'Document'): string {
-  // Try H1 heading first
-  const h1Match = /^#\s+(.+)$/m.exec(markdown);
-  if (h1Match) {
-    return h1Match[1]!.trim().slice(0, 200);
-  }
+  const cleaned = sanitizeMarkdownForPdf(markdown);
+  const lines = cleaned.split('\n');
 
-  // Try any heading
-  const headingMatch = /^#{1,6}\s+(.+)$/m.exec(markdown);
-  if (headingMatch) {
-    return headingMatch[1]!.trim().slice(0, 200);
-  }
-
-  // First non-empty line
-  const lines = markdown.split('\n').filter((l) => l.trim());
-  if (lines.length > 0) {
-    const firstLine = lines[0]!.trim();
-    // Remove markdown formatting
-    const cleaned = firstLine
-      .replace(/^#+\s*/, '')
-      .replace(/\*\*([^*]+)\*\*/g, '$1')
-      .replace(/\*([^*]+)\*/g, '$1')
-      .replace(/`([^`]+)`/g, '$1');
-    if (cleaned) {
-      return cleaned.slice(0, 200);
+  for (const raw of lines) {
+    const m = /^(#{1,6})\s+(.+)$/.exec(raw);
+    if (!m) continue;
+    const heading = stripInlineForTitle(m[2] ?? '');
+    if (heading && !isGenericPdfTitle(heading) && !isJunkTitleLine(heading)) {
+      return heading.slice(0, 200);
     }
   }
 
-  return fallback;
+  for (const raw of lines) {
+    if (isJunkTitleLine(raw)) continue;
+    const candidate = asTitleCandidate(stripInlineForTitle(raw));
+    if (candidate && !isGenericPdfTitle(candidate)) {
+      return candidate.slice(0, 200);
+    }
+  }
+
+  if (cleaned.trim()) {
+    const snippet = asTitleCandidate(stripInlineForTitle(cleaned));
+    if (snippet && !isGenericPdfTitle(snippet)) return snippet.slice(0, 200);
+  }
+
+  return isGenericPdfTitle(fallback) && cleaned.trim() ? cleaned.trim().slice(0, 80) : fallback;
+}
+
+/**
+ * Resolve the customer-facing PDF title.
+ * Priority: real provided/manifest title → heading → first content line.
+ * Generic "Document" is ignored whenever the body has text.
+ */
+export function resolvePdfTitle(provided: string | undefined, markdown: string): string {
+  const explicit = provided?.trim();
+  if (explicit && !isGenericPdfTitle(explicit)) {
+    return explicit.slice(0, 200);
+  }
+  return extractCleanTitle(markdown, explicit || 'Document');
 }

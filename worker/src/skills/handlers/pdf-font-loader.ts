@@ -1,77 +1,152 @@
 /**
- * Font loader for PDF generation.
+ * CJK font loader for PDF generation.
  *
- * Loads CJK font data from R2 storage for embedding in PDFs.
- * The font subset covers 4808 常用國字 (Taiwan MOE standard).
- *
- * Font storage key: fonts/NotoSansTC-4808-subset.ttf
- * To deploy: upload the font subset to R2 ASSETS bucket.
+ * Order: R2 `fonts/NotoSansTC-4808-subset.ttf` → bundled 4808 常用國字 subset.
+ * Never returns a 0-byte placeholder. If CJK is required and both sources fail,
+ * throws CjkFontUnavailableError so the assembler cannot emit tofu.
  */
 
-/** R2 key for the 4808 常用國字 font subset. */
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
+import bundledCjkFont from './fonts/NotoSansTC-4808-subset.ttf';
+
+/** R2 key for the 4808 常用國字 font subset. Do not change. */
 export const CJK_FONT_R2_KEY = 'fonts/NotoSansTC-4808-subset.ttf';
 
-/** Fallback: minimal inline font subset for testing (covers ~100 common chars). */
-const MINIMAL_FONT_PLACEHOLDER = new Uint8Array(0);
+/** Minimum bytes for a usable TrueType subset (rejects empty / truncated objects). */
+export const MIN_CJK_FONT_BYTES = 1000;
+
+export const CJK_FONT_UNAVAILABLE = 'CJK_FONT_UNAVAILABLE';
+
+export class CjkFontUnavailableError extends Error {
+  readonly code = CJK_FONT_UNAVAILABLE;
+  constructor(
+    message = 'CJK font unavailable: R2 object missing/empty and bundled fallback unreadable',
+  ) {
+    super(message);
+    this.name = CJK_FONT_UNAVAILABLE;
+  }
+}
 
 export interface FontLoadResult {
   data: Uint8Array;
-  source: 'r2' | 'inline' | 'placeholder';
+  source: 'r2' | 'bundled';
+}
+
+function toUint8(data: ArrayBuffer | Uint8Array): Uint8Array {
+  return data instanceof Uint8Array ? data : new Uint8Array(data);
+}
+
+function isUsableFont(data: Uint8Array | null | undefined): data is Uint8Array {
+  return Boolean(data && data.byteLength >= MIN_CJK_FONT_BYTES);
+}
+
+function readBundledFromDisk(): Uint8Array | null {
+  try {
+    const dir = dirname(fileURLToPath(import.meta.url));
+    const p = join(dir, 'fonts/NotoSansTC-4808-subset.ttf');
+    if (!existsSync(p)) return null;
+    const bytes = new Uint8Array(readFileSync(p));
+    return isUsableFont(bytes) ? bytes : null;
+  } catch {
+    return null;
+  }
+}
+
+function readBundledFromImport(): Uint8Array | null {
+  try {
+    const raw = bundledCjkFont as unknown;
+    if (raw instanceof Uint8Array) return isUsableFont(raw) ? raw : null;
+    if (raw instanceof ArrayBuffer) {
+      const bytes = new Uint8Array(raw);
+      return isUsableFont(bytes) ? bytes : null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Bundled 4808 常用國字 subset shipped with the Worker.
+ * Disk path works in Node/vitest; Data-module import works in wrangler.
+ */
+export function getBundledCjkFont(): Uint8Array | null {
+  return readBundledFromDisk() ?? readBundledFromImport();
 }
 
 /**
  * Load CJK font data for PDF embedding.
- *
- * Attempts to load from R2 first; falls back to inline subset.
- * Returns empty placeholder if font unavailable (PDF will use system substitution).
+ * R2 first; bundled fallback if the object is missing or empty.
+ * Throws instead of returning a 0-byte placeholder.
  */
+async function readR2FontBytes(obj: R2Object): Promise<Uint8Array | null> {
+  try {
+    if (typeof obj.arrayBuffer === 'function') {
+      const data = toUint8(await obj.arrayBuffer());
+      return isUsableFont(data) ? data : null;
+    }
+  } catch {
+    // fall through to body
+  }
+  const body = (obj as { body?: unknown }).body;
+  if (body instanceof Uint8Array) return isUsableFont(body) ? body : null;
+  if (body instanceof ArrayBuffer) {
+    const data = new Uint8Array(body);
+    return isUsableFont(data) ? data : null;
+  }
+  return null;
+}
+
 export async function loadCjkFont(r2Bucket?: R2Bucket): Promise<FontLoadResult> {
-  // Try R2 first
   if (r2Bucket) {
     try {
       const obj = await r2Bucket.get(CJK_FONT_R2_KEY);
       if (obj) {
-        const data = new Uint8Array(await obj.arrayBuffer());
-        if (data.byteLength > 1000) {
+        const data = await readR2FontBytes(obj);
+        if (isUsableFont(data)) {
           return { data, source: 'r2' };
         }
       }
     } catch {
-      // R2 fetch failed, continue to fallback
+      // R2 miss / read error — try bundled
     }
   }
 
-  // Return placeholder (PDF will use font reference without embedding)
-  return { data: MINIMAL_FONT_PLACEHOLDER, source: 'placeholder' };
+  const bundled = getBundledCjkFont();
+  if (isUsableFont(bundled)) {
+    return { data: bundled, source: 'bundled' };
+  }
+
+  throw new CjkFontUnavailableError();
 }
 
 /**
- * Compress font data using zlib deflate for PDF embedding.
+ * Resolve font bytes for a CJK assemble.
+ * Prefers caller-supplied data, then bundled subset. Never returns empty.
  */
+export function requireCjkFontData(provided?: Uint8Array): Uint8Array {
+  if (isUsableFont(provided)) return provided;
+  const bundled = getBundledCjkFont();
+  if (isUsableFont(bundled)) return bundled;
+  throw new CjkFontUnavailableError();
+}
+
+/**
+ * Compress font data using zlib deflate (sync — Workers nodejs_compat + Node tests).
+ */
+export function compressFontDataSync(data: Uint8Array): Uint8Array {
+  if (data.byteLength === 0) {
+    throw new CjkFontUnavailableError('Cannot embed empty CJK font data');
+  }
+  return new Uint8Array(deflateSync(data));
+}
+
+/** @deprecated use compressFontDataSync — kept for existing async call sites */
 export async function compressFontData(data: Uint8Array): Promise<Uint8Array> {
-  if (data.byteLength === 0) return data;
-
-  const cs = new CompressionStream('deflate');
-  const writer = cs.writable.getWriter();
-  writer.write(data);
-  writer.close();
-
-  const chunks: Uint8Array[] = [];
-  const reader = cs.readable.getReader();
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-  }
-
-  const total = chunks.reduce((n, c) => n + c.byteLength, 0);
-  const result = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    result.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return result;
+  return compressFontDataSync(data);
 }
 
 /**

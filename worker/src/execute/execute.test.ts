@@ -481,6 +481,50 @@ describe('execute glue · Lane B dispatch', () => {
     const head = String.fromCharCode(stored![0]!, stored![1]!, stored![2]!, stored![3]!);
     expect(head).toBe('%PDF');
   });
+
+  it('Lane A document_assembler embeds R2 CJK font and does not ship title Document', async () => {
+    const { CJK_FONT_R2_KEY, getBundledCjkFont } = await import(
+      '../skills/handlers/pdf-font-loader'
+    );
+    const font = getBundledCjkFont();
+    expect(font).toBeTruthy();
+
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+      async get(key: string) {
+        const value = this.storage.get(key);
+        if (!value) return null;
+        return {
+          body: value,
+          arrayBuffer: async () =>
+            value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength),
+        };
+      },
+    };
+    assets.storage.set(CJK_FONT_R2_KEY, font!);
+
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'document_assembler.utility.local',
+      input: {
+        markdown: '遠距工作的晨間儀式\n\n固定起床時間、十五分鐘伸展、一杯水再開電腦。',
+        config: { locale: 'zh-TW', output_format: 'pdf' },
+      },
+      assets: assets as unknown as R2Bucket,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const stored = assets.storage.get(result.artifact_key);
+    expect(stored).toBeTruthy();
+    const latin = new TextDecoder('latin1').decode(stored);
+    expect(latin).toContain('/FontFile2');
+    expect(latin).toContain('/Encoding /Identity-H');
+    expect(latin).not.toContain('/Title (Document)');
+    expect(latin).toContain('/Title <FEFF');
+  });
 });
 
 describe('execute glue · thin I2V (animator)', () => {

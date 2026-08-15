@@ -139,6 +139,8 @@ async function runLaneA(
     config,
     config_schema: resolved.config_schema,
     flat_credits: flat || undefined,
+    // Wire Worker env.ASSETS so document.assemble can embed CJK FontFile2.
+    host: opts.assets ? { assets: opts.assets } : undefined,
   });
 
   if (!outcome.ok) {

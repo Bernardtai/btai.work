@@ -10,8 +10,13 @@ import { assembleMarkdownToDocx } from './docx-from-markdown';
 import { assembleMarkdownToXlsx, XLSX_MIME } from './xlsx-from-markdown';
 import { assembleMarkdownToPptx, PPTX_MIME } from './pptx-from-markdown';
 import { isConfigSupported } from '../runtime-capabilities';
-import { loadCjkFont, CJK_FONT_R2_KEY } from './pdf-font-loader';
+import {
+  loadCjkFont,
+  CjkFontUnavailableError,
+  CJK_FONT_R2_KEY,
+} from './pdf-font-loader';
 import { hasCjkCharacters } from './pdf-cjk-font';
+import { resolvePdfTitle } from './pdf-markdown-sanitize';
 
 const ASSEMBLE_FORMATS = new Set(['pdf', 'docx', 'xlsx', 'pptx']);
 
@@ -125,6 +130,11 @@ export const documentAssembleHandler: SkillHandler = {
       manifest = manifestFromMarkdown(markdown, { title, locale, images });
     }
 
+    manifest = {
+      ...manifest,
+      title: resolvePdfTitle(manifest.title, manifest.markdown),
+    };
+
     const pageSize =
       ctx.config.page_size === 'letter' || ctx.config.page_size === 'a4'
         ? ctx.config.page_size
@@ -214,20 +224,29 @@ export const documentAssembleHandler: SkillHandler = {
       } satisfies SkillRunOutcome;
     }
 
-    // Check if content needs CJK font embedding
     const contentHasCjk =
       hasCjkCharacters(manifest.markdown) || hasCjkCharacters(manifest.title);
 
-    // Try to load CJK font from R2 for embedding (if available and needed)
     let cjkFontData: Uint8Array | undefined;
-    if (contentHasCjk && ctx.host?.assets) {
+    let fontSource: 'r2' | 'bundled' | undefined;
+    if (contentHasCjk) {
       try {
-        const fontResult = await loadCjkFont(ctx.host.assets);
-        if (fontResult.source === 'r2' && fontResult.data.byteLength > 100) {
-          cjkFontData = fontResult.data;
-        }
-      } catch {
-        // Font loading failed - continue without embedding
+        const fontResult = await loadCjkFont(ctx.host?.assets);
+        cjkFontData = fontResult.data;
+        fontSource = fontResult.source;
+      } catch (err) {
+        const message =
+          err instanceof CjkFontUnavailableError
+            ? err.message
+            : `CJK font load failed (${CJK_FONT_R2_KEY})`;
+        console.error('[document.assemble]', message, err);
+        return {
+          ok: false,
+          skill_id: this.skill_id,
+          code: 'runtime_unavailable',
+          message,
+          details: { font_key: CJK_FONT_R2_KEY, reason: CjkFontUnavailableError.name },
+        };
       }
     }
 
@@ -254,6 +273,7 @@ export const documentAssembleHandler: SkillHandler = {
           illustrated: hasImages,
           image_count: embeddable.length,
           font_embedded: fontEmbedded,
+          font_source: fontSource,
           note: hasImages
             ? 'Illustrated PDF with JPEG DCTDecode and/or PNG FlateDecode XObjects.'
             : 'Text PDF assemble (markdown headings/lists).',

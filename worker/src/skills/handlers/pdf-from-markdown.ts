@@ -7,13 +7,13 @@
  * with Identity-H encoding, ensuring the PDF renders correctly on any system.
  */
 
-import { sanitizeMarkdownForPdf, extractCleanTitle } from './pdf-markdown-sanitize';
+import { sanitizeMarkdownForPdf, resolvePdfTitle } from './pdf-markdown-sanitize';
 import { splitTextRuns, textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
 import {
   parseTtfMetrics,
   scaleToPdf,
-  compressFontData,
-  type TtfMetrics,
+  compressFontDataSync,
+  requireCjkFontData,
 } from './pdf-font-loader';
 
 const PAGE_W = 595.28; // A4
@@ -49,40 +49,28 @@ export function assembleMarkdownToPdf(
   markdown: string,
   options: PdfAssembleOptions = {},
 ): Uint8Array {
-  // Sanitize markdown to remove artifacts
   const cleanedMarkdown = sanitizeMarkdownForPdf(markdown);
-
-  const title =
-    options.title?.trim() ||
-    extractCleanTitle(cleanedMarkdown) ||
-    'Document';
+  const title = resolvePdfTitle(options.title, cleanedMarkdown);
   const blocks = parseMarkdownBlocks(cleanedMarkdown);
   const pages = layoutPages(title, blocks);
+
+  if (hasCjkCharacters(cleanedMarkdown) || hasCjkCharacters(title)) {
+    const font = requireCjkFontData(options.cjkFontData);
+    return buildPdfWithEmbeddedFont(title, pages, options.locale, cleanedMarkdown, font);
+  }
+
   return buildPdfSync(title, pages, options.locale, cleanedMarkdown);
 }
 
 /**
  * Assemble markdown to PDF with embedded CJK font (async).
- * When cjkFontData is provided, the font is embedded as FontFile2.
+ * CJK content always embeds FontFile2 (caller data or bundled 4808 subset).
  */
 export async function assembleMarkdownToPdfAsync(
   markdown: string,
   options: PdfAssembleOptions = {},
 ): Promise<Uint8Array> {
-  const cleanedMarkdown = sanitizeMarkdownForPdf(markdown);
-
-  const title =
-    options.title?.trim() ||
-    extractCleanTitle(cleanedMarkdown) ||
-    'Document';
-  const blocks = parseMarkdownBlocks(cleanedMarkdown);
-  const pages = layoutPages(title, blocks);
-
-  if (options.cjkFontData && options.cjkFontData.byteLength > 100) {
-    return buildPdfWithEmbeddedFont(title, pages, options.locale, cleanedMarkdown, options.cjkFontData);
-  }
-
-  return buildPdfSync(title, pages, options.locale, cleanedMarkdown);
+  return assembleMarkdownToPdf(markdown, options);
 }
 
 function parseMarkdownBlocks(markdown: string): Block[] {
@@ -313,13 +301,13 @@ function buildPdfSync(title: string, pages: DrawOp[][], locale?: string, fullTex
  * Build PDF with embedded CJK font (FontFile2).
  * The font data is compressed and embedded, making the PDF self-contained.
  */
-async function buildPdfWithEmbeddedFont(
+function buildPdfWithEmbeddedFont(
   title: string,
   pages: DrawOp[][],
   locale: string | undefined,
   fullText: string,
   fontData: Uint8Array,
-): Promise<Uint8Array> {
+): Uint8Array {
   const needsCjk = hasCjkCharacters(fullText || title);
   const useCns = !locale || /zh-tw|zh_hant|tw|hk|mo/i.test(locale);
   const cjkBase = useCns ? 'NotoSansTC' : 'NotoSansSC';
@@ -329,7 +317,7 @@ async function buildPdfWithEmbeddedFont(
   const unitsPerEm = metrics?.unitsPerEm || 1000;
 
   // Compress font data for embedding
-  const compressedFont = await compressFontData(fontData);
+  const compressedFont = compressFontDataSync(fontData);
 
   const objects: string[] = [];
   const binaryObjects: Map<number, Uint8Array> = new Map();

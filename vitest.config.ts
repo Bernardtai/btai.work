@@ -1,10 +1,23 @@
 import { defineConfig } from 'vitest/config';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  plugins: [
+    {
+      name: 'ttf-as-uint8array',
+      enforce: 'pre',
+      load(id) {
+        const file = id.split('?')[0] ?? id;
+        if (!file.endsWith('.ttf')) return undefined;
+        return `import { readFileSync } from 'node:fs';
+export default new Uint8Array(readFileSync(${JSON.stringify(file)}));`;
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@btai/official-crew-input-modes': path.join(

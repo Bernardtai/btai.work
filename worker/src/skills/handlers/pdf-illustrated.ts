@@ -10,9 +10,14 @@
 import { assembleMarkdownToPdf, assembleMarkdownToPdfAsync } from './pdf-from-markdown';
 import type { DocumentManifest } from '../document-manifest';
 import { decodePngRgba, isPng } from './png-fit';
-import { sanitizeMarkdownForPdf, extractCleanTitle } from './pdf-markdown-sanitize';
-import { splitTextRuns, textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
-import { parseTtfMetrics, scaleToPdf, compressFontData } from './pdf-font-loader';
+import { sanitizeMarkdownForPdf, resolvePdfTitle } from './pdf-markdown-sanitize';
+import { textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
+import {
+  parseTtfMetrics,
+  scaleToPdf,
+  compressFontDataSync,
+  requireCjkFontData,
+} from './pdf-font-loader';
 
 type EmbedImage = {
   filter: 'DCTDecode' | 'FlateDecode';
@@ -102,20 +107,15 @@ export async function assembleManifestToPdf(
   options?: AssembleManifestOptions,
 ): Promise<Uint8Array> {
   const embeds = await toEmbedImages(manifest.images);
+  const title = resolvePdfTitle(manifest.title, manifest.markdown);
   if (embeds.length === 0) {
-    if (options?.cjkFontData) {
-      return assembleMarkdownToPdfAsync(manifest.markdown, {
-        title: manifest.title,
-        locale: manifest.locale,
-        cjkFontData: options.cjkFontData,
-      });
-    }
-    return assembleMarkdownToPdf(manifest.markdown, {
-      title: manifest.title,
+    return assembleMarkdownToPdfAsync(manifest.markdown, {
+      title,
       locale: manifest.locale,
+      cjkFontData: options?.cjkFontData,
     });
   }
-  return buildIllustratedPdf(manifest.title, manifest.markdown, embeds, manifest.locale, options?.cjkFontData);
+  return buildIllustratedPdf(title, manifest.markdown, embeds, manifest.locale, options?.cjkFontData);
 }
 
 /**
@@ -132,7 +132,7 @@ async function buildIllustratedPdf(
 ): Promise<Uint8Array> {
   // Sanitize markdown to remove artifacts (---, :---, chrome, etc.)
   const cleanedMarkdown = sanitizeMarkdownForPdf(markdown);
-  const cleanTitle = title || extractCleanTitle(cleanedMarkdown, 'Document');
+  const cleanTitle = resolvePdfTitle(title, cleanedMarkdown);
 
   const objects: string[] = [];
   const binaryObjects: Map<number, Uint8Array> = new Map();
@@ -159,38 +159,29 @@ async function buildIllustratedPdf(
 
     let fontDescriptorId: number;
 
-    if (cjkFontData && cjkFontData.byteLength > 100) {
-      // Embed font data as FontFile2
-      const metrics = parseTtfMetrics(cjkFontData);
-      const compressedFont = await compressFontData(cjkFontData);
+    const fontBytes = requireCjkFontData(cjkFontData);
+    const metrics = parseTtfMetrics(fontBytes);
+    const compressedFont = compressFontDataSync(fontBytes);
 
-      const fontFileId = add(
-        `<< /Length ${compressedFont.byteLength} /Length1 ${cjkFontData.byteLength} /Filter /FlateDecode >>`,
-      );
-      binaryObjects.set(fontFileId, compressedFont);
+    const fontFileId = add(
+      `<< /Length ${compressedFont.byteLength} /Length1 ${fontBytes.byteLength} /Filter /FlateDecode >>`,
+    );
+    binaryObjects.set(fontFileId, compressedFont);
 
-      const unitsPerEm = metrics?.unitsPerEm || 1000;
-      const bbox = metrics
-        ? metrics.bbox.map((v) => scaleToPdf(v, unitsPerEm))
-        : [-200, -200, 1200, 1000];
-      const ascent = metrics ? scaleToPdf(metrics.ascent, unitsPerEm) : 880;
-      const descent = metrics ? scaleToPdf(metrics.descent, unitsPerEm) : -120;
-      const capHeight = metrics ? scaleToPdf(metrics.capHeight, unitsPerEm) : 700;
-      const stemV = metrics?.stemV || 80;
+    const unitsPerEm = metrics?.unitsPerEm || 1000;
+    const bbox = metrics
+      ? metrics.bbox.map((v) => scaleToPdf(v, unitsPerEm))
+      : [-200, -200, 1200, 1000];
+    const ascent = metrics ? scaleToPdf(metrics.ascent, unitsPerEm) : 880;
+    const descent = metrics ? scaleToPdf(metrics.descent, unitsPerEm) : -120;
+    const capHeight = metrics ? scaleToPdf(metrics.capHeight, unitsPerEm) : 700;
+    const stemV = metrics?.stemV || 80;
 
-      fontDescriptorId = add(
-        `<< /Type /FontDescriptor /FontName /${cjkBase} /Flags 4 ` +
-          `/FontBBox [${bbox.join(' ')}] /ItalicAngle 0 /Ascent ${ascent} /Descent ${descent} ` +
-          `/CapHeight ${capHeight} /StemV ${stemV} /FontFile2 ${fontFileId} 0 R >>`,
-      );
-    } else {
-      // No font data - use reference only
-      fontDescriptorId = add(
-        `<< /Type /FontDescriptor /FontName /${cjkBase} /Flags 4 ` +
-          `/FontBBox [-200 -200 1200 1000] /ItalicAngle 0 /Ascent 880 /Descent -120 ` +
-          `/CapHeight 700 /StemV 80 >>`,
-      );
-    }
+    fontDescriptorId = add(
+      `<< /Type /FontDescriptor /FontName /${cjkBase} /Flags 4 ` +
+        `/FontBBox [${bbox.join(' ')}] /ItalicAngle 0 /Ascent ${ascent} /Descent ${descent} ` +
+        `/CapHeight ${capHeight} /StemV ${stemV} /FontFile2 ${fontFileId} 0 R >>`,
+    );
 
     const cidFontId = add(
       `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${cjkBase} ` +
