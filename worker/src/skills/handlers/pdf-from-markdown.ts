@@ -4,6 +4,13 @@
  * Enough for MVP text PDFs (promo plans, briefs) — not illustrated layout.
  */
 
+import {
+  extractTitleFromMarkdown,
+  parseMarkdownToBlocks,
+  toLegacyBlocks,
+} from '../document-blocks';
+import { cjkCidHex, registerEmbeddedCjkFont } from './cjk-font-embed';
+
 const PAGE_W = 595.28; // A4
 const PAGE_H = 841.89;
 const MARGIN = 56;
@@ -26,71 +33,33 @@ type DrawOp =
   | { op: 'move'; x: number; y: number }
   | { op: 'text'; font: 'latin' | 'cjk'; size: number; text: string };
 
+
+export function cjkFontSpec(locale?: string): { base: string; enc: string; order: string } {
+  const useCns = !locale || /zh-tw|zh_hant|tw|hk|mo/i.test(locale);
+  return useCns
+    ? { base: 'MSung-Light', enc: 'UniCNS-UCS2-H', order: 'CNS1' }
+    : { base: 'STSong-Light', enc: 'UniGB-UCS2-H', order: 'GB1' };
+}
+
 export function assembleMarkdownToPdf(
   markdown: string,
   options: PdfAssembleOptions = {},
 ): Uint8Array {
   const title =
     options.title?.trim() ||
-    extractTitle(markdown) ||
+    extractTitleFromMarkdown(markdown) ||
     'Document';
-  const blocks = parseMarkdownBlocks(markdown);
+  const blocks = toLegacyBlocks(parseMarkdownToBlocks(markdown));
   const pages = layoutPages(title, blocks);
   return buildPdf(title, pages, options.locale);
 }
 
-function extractTitle(markdown: string): string | null {
-  const m = /^#\s+(.+)$/m.exec(markdown);
-  return m?.[1]?.trim() || null;
+/** Exported for illustrated PDF to reuse heading-aware layout sizes. */
+export function pdfStyleFor(kind: Block['kind']): { size: number; prefix: string } {
+  return styleFor(kind);
 }
 
-function parseMarkdownBlocks(markdown: string): Block[] {
-  const lines = markdown.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-  const blocks: Block[] = [];
-
-  for (const raw of lines) {
-    const line = raw.replace(/\s+$/g, '');
-    if (!line.trim()) {
-      if (blocks.length && blocks[blocks.length - 1]!.kind !== 'blank') {
-        blocks.push({ kind: 'blank' });
-      }
-      continue;
-    }
-    if (/^###\s+/.test(line)) {
-      blocks.push({ kind: 'h3', text: stripInlineMd(line.replace(/^###\s+/, '')) });
-      continue;
-    }
-    if (/^##\s+/.test(line)) {
-      blocks.push({ kind: 'h2', text: stripInlineMd(line.replace(/^##\s+/, '')) });
-      continue;
-    }
-    if (/^#\s+/.test(line)) {
-      blocks.push({ kind: 'h1', text: stripInlineMd(line.replace(/^#\s+/, '')) });
-      continue;
-    }
-    if (/^[-*+]\s+/.test(line)) {
-      blocks.push({ kind: 'li', text: stripInlineMd(line.replace(/^[-*+]\s+/, '')) });
-      continue;
-    }
-    if (/^\d+\.\s+/.test(line)) {
-      blocks.push({ kind: 'li', text: stripInlineMd(line.replace(/^\d+\.\s+/, '')) });
-      continue;
-    }
-    blocks.push({ kind: 'p', text: stripInlineMd(line) });
-  }
-
-  while (blocks.length && blocks[blocks.length - 1]!.kind === 'blank') blocks.pop();
-  return blocks.length ? blocks : [{ kind: 'p', text: '(empty)' }];
-}
-
-function stripInlineMd(text: string): string {
-  return text
-    .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/\*([^*]+)\*/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .trim();
-}
+export { PAGE_W, PAGE_H, MARGIN, LINE_GAP, FOOTER_H };
 
 function styleFor(kind: Block['kind']): { size: number; prefix: string } {
   switch (kind) {
@@ -109,7 +78,7 @@ function styleFor(kind: Block['kind']): { size: number; prefix: string } {
   }
 }
 
-function approxWidth(text: string, size: number): number {
+export function approxWidth(text: string, size: number): number {
   let w = 0;
   for (const ch of text) {
     w += /[\u0000-\u00ff]/.test(ch) ? size * 0.5 : size;
@@ -134,7 +103,7 @@ function wrapLine(text: string, size: number, maxWidth: number): string[] {
   return out.length ? out : [''];
 }
 
-function splitRuns(text: string): TextRun[] {
+export function splitRuns(text: string): TextRun[] {
   const runs: TextRun[] = [];
   let buf = '';
   let mode: 'latin' | 'cjk' | null = null;
@@ -187,14 +156,19 @@ function layoutPages(title: string, blocks: Block[]): DrawOp[][] {
       y -= 10;
       continue;
     }
+    if (/研究角色|預計篇幅/.test(block.text) || (/角色[：:]/.test(block.text) && /(文員|研究員|設計師|組裝)/.test(block.text))) {
+      continue;
+    }
+    if (/^[-*_—]{3,}$/.test(block.text.trim()) || /^[:\-|+\s]+$/.test(block.text.trim()) && /-{2,}/.test(block.text)) {
+      continue;
+    }
     const { size, prefix } = styleFor(block.kind);
     const lines = wrapLine(prefix + block.text, size, contentW);
-    const needed = lines.length * (size + LINE_GAP) + (block.kind.startsWith('h') ? 6 : 0);
-    if (y - needed < bottomY) newPage();
 
     if (block.kind.startsWith('h')) y -= 4;
 
     for (const line of lines) {
+      if (y - (size + LINE_GAP) < bottomY) newPage();
       ops.push({ op: 'move', x: MARGIN, y });
       for (const run of splitRuns(line)) {
         ops.push({ op: 'text', font: run.font, size, text: run.text });
@@ -209,28 +183,16 @@ function layoutPages(title: string, blocks: Block[]): DrawOp[][] {
   return pages;
 }
 
-function buildPdf(title: string, pages: DrawOp[][], locale?: string): Uint8Array {
-  const useCns = !locale || /zh-tw|zh_hant|tw|hk|mo/i.test(locale);
-  const cjkBase = useCns ? 'MSung-Light' : 'STSong-Light';
-  const cjkEnc = useCns ? 'UniCNS-UCS2-H' : 'UniGB-UCS2-H';
-  const cjkOrder = useCns ? 'CNS1' : 'GB1';
-
+function buildPdf(title: string, pages: DrawOp[][], _locale?: string): Uint8Array {
   const objects: string[] = [];
   const add = (body: string) => {
     objects.push(body);
     return objects.length;
   };
 
-  // Placeholder slots filled after page objects exist.
   const fontLatin = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
-  const fontCjkDesc = add(
-    `<< /Type /Font /Subtype /CIDFontType0 /BaseFont /${cjkBase} ` +
-      `/CIDSystemInfo << /Registry (Adobe) /Ordering (${cjkOrder}) /Supplement 0 >> /DW 1000 >>`,
-  );
-  const fontCjk = add(
-    `<< /Type /Font /Subtype /Type0 /BaseFont /${cjkBase} /Encoding /${cjkEnc} ` +
-      `/DescendantFonts [${fontCjkDesc} 0 R] >>`,
-  );
+  const embedded = registerEmbeddedCjkFont(add);
+  const fontCjk = embedded.type0Id;
 
   const pageIds: number[] = [];
   const contentIds: number[] = [];
@@ -255,11 +217,11 @@ function buildPdf(title: string, pages: DrawOp[][], locale?: string): Uint8Array
   }
 
   const infoId = add(
-    `<< /Title ${pdfLiteral(title)} /Producer (btai.work document_assembler) /Creator (btai.work) >>`,
+    `<< /Title <FEFF${utf16BeHex(title.slice(0, 120))}> /Producer (btai.work document_assembler) /Creator (btai.work) >>`,
   );
   const catalogId = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
 
-  return serializePdf(objects, catalogId, infoId);
+  return serializePdf(objects, catalogId, infoId, embedded.streamBytes);
 }
 
 function pageContentStream(
@@ -292,17 +254,23 @@ function pageContentStream(
     if (op.font === 'latin') {
       parts.push(`${pdfLiteral(op.text)} Tj`);
     } else {
-      parts.push(`<${utf16BeHex(op.text)}> Tj`);
+      parts.push(`<${cjkCidHex(op.text)}> Tj`);
     }
     // Advance Tm for next run on same line (approx).
     x += approxWidth(op.text, op.size);
     parts.push(`1 0 0 1 ${fmt(x)} ${fmt(y)} Tm`);
   }
 
-  // Footer
-  setFont('latin', 8);
-  parts.push(`1 0 0 1 ${fmt(MARGIN)} ${fmt(MARGIN - 8)} Tm`);
-  parts.push(`${pdfLiteral(truncate(docTitle, 48))} Tj`);
+  // Footer (CJK via F2 — pdfLiteral would turn 繁中 into ?)
+  let fx = MARGIN;
+  const fy = MARGIN - 8;
+  for (const run of splitRuns(truncate(docTitle, 48))) {
+    setFont(run.font, 8);
+    parts.push(`1 0 0 1 ${fmt(fx)} ${fmt(fy)} Tm`);
+    if (run.font === 'latin') parts.push(`${pdfLiteral(run.text)} Tj`);
+    else parts.push(`<${cjkCidHex(run.text)}> Tj`);
+    fx += approxWidth(run.text, 8);
+  }
   const footerRight = `${pageNum} / ${pageCount}`;
   parts.push(
     `1 0 0 1 ${fmt(PAGE_W - MARGIN - approxWidth(footerRight, 8))} ${fmt(MARGIN - 8)} Tm`,
@@ -320,7 +288,7 @@ function truncate(s: string, max: number): string {
   return s.length <= max ? s : `${s.slice(0, max - 1)}…`;
 }
 
-function pdfLiteral(text: string): string {
+export function pdfLiteral(text: string): string {
   const escaped = text
     .replace(/\\/g, '\\\\')
     .replace(/\(/g, '\\(')
@@ -332,7 +300,7 @@ function pdfLiteral(text: string): string {
   return `(${escaped})`;
 }
 
-function utf16BeHex(text: string): string {
+export function utf16BeHex(text: string): string {
   let hex = '';
   for (const ch of text) {
     const cp = ch.codePointAt(0)!;
@@ -349,7 +317,7 @@ function utf16BeHex(text: string): string {
   return hex;
 }
 
-function serializePdf(objects: string[], catalogId: number, infoId: number): Uint8Array {
+function serializePdf(objects: string[], catalogId: number, infoId: number, streamBytes: Record<number, Uint8Array> = {}): Uint8Array {
   const encoder = new TextEncoder();
   const chunks: Uint8Array[] = [];
   let offset = 0;
@@ -365,7 +333,15 @@ function serializePdf(objects: string[], catalogId: number, infoId: number): Uin
   push(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
   for (let i = 0; i < objects.length; i++) {
     offsets.push(offset);
-    push(`${i + 1} 0 obj\n${objects[i]}\nendobj\n`);
+    const objNum = i + 1;
+    const bin = streamBytes[objNum];
+    if (bin) {
+      push(`${objNum} 0 obj\n${objects[i]}`);
+      push(bin);
+      push('\nendstream\nendobj\n');
+    } else {
+      push(`${objNum} 0 obj\n${objects[i]}\nendobj\n`);
+    }
   }
 
   const xrefStart = offset;

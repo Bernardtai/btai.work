@@ -57,6 +57,59 @@ describe('Grill choice contract (chat_052a1765 style_media 400)', () => {
     expect(grill.question ?? '').not.toMatch(/brief_field/i);
   });
 
+  it('drops glm layout-flavor style_media ids on a document brief', () => {
+    const session = pdfBriefNoStyle();
+    const normalized = normalizeClarificationGrill(
+      {
+        kind: 'need_clarification',
+        questions: ['What visual presentation?'],
+        question: 'What visual presentation?',
+        recommendation: 'Professional report',
+        recommended_choice_id: 'professional_report',
+        options: [
+          { id: 'professional_report', label: '專業報告風' },
+          { id: 'consulting_deck', label: '顧問簡報風' },
+          { id: 'illustrated', label: '需要插圖（圖可另下）' },
+        ],
+        brief_field: 'style_media',
+        build_crew_cta: false,
+        brief: session,
+      },
+      session,
+    );
+    expect(normalized).not.toBeNull();
+    const ids = (normalized!.options ?? []).map((o) => o.id);
+    expect(ids).toEqual(expect.arrayContaining(['text-only', 'illustrated']));
+    expect(ids).not.toContain('professional_report');
+    expect(ids).not.toContain('consulting_deck');
+    expect(normalized!.question ?? '').toMatch(/插圖|illustration/i);
+    expect(normalized!.question ?? '').not.toMatch(/视觉风格|清晰写实/);
+  });
+
+  it('illustrated PDF then asks visual style with applyable options', () => {
+    const brief = pdfBriefNoStyle({
+      style_media: '含插圖',
+      goals: { ...emptyBrief().goals, text: true, document: true, image: true },
+    });
+    const grill = buildMissingFieldGrill(brief, '幫我做研究並做成 PDF');
+    expect(grill.brief_field).toBe('style_media');
+    const ids = (grill.options ?? []).map((o) => o.id);
+    expect(ids.length).toBeGreaterThanOrEqual(2);
+    expect(ids).toEqual(expect.arrayContaining(['clean', 'cinematic', 'illustration']));
+    const applied = applyChoiceToBrief(brief, 'style_media', 'illustration', '插畫風');
+    expect(applied).not.toBeNull();
+    expect(applied!.goals.image).toBe(true);
+    expect(applied!.style_media).toMatch(/插畫|illustration/i);
+    expect(
+      validateGrillChoice({
+        pendingField: 'style_media',
+        pendingOptions: grill.options ?? [],
+        choiceId: 'illustration',
+        brief,
+      }).ok,
+    ).toBe(true);
+  });
+
   it('text-only still blocked when sticky image goal (require explicit downgrade)', () => {
     const brief = pdfBriefNoStyle({
       style_media: '含插圖',
@@ -78,6 +131,8 @@ describe('Grill choice contract (chat_052a1765 style_media 400)', () => {
       style_media: null,
       scale: null,
       confirmed: false,
+      research_kind: null,
+      source_refused: false,
     };
     expect(missingBriefFields(i2i)).not.toContain('style_media');
     const grill = buildMissingFieldGrill(i2i, 'transform this photo');
@@ -110,6 +165,76 @@ describe('Grill choice contract (chat_052a1765 style_media 400)', () => {
     expect(bad!.recommended_choice_id).toBe('text-only');
   });
 
+  it('drops invented research_kind ids and locks to market/academic allowlist', () => {
+    const brief = pdfBriefNoStyle({
+      content_topic: '台北電動車公共充電站布局與使用體驗',
+      goals: { ...emptyBrief().goals, text: true, document: true, research: true },
+    });
+    const normalized = normalizeClarificationGrill(
+      {
+        kind: 'need_clarification',
+        questions: ['您希望研究以哪種方式進行？'],
+        question: '您希望研究以哪種方式進行？',
+        recommended_choice_id: 'literature_review',
+        options: [
+          { id: 'literature_review', label: '文獻整理' },
+          { id: 'original_analysis', label: '原創分析' },
+          { id: 'case_study', label: '案例研究' },
+          { id: 'survey', label: '問卷調查' },
+        ],
+        brief_field: 'research_kind',
+        build_crew_cta: false,
+        brief,
+      },
+      brief,
+    );
+    expect(normalized).not.toBeNull();
+    const ids = (normalized!.options ?? []).map((o) => o.id);
+    expect(ids).toEqual(expect.arrayContaining(['market', 'academic']));
+    expect(ids).not.toContain('literature_review');
+    expect(ids).not.toContain('original_analysis');
+    expect(normalized!.question ?? '').toMatch(/哪一種研究|What kind of research/i);
+  });
+
+  it('zh-TW visual-style question stays Traditional (not 简体)', () => {
+    const brief = pdfBriefNoStyle({
+      content_topic: '台北電動車公共充電站布局與使用體驗',
+      style_media: '含插圖',
+      goals: { ...emptyBrief().goals, text: true, document: true, image: true },
+    });
+    const grill = buildMissingFieldGrill(brief, '幫我做研究並做成 PDF');
+    expect(grill.brief_field).toBe('style_media');
+    expect(grill.question ?? '').toBe('希望什麼視覺風格？');
+    expect(grill.question ?? '').not.toMatch(/希望什么视觉风格/);
+    const labels = (grill.options ?? []).map((o) => o.label).join(' ');
+    expect(labels).toMatch(/清晰寫實/);
+    expect(labels).toMatch(/電影感/);
+    expect(labels).toMatch(/插畫風/);
+    expect(labels).not.toMatch(/清晰写实|电影感|插画风/);
+
+    const leaked = normalizeClarificationGrill(
+      {
+        kind: 'need_clarification',
+        questions: ['希望什么视觉风格？'],
+        question: '希望什么视觉风格？',
+        recommended_choice_id: 'clean',
+        options: [
+          { id: 'clean', label: '清晰写实' },
+          { id: 'cinematic', label: '电影感' },
+          { id: 'illustration', label: '插画风' },
+        ],
+        brief_field: 'style_media',
+        build_crew_cta: false,
+        brief,
+      },
+      brief,
+    );
+    expect(leaked).not.toBeNull();
+    expect(leaked!.question).toBe('希望什麼視覺風格？');
+    expect(leaked!.options?.map((o) => o.label).join(' ')).toMatch(/清晰寫實|電影感|插畫風/);
+    expect(leaked!.options?.map((o) => o.label).join(' ')).not.toMatch(/清晰写实|电影感|插画风/);
+  });
+
   it('validateGrillChoice: invalid → invalid; stale field → stale; allowlisted text-only → ok', () => {
     const brief = pdfBriefNoStyle();
     const grill = buildMissingFieldGrill(brief, 'math pdf');
@@ -140,4 +265,44 @@ describe('Grill choice contract (chat_052a1765 style_media 400)', () => {
       }).code,
     ).toBe('STALE_CLARIFICATION');
   });
+  it('research PDF + 文獻整理 + first user message stays zh-TW for content_topic', () => {
+    const brief = {
+      ...emptyBrief(),
+      deliverable: 'pdf',
+      deliverables: ['pdf'],
+      goals: { ...emptyBrief().goals, text: true, document: true, research: true },
+      research_kind: 'market',
+      content_topic: null,
+      style_media: null,
+      scale: null,
+      confirmed: false,
+    };
+    const fromHistory = buildMissingFieldGrill(brief, '文獻整理', undefined, {
+      localeTexts: ['幫我做研究並做成 PDF'],
+    });
+    expect(fromHistory.brief_field).toBe('content_topic');
+    expect(fromHistory.question).toBe('主題／內容是什麼？');
+    expect(fromHistory.question).not.toMatch(/主题／内容是什么/);
+  });
+
+  it('research PDF + 文獻整理 + zh-TW localeFallback stays Traditional', () => {
+    const brief = {
+      ...emptyBrief(),
+      deliverable: 'pdf',
+      deliverables: ['pdf'],
+      goals: { ...emptyBrief().goals, text: true, document: true, research: true },
+      research_kind: 'market',
+      content_topic: null,
+      style_media: null,
+      scale: null,
+      confirmed: false,
+    };
+    const fromFallback = buildMissingFieldGrill(brief, '文獻整理', undefined, {
+      localeFallback: 'zh-TW',
+    });
+    expect(fromFallback.brief_field).toBe('content_topic');
+    expect(fromFallback.question).toBe('主題／內容是什麼？');
+    expect(fromFallback.question).not.toMatch(/主题／内容是什么/);
+  });
+
 });

@@ -6,9 +6,16 @@
 
 import { createOpenRouterTextProvider } from './text/openrouter';
 import { createRunwareTextProvider } from './text/runware';
+import {
+  completeCatalogText,
+  hasCatalogTextBindings,
+} from './text/catalog-text';
+import type { PipelineTextProviderOptions } from './text/pipeline-text-options';
+import { withOfficialTextGuardrails, OFFICIAL_TEXT_MAX_OUTPUT_TOKENS } from './text/official-text-rules';
 import type { ProviderUsage } from './registry';
 import type { TextInferenceCompletion } from './text/types';
 
+/** Legacy fallback when bindings not provided. */
 const RUNWARE_TEXT_MODEL = 'deepseek:v4@flash';
 const OPENROUTER_RESEARCHER_MODEL = 'deepseek/deepseek-v4-flash-0731';
 const OPENROUTER_WRITER_MODEL = 'google/gemini-3.5-flash-lite';
@@ -16,12 +23,9 @@ const OPENROUTER_WRITER_MODEL = 'google/gemini-3.5-flash-lite';
 const TEXT_USD_PER_M_INPUT = 0.076;
 const TEXT_USD_PER_M_OUTPUT = 0.153;
 
-export interface KnowledgeBriefPipelineInput {
+export interface KnowledgeBriefPipelineInput extends PipelineTextProviderOptions {
   text?: string;
-  openRouterApiKey?: string;
-  runwareApiKey?: string;
   taskId?: string;
-  fetchImpl?: typeof fetch;
   maxProviderUsd?: number;
   spentProviderUsd?: number;
 }
@@ -69,7 +73,7 @@ ${HONESTY_BANNER}
 - Items a human should check before relying on them.
 - NEVER invent web URLs, paper titles, DOI, “accessed on” dates, or online citations.
 - NEVER claim live search, browsing, or cited research from the internet.
-- Language matches the user input (default English).
+- Language matches the user input (Traditional Chinese stays zh-TW; default English if mixed/unknown).
 
 User input:
 ${userInput}`;
@@ -94,7 +98,7 @@ ${HONESTY_BANNER}
 - Use the ledger below; do not contradict its Facts vs Assumptions separation.
 - NEVER invent web URLs, fake citations, verification timestamps, or claim live web search.
 - Do not call this a “search” or “cited research report.”
-- Language matches the user input (default English). Concise (~350–800 words).
+- Language matches the user input (Traditional Chinese stays zh-TW; default English if mixed/unknown). Concise (~350–800 words).
 
 User input:
 ${userInput}
@@ -112,6 +116,26 @@ async function completeText(
   },
 ): Promise<{ written: TextInferenceCompletion; provider: string }> {
   const messages = [{ role: 'user' as const, content: opts.userPrompt }];
+  const bindings = opts.preferResearcherModel
+    ? (input.researcherBindings ?? input.textBindings)
+    : (input.writerBindings ?? input.textBindings);
+
+  if (hasCatalogTextBindings(bindings)) {
+    const written = await completeCatalogText({
+      bindings: bindings!,
+      systemPrompt: opts.systemPrompt,
+      messages,
+      maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
+      temperature: 0.3,
+      openRouterApiKey: input.openRouterApiKey,
+      runwareApiKey: input.runwareApiKey,
+      workersAi: input.workersAi,
+      workersAiInferenceMode: input.workersAiInferenceMode,
+      fetchImpl: input.fetchImpl,
+      referer: input.referer,
+    });
+    return { written, provider: written.provider };
+  }
 
   if (input.runwareApiKey) {
     const rw = createRunwareTextProvider({
@@ -123,7 +147,7 @@ async function completeText(
         model: RUNWARE_TEXT_MODEL,
         systemPrompt: opts.systemPrompt,
         messages,
-        maxOutputTokens: 2000,
+        maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
         temperature: 0.3,
       }),
       provider: 'runware',
@@ -141,7 +165,7 @@ async function completeText(
           : OPENROUTER_WRITER_MODEL,
         systemPrompt: opts.systemPrompt,
         messages,
-        maxOutputTokens: 2000,
+        maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
         temperature: 0.3,
       }),
       provider: 'openrouter',
@@ -190,8 +214,9 @@ export async function runKnowledgeBriefPipeline(
   }
 
   const researcher = await completeText(input, {
-    systemPrompt:
+    systemPrompt: withOfficialTextGuardrails(
       'Produce honest source/assumption ledgers. Never claim live web search. Never invent URLs or online citations.',
+    ),
     userPrompt: buildLedgerPrompt(userInput),
     preferResearcherModel: true,
   });
@@ -218,8 +243,9 @@ export async function runKnowledgeBriefPipeline(
     );
 
   const writer = await completeText(input, {
-    systemPrompt:
+    systemPrompt: withOfficialTextGuardrails(
       'Write Honest Knowledge Briefs. Always disclose not live web search. Never invent web citations.',
+    ),
     userPrompt: buildBriefPrompt(userInput, ledger),
     preferResearcherModel: false,
   });

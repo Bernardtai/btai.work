@@ -25,6 +25,7 @@ export default defineConfig({
       'apps/web/src/components/run/**/*.test.ts',
       'apps/web/src/components/credits/**/*.test.ts',
       'apps/web/src/pages/**/*.test.tsx',
+      'apps/web/src/components/home/**/*.test.tsx',
     ],
   },
 });

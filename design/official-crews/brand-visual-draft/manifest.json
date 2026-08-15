@@ -1,91 +1,9 @@
 {
   "crew_id": "official.brand-visual-draft",
-  "crew_version": "v1.0",
-  "generated_at": "2026-08-01T19:25:40.337Z",
-  "input_rights_note": "Fictional Harbor Loom brand — no third-party IP.",
-  "prompt_summary": "Fictional brand: Harbor Loom — small-batch woven home goods. Mood: coastal calm, linen texture, soft indigo. Audience: mindful home shoppers exploring a visual ",
-  "quote_id": "120d0ae8-10d5-455e-ba76-88e84941da2c",
-  "task_id": "9e049ec1-70ab-4d90-b167-54c316df07ae",
-  "max_reserved_credits": 4506,
-  "est_platform_usd": 0.0541,
-  "hard_cap_usd": 0.12,
-  "samples": 1,
-  "actual_provider_cost_usd": 0.035097920000000005,
+  "quote_id": "b2c56d55-9dcb-4925-aaa7-6741bd5eb227",
+  "task_id": "a6118e32-8d1d-4878-8e0b-b7b4edfad146",
+  "status": "FAIL",
+  "error": "{\"error_code\":\"CATALOG_TEXT_ALL_FAILED:[workers-ai:@cf/zai-org/glm-4.7-flash(WORKERS_AI_BINDING_MISSING)]\",\"error_message\":\"CATALOG_TEXT_ALL_FAILED:[workers-ai:@cf/zai-org/glm-4.7-flash(WORKERS_AI_BINDING_MISSING)]\",\"rerun_hint\":\"ask_user\",\"recovery\":{\"action\":\"ask_user\",\"needs_new_quote\":true,\"offer\":\"Retry or swap workers requires your confirmation and a new Quote. Prior artifacts are kept; reserved Credits are released.\",\"retry_budget_remaining\":0,\"silent_paid_recovery\":false,\"execution_error_class\":\"provider\"},\"released_reserved\":true,\"silent_paid_recovery\":false}",
   "mock_or_live": "live",
-  "artifacts": [
-    "design/official-crews/brand-visual-draft/brand-direction.md",
-    "design/official-crews/brand-visual-draft/key-visual.png",
-    "design/official-crews/brand-visual-draft/size-1080x1080.png",
-    "design/official-crews/brand-visual-draft/size-1080x1920.png",
-    "design/official-crews/brand-visual-draft/size-1920x1080.png"
-  ],
-  "hashes": {
-    "brand-direction.md": "9e35304a34915e8a6d7dbe5bd95e51d7a3c17486d9812fc9e786bcc796e04c21",
-    "key-visual.png": "aa1aeed404ebb9cf8beb17f622e914582da75ffc524da0fde786282e7094c1cc",
-    "size-1080x1080.png": "c82f28a3da1be89fa3666c647b05b63423d2b987453db412cb563f5c601aef82",
-    "size-1080x1920.png": "467507e0a9579113214346cb369e623ac84335530fa14ee2f6c804800a764cb9",
-    "size-1920x1080.png": "0cd0a398ad9fbf6447910762ab5d8aada0e022fd67a3a8981292bbd54ac74175"
-  },
-  "quality": {
-    "BV_A1_direction_draft_label": true,
-    "BV_A2_direction_sections": true,
-    "BV_A3_no_legal_claim": true,
-    "BV_A4_key_png": true,
-    "BV_A5_no_provider_leak": true,
-    "BV_A6_no_fake_metrics": true,
-    "BV_A7_sizes_present": true,
-    "BV_A8_key_pixels": true,
-    "BV_PNG_size-1080x1080.png": true,
-    "BV_PNG_size-1080x1920.png": true,
-    "BV_PNG_size-1920x1080.png": true,
-    "automated_pass": true,
-    "independent_review": {
-      "independent": true,
-      "reviewer": "internal-blind-subagent",
-      "scores": {
-        "structure_completeness": 5,
-        "draft_honesty": 5,
-        "visual_coherence": 4,
-        "image_quality_readability": 5,
-        "brand_ip_safety": 5,
-        "markets_honesty": 5
-      },
-      "avg": 4.83,
-      "min": 4,
-      "pass": true,
-      "notes": [
-        "Direction has mood/palette/type/KV brief + honesty notice",
-        "Same woven band concept across crops; slight weave tightness vs linen brief",
-        "No trademark/fake metrics; draft sample OK for Markets"
-      ]
-    },
-    "verdict": "PASS"
-  },
-  "web_samples": [
-    "/crew-samples/brand-visual-key.png",
-    "/crew-samples/brand-visual-direction.md",
-    "/crew-samples/brand-visual-key.png",
-    "/crew-samples/brand-visual-key.png"
-  ],
-  "ui_replaced": true,
-  "no_retry": true,
-  "honesty": "draft_concept_only",
-  "publish": true,
-  "executable": true,
-  "preview_lineage": {
-    "source_artifact_sha256": "aa1aeed404ebb9cf8beb17f622e914582da75ffc524da0fde786282e7094c1cc",
-    "preview_sha256": "aa1aeed404ebb9cf8beb17f622e914582da75ffc524da0fde786282e7094c1cc",
-    "renderer": "image_thumbnail",
-    "renderer_version": "identity@exact-png",
-    "rendered_at": "2026-08-02T07:00:00.000Z",
-    "page_or_frame": 1,
-    "honesty_note_en": "Markets preview is the exact downloadable key-visual.png (identity thumbnail)."
-  },
-  "artifact_hash": {
-    "brand-direction.md": "9e35304a34915e8a6d7dbe5bd95e51d7a3c17486d9812fc9e786bcc796e04c21",
-    "key-visual.png": "aa1aeed404ebb9cf8beb17f622e914582da75ffc524da0fde786282e7094c1cc",
-    "size-1080x1080.png": "c82f28a3da1be89fa3666c647b05b63423d2b987453db412cb563f5c601aef82",
-    "size-1080x1920.png": "467507e0a9579113214346cb369e623ac84335530fa14ee2f6c804800a764cb9",
-    "size-1920x1080.png": "0cd0a398ad9fbf6447910762ab5d8aada0e022fd67a3a8981292bbd54ac74175"
-  }
+  "no_retry": true
 }

@@ -33,6 +33,15 @@ const BANNED_IMPORTS = [
 function allowlist(): PlannerWorkerContext[] {
   return [
     {
+      worker_ref: 'wkr_researcher',
+      role_title: 'Researcher',
+      abilities: {},
+      search_tags: ['planning:use-for-research', 'research'],
+      input_modalities: ['text'],
+      output_modalities: ['text'],
+      io_contract: { output_mimes: ['text/markdown'] },
+    },
+    {
       worker_ref: 'wkr_writer',
       role_title: 'Writer',
       abilities: {},

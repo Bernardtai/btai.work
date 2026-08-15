@@ -43,9 +43,10 @@ describe('Tasks routes remain addressable (not nav)', () => {
     expect(isTaskDetailRoute(APP_TASKS_PATH)).toBe(false);
   });
 
-  it('still shows mobile bottom nav on tasks list root (without a Tasks tab)', () => {
-    expect(showsMobileBottomNav(APP_TASKS_PATH)).toBe(true);
+  it('never shows mobile bottom nav (side-menu-only shell)', () => {
+    expect(showsMobileBottomNav(APP_TASKS_PATH)).toBe(false);
     expect(showsMobileBottomNav(taskPath('pdf-gen-0726'))).toBe(false);
+    expect(showsMobileBottomNav(APP_HOME_PATH)).toBe(false);
   });
 
   it('does not map /app/tasks to a shell tab id', () => {
@@ -62,6 +63,6 @@ describe('My Crews routes', () => {
   it('recognizes canonical /app/mycrews paths', () => {
     expect(isMyCrewsRoute(APP_MY_CREWS_PATH)).toBe(true);
     expect(isMyCrewsRoute(myCrewPath('crew_01'))).toBe(true);
-    expect(showsMobileBottomNav(APP_MY_CREWS_PATH)).toBe(true);
+    expect(showsMobileBottomNav(APP_MY_CREWS_PATH)).toBe(false);
   });
 });

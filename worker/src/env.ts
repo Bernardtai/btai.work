@@ -28,8 +28,16 @@ export interface Env {
    * PPTX is not supported by CF toMarkdown (official formats list).
    */
   ATTACHMENT_TO_MARKDOWN?: string;
-  /** Optional Workers AI binding for toMarkdown (not required for local extract). */
-  AI?: import('./attachments/to-markdown-adapter').AiToMarkdownBinding;
+  /**
+   * Workers AI inference: `off` | `shadow` | `enforce`.
+   * Default when unset = `off`. See `providers/workers-ai-mode.ts`.
+   */
+  WORKERS_AI_INFERENCE?: string;
+  /**
+   * Workers AI binding (`wrangler.jsonc` `ai.binding = "AI"`).
+   * Used for text inference (`AI.run`) and optional toMarkdown enrichment.
+   */
+  AI?: import('./providers/ai-binding').WorkersAiBinding;
   GENERATION_STALL_IMAGE_MS?: string;
   GENERATION_STALL_VIDEO_MS?: string;
   GENERATION_HORIZON_IMAGE_MS?: string;

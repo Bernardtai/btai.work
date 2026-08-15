@@ -146,8 +146,9 @@ describe('illustrated intent — confirm gate and summary defaults', () => {
       );
     expect(briefIsI2v(brief)).toBe(true);
     expect(brief.scale).toBeNull();
-    expect(missingBriefFields(brief)).not.toContain('scale');
-    expect(isBriefReadyToConfirm(brief)).toBe(true);
+    const withImage = { ready_image: true, ready_video: false, ready_document: false };
+    expect(missingBriefFields(brief, withImage)).not.toContain('scale');
+    expect(isBriefReadyToConfirm(brief, withImage)).toBe(true);
   });
 });
 

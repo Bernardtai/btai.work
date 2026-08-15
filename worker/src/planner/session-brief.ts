@@ -3,8 +3,16 @@
  * Dual-read: V1 four-field JSON upgrades deterministically; writes always V2.
  */
 
-import { isCrewConfirmText } from './confirm-text';
+import {
+  emptyAssetState,
+  isFamilyBriefComplete,
+  missingBriefSlots,
+  type BriefAssetState,
+} from './capability-family';
 import type { PlannerBriefField } from './types';
+
+export type { BriefAssetState, CapabilityFamily } from './capability-family';
+export { briefAssetStateFromMimes, emptyAssetState, inferCapabilityFamily, isReadyToBuild } from './capability-family';
 
 export type BriefGoals = {
   research: boolean;
@@ -21,6 +29,8 @@ export type BriefConstraints = {
   duration?: string | null;
   image_count?: string | null;
   format?: string | null;
+  /** Still-image aspect, e.g. 16:9 — typed crop/convert lock. */
+  aspect?: string | null;
 };
 
 /** Canonical session brief (V2). V1 fields remain for backward-compatible readers. */
@@ -36,6 +46,10 @@ export type SessionBrief = {
   scale: string | null;
   constraints: BriefConstraints;
   confirmed: boolean;
+  /** Conditional slot when goals.research — not an 8th family. */
+  research_kind: string | null;
+  /** User refused a required source asset — blocking gap, never silent downgrade. */
+  source_refused: boolean;
 };
 
 export function emptyGoals(): BriefGoals {
@@ -60,6 +74,8 @@ export function emptyBrief(): SessionBrief {
     scale: null,
     constraints: {},
     confirmed: false,
+    research_kind: null,
+    source_refused: false,
   };
 }
 
@@ -97,6 +113,7 @@ function normalizeConstraints(
     duration: asTrimmed(c.duration) ?? base.duration ?? null,
     image_count: asTrimmed(c.image_count) ?? base.image_count ?? null,
     format: asTrimmed(c.format) ?? base.format ?? null,
+    aspect: asTrimmed(c.aspect) ?? base.aspect ?? null,
   };
 }
 
@@ -175,7 +192,7 @@ export function deriveGoalsAndDeliverables(brief: {
     if (!deliverables.includes('video')) deliverables.push('video');
     goals.video = true;
   }
-  if (/研究|research|分析/.test(blob)) goals.research = true;
+  if (/研究|research/.test(blob)) goals.research = true;
 
   // Negation-first illustration intent (style_media is authoritative for docs).
   if (
@@ -236,6 +253,8 @@ export function serializeSessionBrief(brief: SessionBrief): string {
     scale: brief.scale,
     constraints: brief.constraints ?? {},
     confirmed: brief.confirmed,
+    research_kind: brief.research_kind,
+    source_refused: brief.source_refused,
   };
   return JSON.stringify(out);
 }
@@ -278,6 +297,10 @@ export function normalizeBriefPatch(
   };
   const derived = deriveGoalsAndDeliverables(draft);
 
+  const research_kind = asTrimmed(patch.research_kind) ?? base.research_kind;
+  const source_refused =
+    typeof patch.source_refused === 'boolean' ? patch.source_refused : base.source_refused;
+
   return {
     version: 2,
     deliverable,
@@ -288,6 +311,8 @@ export function normalizeBriefPatch(
     scale,
     constraints: normalizeConstraints(patch.constraints, base.constraints),
     confirmed,
+    research_kind,
+    source_refused,
   };
 }
 
@@ -384,6 +409,10 @@ export function mergeBrief(
       ? { ...base.constraints, ...patch.constraints }
       : { ...base.constraints },
     confirmed: patch.confirmed !== undefined ? patch.confirmed : base.confirmed,
+    research_kind:
+      patch.research_kind !== undefined ? patch.research_kind : base.research_kind,
+    source_refused:
+      patch.source_refused !== undefined ? patch.source_refused : base.source_refused,
   };
   const derived = deriveGoalsAndDeliverables(merged);
   const next: SessionBrief = {
@@ -392,7 +421,49 @@ export function mergeBrief(
     deliverables: derived.deliverables,
     goals: derived.goals,
   };
-  return enforceIllustrationIntentPrecedence(base, next, patch);
+  return preserveServerLocks(base, enforceIllustrationIntentPrecedence(base, next, patch));
+}
+
+/** Server token locks are OR-only: GLM/patch cannot silently unset them. */
+function preserveServerLocks(base: SessionBrief, next: SessionBrief): SessionBrief {
+  const goals = { ...next.goals };
+  if (base.goals.document) {
+    goals.document = true;
+    goals.text = true;
+  }
+  if (base.goals.research) goals.research = true;
+  if (base.goals.transform) goals.transform = true;
+
+  const deliverables = [...next.deliverables];
+  for (const id of base.deliverables) {
+    if (['pdf', 'docx', 'xlsx', 'pptx'].includes(id) && !deliverables.includes(id)) {
+      deliverables.push(id);
+    }
+  }
+
+  const constraints = { ...next.constraints };
+  const lockedFormat = (base.constraints.format ?? '').trim().toLowerCase();
+  const nextFormat = (constraints.format ?? '').trim().toLowerCase();
+  if (lockedFormat && ['pdf', 'docx', 'xlsx', 'pptx', 'jpeg', 'jpg', 'png', 'webp'].includes(lockedFormat)) {
+    if (!nextFormat || /^(md|markdown|text)$/i.test(nextFormat)) {
+      constraints.format = base.constraints.format;
+    }
+  }
+  if (base.constraints.aspect && !constraints.aspect) {
+    constraints.aspect = base.constraints.aspect;
+  }
+
+  let deliverable = next.deliverable;
+  if (
+    base.goals.document &&
+    (!deliverable || /^(markdown|md|text)$/i.test(deliverable))
+  ) {
+    deliverable = base.deliverable ?? deliverables.find((d) =>
+      ['pdf', 'docx', 'xlsx', 'pptx'].includes(d),
+    ) ?? 'pdf';
+  }
+
+  return { ...next, goals, deliverables, constraints, deliverable };
 }
 
 /**
@@ -400,42 +471,25 @@ export function mergeBrief(
  * Deliverable+topic alone is not enough — otherwise style/scale defaults
  * get presented as if the user already confirmed them.
  */
-export function isBriefReadyToConfirm(brief: SessionBrief): boolean {
-  return isBriefComplete(brief);
+export function isBriefReadyToConfirm(
+  brief: SessionBrief,
+  assets: BriefAssetState = emptyAssetState(),
+): boolean {
+  return isBriefComplete(brief, assets);
 }
 
-export function isBriefComplete(brief: SessionBrief): boolean {
-  const needsStyle =
-    !(briefIsT2i(brief) || briefIsI2i(brief) || briefIsI2v(brief));
-  return Boolean(
-    brief.deliverable?.trim() &&
-      brief.content_topic?.trim() &&
-      (!needsStyle || brief.style_media?.trim()) &&
-      (!briefRequiresScale(brief) || brief.scale?.trim()),
-  );
-}
-
-function briefRequiresScale(brief: SessionBrief): boolean {
-  // Still-image T2I / I2I do not need document-style scale (字數／頁數).
-  return !briefIsT2i(brief) && !briefIsI2v(brief) && !briefIsI2i(brief);
+export function isBriefComplete(
+  brief: SessionBrief,
+  assets: BriefAssetState = emptyAssetState(),
+): boolean {
+  return isFamilyBriefComplete(brief, assets);
 }
 
 export function missingBriefFields(
   brief: SessionBrief,
-): Array<'deliverable' | 'content_topic' | 'style_media' | 'scale'> {
-  const missing: Array<'deliverable' | 'content_topic' | 'style_media' | 'scale'> = [];
-  if (!brief.deliverable?.trim()) missing.push('deliverable');
-  if (!brief.content_topic?.trim()) missing.push('content_topic');
-  // PDF/document media strategy only — I2I/T2I/I2V skip PDF-illustration grill
-  // (style defaults apply at confirm; image-edit already has source+transform).
-  if (!brief.style_media?.trim()) {
-    const imageOrVideoModality = briefIsT2i(brief) || briefIsI2i(brief) || briefIsI2v(brief);
-    if (!imageOrVideoModality) {
-      missing.push('style_media');
-    }
-  }
-  if (briefRequiresScale(brief) && !brief.scale?.trim()) missing.push('scale');
-  return missing;
+  assets: BriefAssetState = emptyAssetState(),
+): PlannerBriefField[] {
+  return missingBriefSlots(brief, assets);
 }
 
 function defaultStyleFor(brief: SessionBrief): string {
@@ -802,6 +856,13 @@ export function applyChoiceToBrief(
       next.goals.image = true;
       return mergeBrief(next, {});
     }
+    if (id === 'clean' || id === 'cinematic' || id === 'illustration') {
+      next.style_media =
+        choiceLabel?.trim().slice(0, 200) ||
+        (id === 'clean' ? '清晰寫實' : id === 'cinematic' ? '電影感' : '插畫風');
+      next.goals.image = true;
+      return mergeBrief(next, {});
+    }
     // Wallpaper is a still-image deliverable cue — only when not already a document brief.
     if (id === 'wallpaper') {
       if (briefIsPdf(next) || briefIsDocx(next) || briefIsMarkdown(next) || next.goals.document) {
@@ -832,6 +893,9 @@ export function applyChoiceToBrief(
         ? '較長（3000+ 字／6–10 張圖）'
         : '較長（3000+ 字）';
     } else if (id === '5s' || id === '480p') next.scale = '≤5 秒、約 480p';
+    else if (id === '1' || id === '1x') next.scale = '1 張圖';
+    else if (id === '4') next.scale = '4 張圖';
+    else if (id === '2k') next.scale = '約 2K／1 張';
     else if (choiceLabel?.trim()) next.scale = choiceLabel.trim().slice(0, 80);
     else return null;
     return mergeBrief(next, {});
@@ -849,6 +913,36 @@ export function applyChoiceToBrief(
     }
     if (id === 'report') {
       next.content_topic = '工作／研究報告';
+      return mergeBrief(next, {});
+    }
+    return null;
+  }
+
+  if (field === 'research_kind') {
+    if (id === 'market' || id === 'academic' || id === 'competitive' || id === 'internal') {
+      next.research_kind = id;
+    } else if (id === 'other' && choiceLabel?.trim()) {
+      next.research_kind = choiceLabel.trim().slice(0, 80);
+    } else if (choiceLabel?.trim()) {
+      next.research_kind = choiceLabel.trim().slice(0, 80);
+    } else return null;
+    next.goals.research = true;
+    next.goals.text = true;
+    return mergeBrief(next, {});
+  }
+
+  if (field === 'source_asset') {
+    if (id === 'refuse_source' || id === 'no_source') {
+      next.source_refused = true;
+      next.confirmed = false;
+      return mergeBrief(next, {});
+    }
+    if (id === 'upload_source' || id === 'retry_upload' || id === 'have_source') {
+      next.source_refused = false;
+      return mergeBrief(next, {});
+    }
+    if (id === 'ack_capability_gap' || id === 'keep_goals') {
+      next.confirmed = false;
       return mergeBrief(next, {});
     }
     return null;
@@ -876,7 +970,8 @@ export function extractBriefPatchFromLlmJson(raw: unknown): Partial<SessionBrief
       'scale' in record ||
       'confirmed' in record ||
       'goals' in record ||
-      'deliverables' in record
+      'deliverables' in record ||
+      'research_kind' in record
     ) {
       const normalized = normalizeBriefPatch(record, emptyBrief());
       return {
@@ -888,6 +983,7 @@ export function extractBriefPatchFromLlmJson(raw: unknown): Partial<SessionBrief
         style_media: normalized.style_media,
         scale: normalized.scale,
         constraints: normalized.constraints,
+        research_kind: normalized.research_kind,
         ...(typeof record.confirmed === 'boolean' ? { confirmed: record.confirmed } : {}),
       };
     }
@@ -907,6 +1003,7 @@ export function extractBriefPatchFromLlmJson(raw: unknown): Partial<SessionBrief
   }
   if ('scale' in src) patch.scale = normalized.scale;
   if ('constraints' in src) patch.constraints = normalized.constraints;
+  if ('research_kind' in src) patch.research_kind = normalized.research_kind;
   if (typeof src.confirmed === 'boolean') patch.confirmed = src.confirmed;
   return Object.keys(patch).length > 1 ? patch : null;
 }

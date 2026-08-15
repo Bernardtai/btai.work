@@ -7,8 +7,9 @@ import {
   PlannerUnavailableError,
 } from './index';
 import type { PlannerMatchCrew } from './types';
-import type { TextInferenceProvider } from '../providers/text/types';
+import type { TextInferenceProvider, TextProviderName } from '../providers/text/types';
 import { TextProviderError } from '../providers/text/openrouter';
+import type { WorkersAiRunBinding } from '../providers/text/workers-ai';
 
 const SNOW: PlannerMatchCrew = {
   id: 'official.snow-scene-short',
@@ -23,18 +24,6 @@ const PDF: PlannerMatchCrew = {
   description: 'Text → illustrated PDF',
   source: 'official',
 };
-
-function openRouterResponse(content: string, model = PLANNER_PRIMARY_MODEL) {
-  return new Response(
-    JSON.stringify({
-      id: 'gen-test',
-      model,
-      choices: [{ message: { content } }],
-      usage: { prompt_tokens: 10, completion_tokens: 20 },
-    }),
-    { status: 200 },
-  );
-}
 
 function runwareResponse(content: string, taskUUID: string) {
   return new Response(
@@ -52,43 +41,48 @@ function runwareResponse(content: string, taskUUID: string) {
   );
 }
 
-function mockOk(provider: 'openrouter' | 'runware', text: string): TextInferenceProvider {
+function mockOk(provider: TextProviderName, text: string): TextInferenceProvider {
   return {
     provider,
     async complete() {
-      return { text, provider, model: provider === 'openrouter' ? PLANNER_PRIMARY_MODEL : PLANNER_RUNWARE_MODEL };
+      return {
+        text,
+        provider,
+        model: provider === 'workers-ai' ? PLANNER_PRIMARY_MODEL : PLANNER_RUNWARE_MODEL,
+      };
     },
   };
 }
 
-describe('createAssistantPlanner (OpenRouter → Runware)', () => {
+function mockWorkersAi(content: string | ((system: string) => string)): WorkersAiRunBinding {
+  return {
+    async run(_model, input) {
+      const messages = (input as { messages?: Array<{ role: string; content: string }> }).messages ?? [];
+      const system = messages.find((m) => m.role === 'system')?.content ?? '';
+      const text = typeof content === 'function' ? content(system) : content;
+      return {
+        response: text,
+        usage: { prompt_tokens: 10, completion_tokens: 20 },
+      };
+    },
+  };
+}
+
+describe('createAssistantPlanner (Workers AI → Runware)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('throws PlannerConfigError when both API keys missing', async () => {
+  it('throws PlannerConfigError when Workers AI and Runware are both missing', async () => {
     const planner = createAssistantPlanner({});
     await expect(
       planner.runTurn({ userText: 'hello world enough', history: [] }),
     ).rejects.toBeInstanceOf(PlannerConfigError);
   });
 
-  it('system prompt prefers grill + brief fields (no matches schema)', async () => {
-    const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body ?? '{}')) as {
-        messages?: Array<{ role: string; content: string }>;
-      };
-      const system = body.messages?.find((m) => m.role === 'system')?.content ?? '';
-      expect(system).toMatch(/need_clarification/);
-      expect(system).toMatch(/deliverable/);
-      expect(system).toMatch(/content_topic/);
-      expect(system).toMatch(/style_media/);
-      expect(system).toMatch(/confirmed/);
-      expect(system).not.toMatch(/"kind":"matches"/);
-      expect(system).toMatch(/Never return kind "matches"/);
-      expect(system).toMatch(/LANGUAGE \(critical\)/);
-      expect(system).toMatch(/SAME language/);
-      return openRouterResponse(
+  it('plans without OpenRouter key when Workers AI binding is present', async () => {
+    const planner = createAssistantPlanner({
+      workersAi: mockWorkersAi(
         JSON.stringify({
           kind: 'need_clarification',
           question: 'How long should the clip be?',
@@ -100,12 +94,40 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
           questions: ['How long should the clip be?'],
           build_crew_cta: false,
         }),
-      );
+      ),
     });
-    vi.stubGlobal('fetch', fetchImpl);
+    const result = await planner.runTurn({
+      userText: 'make a promo video',
+      history: [],
+      publicCrewIndex: [SNOW, PDF],
+    });
+    expect(result.kind).toBe('need_clarification');
+  });
 
+  it('system prompt prefers grill + brief fields (no matches schema)', async () => {
     const planner = createAssistantPlanner({
-      apiKey: 'test-key',
+      workersAi: mockWorkersAi((system) => {
+        expect(system).toMatch(/need_clarification/);
+        expect(system).toMatch(/deliverable/);
+        expect(system).toMatch(/content_topic/);
+        expect(system).toMatch(/style_media/);
+        expect(system).toMatch(/confirmed/);
+        expect(system).not.toMatch(/"kind":"matches"/);
+        expect(system).toMatch(/Never return kind "matches"/);
+        expect(system).toMatch(/LANGUAGE \(critical\)/);
+        expect(system).toMatch(/SAME language/);
+        return JSON.stringify({
+          kind: 'need_clarification',
+          question: 'How long should the clip be?',
+          recommendation: '8 seconds is a solid default.',
+          options: [
+            { id: '5s', label: '5 seconds' },
+            { id: '8s', label: '8 seconds' },
+          ],
+          questions: ['How long should the clip be?'],
+          build_crew_cta: false,
+        });
+      }),
       runwareApiKey: 'rw-key',
     });
     const result = await planner.runTurn({
@@ -121,12 +143,8 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
     }
   });
 
-  it('falls back to Runware when primary returns invalid JSON', async () => {
-    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
-      const urlStr = String(url);
-      if (urlStr.includes('openrouter')) {
-        return openRouterResponse('not-json');
-      }
+  it('falls back to Runware when Workers AI returns invalid JSON', async () => {
+    const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body ?? '[]')) as Array<Record<string, unknown>>;
       expect(body[0]?.model).toBe(PLANNER_RUNWARE_MODEL);
       return runwareResponse(
@@ -141,8 +159,9 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
     vi.stubGlobal('fetch', fetchImpl);
 
     const planner = createAssistantPlanner({
-      apiKey: 'or-key',
+      workersAi: mockWorkersAi('not-json'),
       runwareApiKey: 'rw-key',
+      fetchImpl,
     });
     const result = await planner.runTurn({
       userText: 'Create a drone flight log montage with narration',
@@ -155,12 +174,15 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
       summary: expect.stringContaining('drone'),
       build_crew_cta: true,
     });
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it('throws PlannerUnavailableError when both providers fail schema', async () => {
     const planner = createAssistantPlanner({
-      openRouterProvider: mockOk('openrouter', '{"kind":"matches","crews":[],"build_crew_cta":false}'),
+      workersAiProvider: mockOk(
+        'workers-ai',
+        '{"kind":"matches","crews":[],"build_crew_cta":false}',
+      ),
       runwareProvider: mockOk('runware', '{"kind":"matches","crews":[],"build_crew_cta":false}'),
     });
     await expect(
@@ -174,11 +196,11 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
 
   it('redacts model ids from clarification questions', async () => {
     const planner = createAssistantPlanner({
-      openRouterProvider: mockOk(
-        'openrouter',
+      workersAiProvider: mockOk(
+        'workers-ai',
         JSON.stringify({
           kind: 'need_clarification',
-          questions: ['Do you want deepseek/deepseek-v4-flash-0731 style writing?'],
+          questions: ['Do you want @cf/zai-org/glm-4.7-flash style writing?'],
           build_crew_cta: false,
         }),
       ),
@@ -197,7 +219,7 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
 
     expect(result.kind).toBe('need_clarification');
     if (result.kind === 'need_clarification') {
-      expect(result.questions.join(' ')).not.toMatch(/deepseek/i);
+      expect(result.questions.join(' ')).not.toMatch(/@cf\/|glm-4\.7|deepseek/i);
     }
   });
 
@@ -212,8 +234,8 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
       },
     ];
     const planner = createAssistantPlanner({
-      openRouterProvider: mockOk(
-        'openrouter',
+      workersAiProvider: mockOk(
+        'workers-ai',
         JSON.stringify({
           kind: 'draft',
           title: 'Custom video',
@@ -239,13 +261,13 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
     if (result.kind === 'crew_plan') {
       expect(result.plan.steps[0]?.worker_ref).toBe(allowlist[0]!.worker_ref);
     }
-    expect(JSON.stringify(result)).not.toMatch(/deepseek|gemini|openrouter/i);
+    expect(JSON.stringify(result)).not.toMatch(/deepseek|gemini|openrouter|@cf\//i);
   });
 
   it('draftCrew returns capability_gap without inventing workers', async () => {
     const planner = createAssistantPlanner({
-      openRouterProvider: mockOk(
-        'openrouter',
+      workersAiProvider: mockOk(
+        'workers-ai',
         JSON.stringify({
           kind: 'capability_gap',
           message: 'No published role covers lidar fusion.',
@@ -271,13 +293,13 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
   it('document_proposal meters exact StructuredComplete payload; oversize skips provider', async () => {
     let providerCalls = 0;
     const provider: TextInferenceProvider = {
-      provider: 'openrouter',
+      provider: 'workers-ai',
       async complete(_request) {
         void _request;
         providerCalls += 1;
         return {
           text: JSON.stringify({ kind: 'capability_gap', message: 'should not run' }),
-          provider: 'openrouter',
+          provider: 'workers-ai',
           model: PLANNER_PRIMARY_MODEL,
           inputTokens: 1,
           outputTokens: 1,
@@ -285,7 +307,7 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
       },
     };
     const planner = createAssistantPlanner({
-      openRouterProvider: provider,
+      workersAiProvider: provider,
       runwareApiKey: 'rw',
     });
     const hugeAllowlist = Array.from({ length: 120 }, (_, i) => ({
@@ -319,6 +341,8 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
         scale: null,
         constraints: { format: 'docx' },
         confirmed: true,
+        research_kind: null,
+        source_refused: false,
       },
     });
     expect(providerCalls).toBe(0);
@@ -328,13 +352,13 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
   it('document_proposal clear skeleton path does not call provider', async () => {
     let providerCalls = 0;
     const provider: TextInferenceProvider = {
-      provider: 'openrouter',
+      provider: 'workers-ai',
       async complete(_request) {
         void _request;
         providerCalls += 1;
         return {
           text: '{}',
-          provider: 'openrouter',
+          provider: 'workers-ai',
           model: PLANNER_PRIMARY_MODEL,
           inputTokens: 1,
           outputTokens: 1,
@@ -342,7 +366,7 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
       },
     };
     const planner = createAssistantPlanner({
-      openRouterProvider: provider,
+      workersAiProvider: provider,
       runwareApiKey: 'rw',
     });
     const allowlist = [
@@ -389,6 +413,8 @@ describe('createAssistantPlanner (OpenRouter → Runware)', () => {
         scale: null,
         constraints: { format: 'docx' },
         confirmed: true,
+        research_kind: null,
+        source_refused: false,
       },
       semanticSkeleton: {
         title: 'Proposal',

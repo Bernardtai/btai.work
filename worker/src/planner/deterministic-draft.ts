@@ -18,6 +18,68 @@ function pickWorker(
   ...predicates: Array<(w: PlannerWorkerContext) => boolean>
 ): PlannerWorkerContext | undefined {
   for (const pred of predicates) {
+    const hits = allowlist.filter(pred);
+    const picked = pickPreferredOfficialDefault(hits);
+    if (picked) return picked;
+  }
+  return undefined;
+}
+
+/**
+ * Official / Assistant default ranking for TEXT workers (final-approach preferOfficialDefault).
+ * Never silent cross-model swap at execute time — this only ranks allowlisted SKUs at draft time.
+ */
+export function preferOfficialDefaultRank(w: PlannerWorkerContext): [
+  number,
+  number,
+  number,
+  number,
+  number,
+] {
+  const logical = (w.logical_model_id ?? '').toLowerCase();
+  const isGlm = logical === 'glm-4.7-flash' ? 0 : 1;
+  const asiaSafe = w.asia_safe === true ? 0 : 1;
+  const cfP1 = w.workers_ai_priority_1 === true ? 0 : 1;
+  const credits =
+    typeof w.estimated_credits === 'number' && Number.isFinite(w.estimated_credits)
+      ? w.estimated_credits
+      : Number.POSITIVE_INFINITY;
+  const order =
+    typeof w.catalog_index === 'number' ? w.catalog_index : Number.MAX_SAFE_INTEGER;
+  return [isGlm, asiaSafe, cfP1, credits, order];
+}
+
+/** Avoid auto-picking intern / kimi / glm-5.2 / gemini / gpt-oss-120b unless only option. */
+export function isNeverAutoPickTextWorker(w: PlannerWorkerContext): boolean {
+  if ((w.tier ?? '').toLowerCase() === 'intern') return true;
+  const hay = `${w.logical_model_id ?? ''} ${w.role_title ?? ''}`.toLowerCase();
+  return /kimi|glm-5\.2|gemini|gpt-oss-120b/.test(hay);
+}
+
+export function pickPreferredOfficialDefault(
+  candidates: PlannerWorkerContext[],
+): PlannerWorkerContext | undefined {
+  if (!candidates.length) return undefined;
+  const preferred = candidates.filter((w) => !isNeverAutoPickTextWorker(w));
+  const pool = preferred.length > 0 ? preferred : candidates;
+  return [...pool].sort((a, b) => {
+    const ra = preferOfficialDefaultRank(a);
+    const rb = preferOfficialDefaultRank(b);
+    for (let i = 0; i < ra.length; i++) {
+      if (ra[i]! !== rb[i]!) return ra[i]! - rb[i]!;
+    }
+    return 0;
+  })[0];
+}
+
+/**
+ * Image/video/assembler picks keep first-match (no glm text ranking).
+ */
+function pickWorkerFirst(
+  allowlist: PlannerWorkerContext[],
+  ...predicates: Array<(w: PlannerWorkerContext) => boolean>
+): PlannerWorkerContext | undefined {
+  for (const pred of predicates) {
     const hit = allowlist.find(pred);
     if (hit) return hit;
   }
@@ -147,9 +209,16 @@ export function pickResearcher(allowlist: PlannerWorkerContext[]): PlannerWorker
   );
 }
 
+/** Quality inspector / validation slot — preferOfficialDefault ranking. */
+export function pickQualityInspector(
+  allowlist: PlannerWorkerContext[],
+): PlannerWorkerContext | undefined {
+  return pickWorker(allowlist, isValidationWorker);
+}
+
 function titleFor(
   locale: PlannerContentLocale,
-  kind: 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'video' | 'image' | 'i2i',
+  kind: 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'video' | 'image' | 'i2i' | 'convert',
 ): string {
   if (locale === 'zh-CN') {
     if (kind === 'docx') return '文档 DOCX Crew';
@@ -158,6 +227,7 @@ function titleFor(
     if (kind === 'pdf') return '文档 PDF Crew';
     if (kind === 'image') return '文生图 Crew';
     if (kind === 'i2i') return '风格转换 Crew';
+    if (kind === 'convert') return '图片转档 Crew';
     return '图片转视频 Crew';
   }
   if (locale === 'zh-TW') {
@@ -167,6 +237,7 @@ function titleFor(
     if (kind === 'pdf') return '文件 PDF Crew';
     if (kind === 'image') return '文生圖 Crew';
     if (kind === 'i2i') return '風格轉換 Crew';
+    if (kind === 'convert') return '圖片轉檔 Crew';
     return '圖片轉影片 Crew';
   }
   if (kind === 'docx') return 'Document DOCX crew';
@@ -175,6 +246,7 @@ function titleFor(
   if (kind === 'pdf') return 'Document PDF crew';
   if (kind === 'image') return 'Text-to-image crew';
   if (kind === 'i2i') return 'Image style-edit crew';
+  if (kind === 'convert') return 'Image convert crew';
   return 'Image-to-video crew';
 }
 
@@ -228,7 +300,7 @@ export function buildDeterministicPdfCrewPlanResult(
   allowlist: PlannerWorkerContext[],
   options: DeterministicDraftOptions = {},
 ): PdfCrewPlanResult {
-  const assembler = pickWorker(allowlist, isPdfAssembler);
+  const assembler = pickWorkerFirst(allowlist, isPdfAssembler);
   if (!assembler) {
     return {
       ok: false,
@@ -245,7 +317,7 @@ export function buildDeterministicPdfCrewPlanResult(
     options.outputFormat ?? (briefIsDocx(brief) ? 'docx' : 'pdf');
 
   const designer = includeIllustrations
-    ? pickWorker(
+    ? pickWorkerFirst(
         allowlist,
         (w) => isGenerativeImageDesigner(w) && w.worker_ref !== assembler.worker_ref,
       )
@@ -288,6 +360,14 @@ export function buildDeterministicPdfCrewPlanResult(
         ),
       )
     : undefined;
+
+  if (wantsResearch && !researcher) {
+    return {
+      ok: false,
+      kind: 'capability_gap',
+      message: '目前沒有可用的研究員 Worker。研究 PDF 需要研究員→文員→組裝員。',
+    };
+  }
 
   const locale = localeFromUserText(requirementSummary);
   const writerCtx = buildWriterStepContext(brief);
@@ -411,7 +491,7 @@ export function buildDeterministicI2vCrewPlan(
   allowlist: PlannerWorkerContext[],
   options: DeterministicDraftOptions = {},
 ): CrewDraftPlan | null {
-  const animator = pickWorker(allowlist, isVideoWorker);
+  const animator = pickWorkerFirst(allowlist, isVideoWorker);
   if (!animator) return null;
 
   const locale = localeFromUserText(requirementSummary);
@@ -445,7 +525,7 @@ export function buildDeterministicT2iCrewPlan(
   allowlist: PlannerWorkerContext[],
   options: DeterministicDraftOptions = {},
 ): CrewDraftPlan | null {
-  const designer = pickWorker(allowlist, isGenerativeImageDesigner);
+  const designer = pickWorkerFirst(allowlist, isGenerativeImageDesigner);
   if (!designer) return null;
 
   const locale = localeFromUserText(requirementSummary);
@@ -473,6 +553,61 @@ export function buildDeterministicT2iCrewPlan(
   };
 }
 
+/** Local crop/convert utility — never a generative editor. */
+export function isImageConverterWorker(w: PlannerWorkerContext): boolean {
+  if (hasTag(w, 'planning:use-for-image-convert')) return true;
+  if ((w.search_tags ?? []).some((t) => /^image-convert$/i.test(t))) return true;
+  if (/轉檔|转档|image converter|image_converter/i.test(w.role_title)) return true;
+  return false;
+}
+
+/**
+ * Deterministic crop/convert crew (exactly one image_converter).
+ */
+export function buildDeterministicConvertCrewPlan(
+  requirementSummary: string,
+  allowlist: PlannerWorkerContext[],
+  options: DeterministicDraftOptions = {},
+): CrewDraftPlan | null {
+  const converter = pickWorkerFirst(allowlist, isImageConverterWorker);
+  if (!converter) return null;
+
+  const locale = localeFromUserText(requirementSummary);
+  const brief = briefFromSummary(requirementSummary, options);
+  const aspect = brief.constraints.aspect?.trim() || '16:9';
+  const formatRaw = (brief.constraints.format ?? 'jpeg').toLowerCase();
+  const outputFormat = formatRaw === 'jpg' ? 'jpeg' : formatRaw;
+  const prompt =
+    locale === 'zh-CN'
+      ? `将上传图片裁切／转档为 ${aspect} ${outputFormat}（cover crop）。不要重绘或改风格。`
+      : locale === 'zh-TW'
+        ? `將上傳圖片裁切／轉檔為 ${aspect} ${outputFormat}（cover crop）。不要重繪或改風格。`
+        : `Crop/convert the uploaded image to ${aspect} ${outputFormat} (cover crop). Do not restyle or regenerate.`;
+
+  return {
+    title: titleFor(locale, 'convert'),
+    description: (brief.content_topic ?? requirementSummary).slice(0, 200),
+    steps: [
+      {
+        worker_ref: converter.worker_ref,
+        role_label: converter.role_title,
+        tier: converter.tier,
+        prompt,
+        reads: ['user_input'],
+        writes: ['step_1_output'],
+        expected_input: 'image',
+        expected_output: 'image',
+        config: {
+          aspect_ratio: aspect,
+          output_format: outputFormat,
+          output_mime: outputFormat === 'png' ? 'image/png' : outputFormat === 'webp' ? 'image/webp' : 'image/jpeg',
+          fit_mode: 'cover',
+        },
+      },
+    ],
+  };
+}
+
 /**
  * Deterministic image→image style-edit crew (image_editor).
  */
@@ -481,7 +616,7 @@ export function buildDeterministicI2iCrewPlan(
   allowlist: PlannerWorkerContext[],
   options: DeterministicDraftOptions = {},
 ): CrewDraftPlan | null {
-  const editor = pickWorker(allowlist, isImageEditorWorker);
+  const editor = pickWorkerFirst(allowlist, isImageEditorWorker);
   if (!editor) return null;
 
   const locale = localeFromUserText(requirementSummary);

@@ -4,6 +4,7 @@ export {
   executeLaneC,
   isOpenRouterRegionBlockedError,
   LANE_B_REGION_FALLBACK_MODELS,
+  parseT2iImageCount,
 } from './dispatch';
 export {
   ArtifactBus,
@@ -28,6 +29,7 @@ export {
 export {
   CatalogResolveError,
   findCatalogWorker,
+  orderBindingsByPriority,
   pickPreferredBinding,
   resolveWorkerStep,
 } from './resolve';

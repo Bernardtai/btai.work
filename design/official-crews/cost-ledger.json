@@ -1,7 +1,7 @@
 {
   "batch_ceiling_usd": 4.5,
   "rule": "strict_lt_4.50_actual_provider_usd",
-  "updated_at": "2026-08-02T08:00:25.769Z",
+  "updated_at": "2026-08-15T09:22:37.566Z",
   "entries": [
     {
       "id": "prior-snow-moderation-fail",
@@ -343,13 +343,44 @@
       "verdict": "FAIL_TECHNICAL",
       "staging": ".scratch/snow-wallpaper-live-attempt-20260802",
       "markets_replaced": false
+    },
+    {
+      "id": "photo-restyle-2026-08-15T09:20:08.884Z",
+      "crew": "official.photo-restyle-size-pack",
+      "at": "2026-08-15T09:20:08.884Z",
+      "quote_credits": 3339,
+      "est_usd": 0.0401,
+      "hard_cap_usd": 0.15,
+      "samples": 1,
+      "actual_provider_usd": 0.02,
+      "quote_id": "aec7e2b6-dd0b-4005-a4ce-7bb10550d181",
+      "task_id": "a8594340-c0f8-4435-bf78-15da2f9fa5e8",
+      "status": "PASS_AUTO",
+      "source": "idea-to-video style-frame → source.jpg",
+      "note": "post-blocker live; pending independent blind before executable:true"
+    },
+    {
+      "id": "brand-visual-2026-08-15T09:22:37.566Z",
+      "crew": "official.brand-visual-draft",
+      "at": "2026-08-15T09:22:37.566Z",
+      "quote_credits": 4506,
+      "est_usd": 0.0541,
+      "hard_cap_usd": 0.12,
+      "samples": 1,
+      "actual_provider_usd": 0,
+      "quote_id": "b2c56d55-9dcb-4925-aaa7-6741bd5eb227",
+      "task_id": "a6118e32-8d1d-4878-8e0b-b7b4edfad146",
+      "status": "FAIL",
+      "error": "{\"error_code\":\"CATALOG_TEXT_ALL_FAILED:[workers-ai:@cf/zai-org/glm-4.7-flash(WORKERS_AI_BINDING_MISSING)]\",\"error_message\":\"CATALOG_TEXT_ALL_FAILED:[workers-ai:@cf/zai-org/glm-4.7-flash(WORKERS_AI_BINDING_MISSING)]\",\"rerun_hint\":\"ask_user\",\"recovery\":{\"action\":\"ask_user\",\"needs_new_quote\":true,\"offer\":\"Retry or swap workers requires your confirmation and a new Quote. Prior artifacts are kept; reserved Credits are released.\",\"retry_budget_remaining\":0,\"silent_paid_recovery\":false,\"execution_error_class\":\"provider\"},\"released_reserved\":true,\"silent_paid_recovery\":false}",
+      "note": "No retry per Launch Standard"
     }
   ],
-  "total_actual_provider_usd": 2.353258,
-  "remaining_usd_strict_lt": 2.146742,
+  "total_actual_provider_usd": 2.373258,
+  "remaining_usd_strict_lt": 2.126742,
   "next_planned": {
-    "crew": "none",
-    "note": "canonical 12 complete; no 13th crew inventable"
+    "crew": "official.research-brief",
+    "note": "FAIL",
+    "paid_api": false
   },
   "within_ceiling": true,
   "photo_restyle_stop": {

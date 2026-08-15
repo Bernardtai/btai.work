@@ -4,6 +4,8 @@
  */
 
 import type { IntentBrief } from './intent-brief';
+import { isCropConvertOnly } from './capability-family';
+import { emptyBrief } from './session-brief';
 import { tryResolveOfficialCrewInputMode } from '../crew-lifecycle/input-mode';
 import {
   OFFICIAL_DOCUMENT_INTELLIGENCE_CREW_ID,
@@ -19,6 +21,27 @@ import {
 export type OfficialCrewResolveResult =
   | { kind: 'match'; crew_id: string; input_purpose: string; reason: string }
   | { kind: 'no_match'; reason: string };
+
+function intentWantsPdf(brief: IntentBrief): boolean {
+  const format = (brief.constraints.format ?? '').toLowerCase();
+  return format === 'pdf' || brief.deliverable === 'pdf' || brief.deliverables.includes('pdf');
+}
+
+function intentIsCropConvertOnly(brief: IntentBrief): boolean {
+  return isCropConvertOnly(
+    {
+      ...emptyBrief(),
+      deliverable: brief.deliverable,
+      deliverables: brief.deliverables,
+      goals: brief.goals,
+      content_topic: brief.content_topic,
+      style_media: brief.style_media,
+      scale: brief.scale,
+      constraints: brief.constraints,
+    },
+    brief.goal,
+  );
+}
 
 function mimeOf(brief: IntentBrief): string[] {
   return brief.input_artifacts
@@ -87,7 +110,7 @@ export function resolveOfficialCrewForIntent(
     );
   }
 
-  if (format === 'knowledge_brief') {
+  if (format === 'knowledge_brief' && !intentWantsPdf(brief)) {
     return withInputPurpose(OFFICIAL_KNOWLEDGE_BRIEF_CREW_ID, 'honest knowledge brief');
   }
 
@@ -99,11 +122,17 @@ export function resolveOfficialCrewForIntent(
   }
 
   if (brief.goals.transform && brief.goals.image && hasImage && !brief.goals.video) {
-    return withInputPurpose(OFFICIAL_PHOTO_RESTYLE_CREW_ID, 'image restyle / I2I');
+    if (!intentIsCropConvertOnly(brief)) {
+      return withInputPurpose(OFFICIAL_PHOTO_RESTYLE_CREW_ID, 'image restyle / I2I');
+    }
   }
 
   if (brief.goals.video && !hasImage && (brief.goals.text || brief.deliverable === 'video')) {
     return withInputPurpose(OFFICIAL_IDEA_TO_VIDEO_CREW_ID, 'idea to video concept');
+  }
+
+  if (brief.goals.research && intentWantsPdf(brief)) {
+    return { kind: 'no_match', reason: 'research PDF uses generic 3/4-step skeleton' };
   }
 
   if (

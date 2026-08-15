@@ -1,24 +1,28 @@
-import type { ChatCrewRunPersist } from './chatSessions';
+/**
+ * Desktop chat session uses a fixed two-column workspace:
+ * left = conversation, right = Crew panel (empty / ready / running / done).
+ * Mobile stays single-column; Crew opens in a bottom sheet instead.
+ */
+export function chatWorkspaceClass({ isDesktop }: { isDesktop: boolean }): string {
+  if (!isDesktop) return 'chat-workspace chat-workspace--mobile';
+  return 'chat-workspace chat-workspace--desktop';
+}
 
 /**
- * Returns the CSS class string for the desktop split-view container.
- *
- * When a crew run for the active plan message is running or completed
- * (status running/succeeded/failed), render a two-column split on desktop
- * (lg:grid lg:grid-cols-2). On mobile keep current single-column stack.
- *
- * This is purely a layout change on top of existing CHAT_TASK_POLL_MS polling.
- * No server sync changes.
+ * @deprecated Prefer chatWorkspaceClass — desktop now always splits the chat session.
+ * Kept for transitional callers / tests.
  */
 export function splitViewContainerClass({
   runStatus,
   isDesktop,
 }: {
-  runStatus: ChatCrewRunPersist['status'];
+  runStatus: 'idle' | 'running' | 'succeeded' | 'failed';
   isDesktop: boolean;
 }): string {
-  const isActive = runStatus === 'running' || runStatus === 'succeeded' || runStatus === 'failed';
-  if (!isActive) return '';
   if (!isDesktop) return '';
+  // Always reserve the Crew column on desktop once a plan exists or a run is active.
+  if (runStatus === 'idle') {
+    return 'lg:grid lg:grid-cols-2 lg:gap-4';
+  }
   return 'lg:grid lg:grid-cols-2 lg:gap-4';
 }

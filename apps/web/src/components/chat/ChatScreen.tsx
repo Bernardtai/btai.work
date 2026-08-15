@@ -27,7 +27,9 @@ import {
 import { useLocale } from '../../hooks/useLocale';
 import { t } from '../../i18n';
 import { ApiError, api, type PlannerResult } from '../../lib/api';
-import { APP_CHATS_PATH, myCrewBuildPath, myCrewPath } from '../../lib/routes';
+import { track } from '../../lib/crewRunRegistry';
+import { ensureCrewNotificationPermission } from '../../lib/crewFinishNotification';
+import { APP_CHATS_PATH, chatSessionPath, liveTaskPath, myCrewBuildPath, myCrewPath } from '../../lib/routes';
 import { userDisplayName } from '../../lib/userDisplay';
 import { PixelButton } from '../buttons/PixelButton';
 import { useShowcaseToast } from '../showcase/ShowcaseToast';
@@ -38,6 +40,8 @@ import {
   formatChatTime,
   getChatSession,
   getChatSessionAssetIds,
+  lastOrphanUserMessage,
+  resumeOrphanPlannerTurn,
   getChatSessionAssetLabels,
   patchChatMessageCrewRun,
   pullChatSession,
@@ -55,6 +59,7 @@ import { DeleteChatDialog } from './DeleteChatDialog';
 import {
   CHAT_TASK_POLL_MS,
   CHAT_TASK_POLL_MAX_MS,
+  CHAT_TASK_POLL_NETWORK_RETRIES,
   clearCachedCrewRun,
   clearCrewRunKickoff,
   crewPlanKey,
@@ -71,7 +76,8 @@ import {
   type ChatCrewRunState,
 } from './crewRunHelpers';
 import { triggerCreditRefreshOnTerminalTask } from './creditRefresh';
-import { splitViewContainerClass } from './ChatSplitView';
+import { chatWorkspaceClass, splitViewContainerClass } from './ChatSplitView';
+import { CrewBottomSheet } from './CrewBottomSheet';
 import {
   buildLocalRecoveryOffer,
   buildReplanRemainingRequestBody,
@@ -207,6 +213,9 @@ function CrewPlanCard({
   initialCrewRun,
   assetIds,
   onModifyRequirement,
+  layout = 'inline',
+  onActionsChange,
+  externalActions = false,
 }: {
   result: Extract<PlannerResult, { kind: 'crew_plan' }>;
   interactive: boolean;
@@ -215,6 +224,18 @@ function CrewPlanCard({
   initialCrewRun?: ChatCrewRunPersist | null;
   assetIds?: string[];
   onModifyRequirement: () => void;
+  /** inline = inside chat bubble; workspace = desktop right pane / mobile sheet body */
+  layout?: 'inline' | 'workspace';
+  externalActions?: boolean;
+  onActionsChange?: (actions: {
+    canStart: boolean;
+    canDownload: boolean;
+    starting: boolean;
+    downloading: boolean;
+    startLabel: string;
+    onStart: () => void;
+    onDownload: () => void;
+  }) => void;
 }) {
   const locale = useLocale();
   const navigate = useNavigate();
@@ -647,41 +668,50 @@ function CrewPlanCard({
       });
 
       const pollStartedAt = Date.now();
+      let networkFailures = 0;
       while (!isTerminalTaskStatus(task.status)) {
         await sleep(CHAT_TASK_POLL_MS);
         if (runIdRef.current !== runId) return;
         if (Date.now() - pollStartedAt > CHAT_TASK_POLL_MAX_MS) {
-          const stuck = t(locale, 'chat.runFailed');
+          // Soft-timeout: do NOT persist status=failed — server may still be running.
+          const soft = t(locale, 'chat.runStillWorking');
           setMode('done');
           setStarting(false);
-          setRunError(stuck);
+          setRunError(soft);
           persistRun({
             taskId: task.id,
             artifactId: null,
-            status: 'failed',
-            error: stuck,
-            workers: withWaitingReason(crewPlanWorkersFromResult(liveResult, task), task)
+            status: 'running',
+            error: soft,
+            workers: withWaitingReason(crewPlanWorkersFromResult(liveResult, task), task),
           });
           return;
         }
         try {
           task = await api.getTask(task.id);
+          networkFailures = 0;
         } catch (err) {
-          // API down (e.g. wrangler :8787 refused) — surface instead of spinning forever.
           if (runIdRef.current !== runId) return;
+          networkFailures += 1;
+          if (networkFailures < CHAT_TASK_POLL_NETWORK_RETRIES) {
+            // Exponential-ish backoff: 1.5s, 3s, 4.5s via loop sleep already; add extra.
+            await sleep(CHAT_TASK_POLL_MS * networkFailures);
+            continue;
+          }
           const message =
             err instanceof ApiError
               ? `${err.code}: ${err.message}`
-              : t(locale, 'chat.runFailed');
+              : t(locale, 'chat.runPollOffline');
           setMode('done');
           setStarting(false);
           setRunError(message);
+          // Keep running — transient network must not fake a server failure.
           persistRun({
             taskId: task.id,
             artifactId: null,
-            status: 'failed',
+            status: 'running',
             error: message,
-            workers: withWaitingReason(crewPlanWorkersFromResult(liveResult, task), task)
+            workers: withWaitingReason(crewPlanWorkersFromResult(liveResult, task), task),
           });
           return;
         }
@@ -712,6 +742,12 @@ function CrewPlanCard({
       setRunError(t(locale, 'chat.quoteNeedBeforeStart'));
       void refreshQuote(true);
       return;
+    }
+
+    try {
+      await ensureCrewNotificationPermission();
+    } catch {
+      // Permission prompt failure must not block the run.
     }
 
     setStarting(true);
@@ -810,6 +846,12 @@ function CrewPlanCard({
         task = await createTaskOnce(refreshed.quoteId);
       }
 
+      track({
+        taskId: task.id,
+        url: sessionId ? chatSessionPath(sessionId) : liveTaskPath(task.id),
+        crewTitle: liveResult.title,
+      });
+
       if (runIdRef.current !== runId) return;
       const afterCreate = crewPlanWorkersFromResult(liveResult, task);
       // Keep Step 1 running if server still shows all pending.
@@ -870,6 +912,7 @@ function CrewPlanCard({
     quoteCacheKey,
     quoteState,
     refreshQuote,
+    sessionId,
     starting,
   ]);
 
@@ -1137,7 +1180,9 @@ function CrewPlanCard({
 
   const failed = Boolean(runError) && mode === 'done' && resultArtifactIds.length === 0;
   const showActions =
-    interactive && (mode === 'plan' || (failed && !starting && !recoveryOffer));
+    !externalActions &&
+    interactive &&
+    (mode === 'plan' || (failed && !starting && !recoveryOffer));
   const startLabel = failed ? t(locale, 'chat.retryCrew') : t(locale, 'chat.runCrew');
   const quoteEstimateLabel =
     quoteState.estimatedCredits != null
@@ -1163,17 +1208,56 @@ function CrewPlanCard({
       })
     : null;
 
-  // Feature C: Desktop split view while crew run is active.
-  const splitCls = splitViewContainerClass({
-    runStatus: (hydrated?.status ?? getCachedCrewRun(messageId)?.status ?? 'idle'),
-    isDesktop,
-  });
+  const runStatus = (hydrated?.status ?? getCachedCrewRun(messageId)?.status ?? 'idle') as
+    | 'idle'
+    | 'running'
+    | 'succeeded'
+    | 'failed';
+  const isWorkspace = layout === 'workspace';
+  const splitCls = isWorkspace
+    ? ''
+    : splitViewContainerClass({
+        runStatus,
+        isDesktop,
+      });
   const hasResultPanel = mode === 'done' && resultArtifactIds.length > 0;
+  const showResultColumn = isWorkspace || hasResultPanel;
+
+  useEffect(() => {
+    if (!onActionsChange) return;
+    const canStart =
+      interactive && (mode === 'plan' || (failed && !starting && !recoveryOffer));
+    onActionsChange({
+      canStart,
+      canDownload: hasResultPanel,
+      starting,
+      downloading,
+      startLabel,
+      onStart: () => {
+        void handleStart();
+      },
+      onDownload: () => {
+        void handleDownload();
+      },
+    });
+  }, [
+    onActionsChange,
+    interactive,
+    mode,
+    failed,
+    starting,
+    recoveryOffer,
+    hasResultPanel,
+    downloading,
+    startLabel,
+    handleStart,
+    handleDownload,
+  ]);
 
   return (
-    <div className="mt-3">
+    <div className={isWorkspace ? 'crew-workspace-panel' : 'mt-3'} data-testid="crew-plan-card">
       <div className={splitCls} data-testid="crew-plan-split-container">
-        {/* LEFT column: conversation / chat controls */}
+        {/* LEFT / main: worker sequence + controls */}
         <div className="crew-plan-left-col">
           <WorkerRunSequence
             workers={workers}
@@ -1258,25 +1342,37 @@ function CrewPlanCard({
           ) : null}
         </div>
 
-        {/* RIGHT column: RunResultPanel (artifact preview / download) — desktop only when active */}
-        {hasResultPanel ? (
+        {/* RIGHT / result: preview + download (workspace always reserves this column on desktop inline split; workspace layout stacks below) */}
+        {showResultColumn ? (
           <div className="crew-plan-right-col" data-testid="crew-plan-result-col">
-            <RunResultPanel
-              subtitle={liveResult.title}
-              artifacts={artifacts}
-              downloading={downloading}
-              downloadStatus={downloadStatus}
-              onDownload={() => void handleDownload()}
-              confetti={showConfetti}
-              onConfettiComplete={() => setShowConfetti(false)}
-              labels={resultLabels}
-              downloadReady={resultArtifactIds.length > 0}
-            />
-            <FeedbackWidget
-              locale={locale}
-              scope="task"
-              scopeId={hydrated?.taskId ?? liveResult.crew_id ?? sessionId}
-            />
+            {hasResultPanel ? (
+              <>
+                <RunResultPanel
+                  subtitle={liveResult.title}
+                  artifacts={artifacts}
+                  downloading={downloading}
+                  downloadStatus={downloadStatus}
+                  onDownload={() => void handleDownload()}
+                  confetti={showConfetti}
+                  onConfettiComplete={() => setShowConfetti(false)}
+                  labels={resultLabels}
+                  downloadReady={resultArtifactIds.length > 0}
+                />
+                <FeedbackWidget
+                  locale={locale}
+                  scope="task"
+                  scopeId={hydrated?.taskId ?? liveResult.crew_id ?? sessionId}
+                />
+              </>
+            ) : isWorkspace ? (
+              <div className="crew-workspace-progress" data-testid="crew-workspace-progress">
+                <p className="ref-type-muted text-sm">
+                  {mode === 'running'
+                    ? t(locale, 'tasks.crewAssembling')
+                    : t(locale, 'chat.splitView.emptyBody')}
+                </p>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -1298,6 +1394,10 @@ function PlannerExtras({
   assetIds,
   onModifyRequirement,
   taskContract,
+  hideCrewPlan = false,
+  crewPlanLayout = 'inline',
+  crewPlanExternalActions = false,
+  onCrewPlanActionsChange,
 }: {
   result?: PlannerResult | null;
   messageId: string;
@@ -1312,6 +1412,18 @@ function PlannerExtras({
   assetIds?: string[];
   onModifyRequirement: () => void;
   taskContract?: ConsumerTaskContract | null;
+  hideCrewPlan?: boolean;
+  crewPlanLayout?: 'inline' | 'workspace';
+  crewPlanExternalActions?: boolean;
+  onCrewPlanActionsChange?: (actions: {
+    canStart: boolean;
+    canDownload: boolean;
+    starting: boolean;
+    downloading: boolean;
+    startLabel: string;
+    onStart: () => void;
+    onDownload: () => void;
+  }) => void;
 }) {
   const locale = useLocale();
   if (!result) return null;
@@ -1360,6 +1472,7 @@ function PlannerExtras({
   }
 
   if (result.kind === 'crew_plan' && result.steps.length > 0) {
+    if (hideCrewPlan) return null;
     const message = messages.find((m) => m.id === messageId);
     return (
       <CrewPlanCard
@@ -1371,6 +1484,9 @@ function PlannerExtras({
         initialCrewRun={message?.crewRun}
         assetIds={assetIds}
         onModifyRequirement={onModifyRequirement}
+        layout={crewPlanLayout}
+        externalActions={crewPlanExternalActions}
+        onActionsChange={onCrewPlanActionsChange}
       />
     );
   }
@@ -1460,7 +1576,9 @@ export function ChatScreen({
   });
   const [draft, setDraft] = useState('');
   const [listening, setListening] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState(() =>
+    Boolean(lastOrphanUserMessage(sessionId ? getChatSession(sessionId) : undefined)),
+  );
   const [building, setBuilding] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
   const [choiceError, setChoiceError] = useState<string | null>(null);
@@ -1477,6 +1595,16 @@ export function ChatScreen({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [favoritePending, setFavoritePending] = useState(false);
   const [headerIconSrc, setHeaderIconSrc] = useState('/file-icons/md.svg');
+  const [crewSheetOpen, setCrewSheetOpen] = useState(false);
+  const [crewActions, setCrewActions] = useState<{
+    canStart: boolean;
+    canDownload: boolean;
+    starting: boolean;
+    downloading: boolean;
+    startLabel: string;
+    onStart: () => void;
+    onDownload: () => void;
+  } | null>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const navigate = useNavigate();
@@ -1599,6 +1727,12 @@ export function ChatScreen({
     if (ids.length) setSessionAssetIds(ids);
   }, [sessionId]);
 
+  const storedTailId = chatSession?.messages?.at(-1)?.id;
+  useEffect(() => {
+    if (!storedTailId) return;
+    syncFromCache();
+  }, [storedTailId, syncFromCache]);
+
   const submitText = useCallback(
     async (text: string, choice?: { choice_id: string; choice_label?: string }) => {
       const trimmed = text.trim();
@@ -1700,11 +1834,20 @@ export function ChatScreen({
     void (async () => {
       await flushOptimisticMessages(id);
       const pulled = await pullChatSession(id);
-      if (!cancelled && pulled?.messages?.length) {
+      if (cancelled) return;
+      if (pulled?.messages?.length) {
         setMessages(pulled.messages);
-      } else if (!cancelled) {
+      } else {
         syncFromCache();
       }
+      const orphan = lastOrphanUserMessage(pulled ?? getChatSession(id));
+      if (!orphan) return;
+      setSending(true);
+      await resumeOrphanPlannerTurn(id);
+      if (cancelled) return;
+      const cached = getChatSession(id)?.messages;
+      if (cached?.length) setMessages(cached);
+      setSending(false);
     })();
 
     function onFocus() {
@@ -1747,6 +1890,15 @@ export function ChatScreen({
     ? t(locale, 'chat.composerReadyPlaceholder')
     : t(locale, 'chat.composerPlaceholder');
   const thinkingLabel = t(locale, 'chat.thinking');
+  const useWorkspaceLayout = isFullscreen;
+  const hideInlineCrewPlan = useWorkspaceLayout;
+
+  useEffect(() => {
+    if (!latestCrewPlan) {
+      setCrewSheetOpen(false);
+      setCrewActions(null);
+    }
+  }, [latestCrewPlan?.id]);
 
   async function handleToggleFavorite() {
     if (!linkedCrewId || favoritePending) return;
@@ -1788,11 +1940,61 @@ export function ChatScreen({
     }
   }
 
-  return (
-    <section
-      className={`ref-chat-layout w-full ${isFullscreen ? 'ref-chat-layout--fullscreen' : 'ref-chat-layout--panel ref-panel max-w-3xl'} ${className}`}
-      aria-labelledby="ai-chat-title"
-    >
+  function renderPlannerExtras(
+    message: ChatMessage,
+    opts?: { forceWorkspace?: boolean; externalActions?: boolean },
+  ) {
+    return (
+      <PlannerExtras
+        result={message.plannerResult}
+        messageId={message.id}
+        messages={messages}
+        sessionId={sessionId}
+        sending={sending}
+        onBuildCrew={() => void handleBuildCrew()}
+        onChoice={(choice) =>
+          void submitText(choice.label, {
+            choice_id: choice.id,
+            choice_label: choice.label,
+          })
+        }
+        building={building}
+        buildError={buildError}
+        choiceError={choiceError}
+        assetIds={sessionAssetIds}
+        onModifyRequirement={() => composerRef.current?.focus()}
+        taskContract={chatSession?.taskContract ?? null}
+        hideCrewPlan={
+          hideInlineCrewPlan &&
+          message.plannerResult?.kind === 'crew_plan' &&
+          !opts?.forceWorkspace
+        }
+        crewPlanLayout={opts?.forceWorkspace ? 'workspace' : 'inline'}
+        crewPlanExternalActions={opts?.externalActions ?? false}
+        onCrewPlanActionsChange={setCrewActions}
+      />
+    );
+  }
+
+  const sheetPrimary =
+    crewActions?.canDownload
+      ? {
+          label: t(locale, 'chat.splitView.downloadResult'),
+          onClick: crewActions.onDownload,
+          disabled: crewActions.downloading,
+          loading: crewActions.downloading,
+        }
+      : crewActions?.canStart
+        ? {
+            label: crewActions.startLabel,
+            onClick: crewActions.onStart,
+            disabled: crewActions.starting,
+            loading: crewActions.starting,
+          }
+        : null;
+
+  const chatColumn = (
+    <>
       <header className={isFullscreen ? 'ref-chat-fullscreen-header' : 'ref-detail-header'}>
         <div className="ref-detail-heading ref-chat-header-heading">
           {onBack ? (
@@ -1908,48 +2110,10 @@ export function ChatScreen({
                     message.plannerResult?.kind === 'crew_plan' &&
                     message.id === latestCrewPlan?.id ? (
                       <div ref={crewPlanFocusRef} tabIndex={-1} className="outline-none">
-                        <PlannerExtras
-                          result={message.plannerResult}
-                          messageId={message.id}
-                          messages={messages}
-                          sessionId={sessionId}
-                          sending={sending}
-                          onBuildCrew={() => void handleBuildCrew()}
-                          onChoice={(choice) =>
-                            void submitText(choice.label, {
-                              choice_id: choice.id,
-                              choice_label: choice.label,
-                            })
-                          }
-                          building={building}
-                          buildError={buildError}
-                          choiceError={choiceError}
-                          assetIds={sessionAssetIds}
-                          onModifyRequirement={() => composerRef.current?.focus()}
-                          taskContract={chatSession?.taskContract ?? null}
-                        />
+                        {renderPlannerExtras(message)}
                       </div>
                     ) : (
-                      <PlannerExtras
-                        result={message.plannerResult}
-                        messageId={message.id}
-                        messages={messages}
-                        sessionId={sessionId}
-                        sending={sending}
-                        onBuildCrew={() => void handleBuildCrew()}
-                        onChoice={(choice) =>
-                          void submitText(choice.label, {
-                            choice_id: choice.id,
-                            choice_label: choice.label,
-                          })
-                        }
-                        building={building}
-                        buildError={buildError}
-                        choiceError={choiceError}
-                        assetIds={sessionAssetIds}
-                        onModifyRequirement={() => composerRef.current?.focus()}
-                        taskContract={chatSession?.taskContract ?? null}
-                      />
+                      renderPlannerExtras(message)
                     )
                   ) : null}
                 </div>
@@ -1966,6 +2130,19 @@ export function ChatScreen({
           ) : null}
         </AnimatePresence>
       </div>
+
+      {!isDesktop && latestCrewPlan ? (
+        <div className="chat-crew-ready-bar" data-testid="chat-crew-ready-bar">
+          <PixelButton
+            variant="primary"
+            className="min-h-[45px] w-full"
+            data-testid="chat-crew-ready-button"
+            onClick={() => setCrewSheetOpen(true)}
+          >
+            {t(locale, 'chat.splitView.crewReady')}
+          </PixelButton>
+        </div>
+      ) : null}
 
       <form className="ref-chat-composer" onSubmit={sendMessage}>
         <textarea
@@ -2049,6 +2226,50 @@ export function ChatScreen({
           </button>
         </div>
       </form>
+    </>
+  );
+
+  return (
+    <section
+      className={`ref-chat-layout w-full ${isFullscreen ? 'ref-chat-layout--fullscreen' : 'ref-chat-layout--panel ref-panel max-w-3xl'} ${className}`}
+      aria-labelledby="ai-chat-title"
+      data-testid="chat-screen"
+    >
+      <div className={useWorkspaceLayout ? chatWorkspaceClass({ isDesktop }) : undefined}>
+        <div className="chat-workspace-chat" data-testid="chat-workspace-chat">
+          {chatColumn}
+        </div>
+
+        {useWorkspaceLayout && isDesktop ? (
+          <aside className="chat-workspace-crew" data-testid="chat-workspace-crew" aria-label={t(locale, 'chat.splitView.emptyTitle')}>
+            {latestCrewPlan ? (
+              renderPlannerExtras(latestCrewPlan, { forceWorkspace: true })
+            ) : (
+              <div className="chat-workspace-empty" data-testid="chat-workspace-empty">
+                <h3>{t(locale, 'chat.splitView.emptyTitle')}</h3>
+                <p className="ref-type-muted text-sm">{t(locale, 'chat.splitView.emptyBody')}</p>
+              </div>
+            )}
+          </aside>
+        ) : null}
+      </div>
+
+      {!isDesktop && latestCrewPlan ? (
+        <CrewBottomSheet
+          open={crewSheetOpen}
+          onOpenChange={setCrewSheetOpen}
+          keepMounted
+          title={latestCrewPlan.plannerResult?.kind === 'crew_plan'
+            ? latestCrewPlan.plannerResult.title
+            : t(locale, 'chat.splitView.emptyTitle')}
+          primaryAction={sheetPrimary}
+        >
+          {renderPlannerExtras(latestCrewPlan, {
+            forceWorkspace: true,
+            externalActions: true,
+          })}
+        </CrewBottomSheet>
+      ) : null}
     </section>
   );
 }

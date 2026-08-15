@@ -4,7 +4,12 @@
  * Options must be mutually exclusive on one decision dimension and applyable via applyChoiceToBrief.
  */
 
-import { localeFromUserText } from './language';
+import {
+  emptyAssetState,
+  inferCapabilityFamily,
+  type BriefAssetState,
+} from './capability-family';
+import { localeFromUserText, resolvePlannerContentLocale } from './language';
 import {
   applyChoiceToBrief,
   briefIsDocx,
@@ -77,6 +82,12 @@ export function allowlistedChoiceIds(
       ids.add('text_only');
       ids.add('no-illustrations');
     }
+    // After illustrated is chosen, style_media asks visual look (not yes/no again).
+    if (isDocumentBrief(brief) && brief.goals.image) {
+      ids.add('clean');
+      ids.add('cinematic');
+      ids.add('illustration');
+    }
     // wallpaper is a deliverable-style choice — not on document media strategy
     if (!isDocumentBrief(brief)) {
       ids.add('wallpaper');
@@ -84,12 +95,40 @@ export function allowlistedChoiceIds(
     return ids;
   }
   if (field === 'scale') {
-    return new Set(['short', 'medium', 'long', '5s', '480p']);
+    return new Set(['short', 'medium', 'long', '5s', '480p', '1', '1x', '4', '2k']);
   }
   if (field === 'content_topic') {
     return new Set(['promo', 'report', 'other']);
   }
+  if (field === 'research_kind') {
+    return new Set(['market', 'academic', 'competitive', 'internal', 'other']);
+  }
+  if (field === 'source_asset') {
+    return new Set([
+      'upload_source',
+      'retry_upload',
+      'have_source',
+      'refuse_source',
+      'no_source',
+      'ack_capability_gap',
+      'keep_goals',
+    ]);
+  }
   return new Set();
+}
+
+/** Fields that already have server-owned Grill copy — skip GLM and lock options. */
+export const SERVER_OWNED_GRILL_FIELDS: ReadonlySet<PlannerBriefField> = new Set([
+  'research_kind',
+  'style_media',
+  'scale',
+  'deliverable',
+  'content_topic',
+  'source_asset',
+]);
+
+export function isServerOwnedGrillField(field: PlannerBriefField | null | undefined): boolean {
+  return Boolean(field && SERVER_OWNED_GRILL_FIELDS.has(field));
 }
 
 type Locale = 'zh-TW' | 'zh-CN' | 'en';
@@ -309,6 +348,249 @@ function scaleCopy(locale: Locale, illustrated: boolean): FieldCopy {
   };
 }
 
+function researchKindCopy(locale: Locale): FieldCopy {
+  if (locale === 'zh-CN') {
+    return {
+      q: '这是哪一种研究？（依你提供的材料与推论，没有即时网页搜索）',
+      rec: '先选市场／竞品，再决定篇幅。',
+      recommended_choice_id: 'market',
+      options: [
+        { id: 'market', label: '市场研究' },
+        { id: 'academic', label: '学术文献综述' },
+        { id: 'competitive', label: '竞品分析' },
+        { id: 'internal', label: '内部决策简报' },
+      ],
+    };
+  }
+  if (locale === 'zh-TW') {
+    return {
+      q: '這是哪一種研究？（依你提供的材料與推論，沒有即時網頁搜尋）',
+      rec: '先選市場／競品，再決定篇幅。',
+      recommended_choice_id: 'market',
+      options: [
+        { id: 'market', label: '市場研究' },
+        { id: 'academic', label: '學術文獻綜述' },
+        { id: 'competitive', label: '競品分析' },
+        { id: 'internal', label: '內部決策簡報' },
+      ],
+    };
+  }
+  return {
+    q: 'What kind of research? (Based on materials you provide and inference — no live web search.)',
+    rec: 'Market or competitive is a common start.',
+    recommended_choice_id: 'market',
+    options: [
+      { id: 'market', label: 'Market research' },
+      { id: 'academic', label: 'Academic literature review' },
+      { id: 'competitive', label: 'Competitive analysis' },
+      { id: 'internal', label: 'Internal decision brief' },
+    ],
+  };
+}
+
+function sourceAssetCopy(locale: Locale, brief: SessionBrief): FieldCopy {
+  const family = inferCapabilityFamily(brief);
+  const refused = brief.source_refused;
+  if (family === 'transform_av') {
+    if (locale === 'zh-CN') {
+      return {
+        q: refused
+          ? '没有片源就无法做影片处理，不能改成无声降级。要上传影片，还是维持原目标稍后再试？'
+          : '请先上传要处理的影片。',
+        rec: '需要现成影片才能继续。',
+        recommended_choice_id: refused ? 'keep_goals' : 'upload_source',
+        options: refused
+          ? [
+              { id: 'upload_source', label: '我现在上传影片' },
+              { id: 'keep_goals', label: '稍后再试（目标不变）' },
+            ]
+          : [
+              { id: 'upload_source', label: '我现在上传影片' },
+              { id: 'refuse_source', label: '不提供影片' },
+            ],
+      };
+    }
+    if (locale === 'zh-TW') {
+      return {
+        q: refused
+          ? '沒有片源就無法做影片處理，不能改成無聲降級。要上傳影片，還是維持原目標稍後再試？'
+          : '請先上傳要處理的影片。',
+        rec: '需要現成影片才能繼續。',
+        recommended_choice_id: refused ? 'keep_goals' : 'upload_source',
+        options: refused
+          ? [
+              { id: 'upload_source', label: '我現在上傳影片' },
+              { id: 'keep_goals', label: '稍後再試（目標不變）' },
+            ]
+          : [
+              { id: 'upload_source', label: '我現在上傳影片' },
+              { id: 'refuse_source', label: '不提供影片' },
+            ],
+      };
+    }
+    return {
+      q: refused
+        ? 'Without a source video this transform cannot run — we will not silently downgrade. Upload a video, or keep the goal and try later?'
+        : 'Please upload the video you want processed first.',
+      rec: 'A ready video is required.',
+      recommended_choice_id: refused ? 'keep_goals' : 'upload_source',
+      options: refused
+        ? [
+            { id: 'upload_source', label: 'I will upload a video now' },
+            { id: 'keep_goals', label: 'Try later (keep the goal)' },
+          ]
+        : [
+            { id: 'upload_source', label: 'I will upload a video now' },
+            { id: 'refuse_source', label: 'I will not provide a video' },
+          ],
+    };
+  }
+  if (family === 'extract_ingest') {
+    if (locale === 'zh-CN') {
+      return {
+        q: refused
+          ? '没有文件就无法抽取，不能假装已读懂。要上传文件，还是维持原目标稍后再试？'
+          : '请先上传要抽取的文件（PDF／DOCX／XLSX）。',
+        rec: '需要可读的数字文件。',
+        recommended_choice_id: refused ? 'keep_goals' : 'upload_source',
+        options: refused
+          ? [
+              { id: 'upload_source', label: '我现在上传文件' },
+              { id: 'keep_goals', label: '稍后再试（目标不变）' },
+            ]
+          : [
+              { id: 'upload_source', label: '我现在上传文件' },
+              { id: 'refuse_source', label: '不提供文件' },
+            ],
+      };
+    }
+    if (locale === 'zh-TW') {
+      return {
+        q: refused
+          ? '沒有文件就無法抽取，不能假裝已讀懂。要上傳文件，還是維持原目標稍後再試？'
+          : '請先上傳要抽取的文件（PDF／DOCX／XLSX）。',
+        rec: '需要可讀的數位文件。',
+        recommended_choice_id: refused ? 'keep_goals' : 'upload_source',
+        options: refused
+          ? [
+              { id: 'upload_source', label: '我現在上傳文件' },
+              { id: 'keep_goals', label: '稍後再試（目標不變）' },
+            ]
+          : [
+              { id: 'upload_source', label: '我現在上傳文件' },
+              { id: 'refuse_source', label: '不提供文件' },
+            ],
+      };
+    }
+    return {
+      q: refused
+        ? 'Without a source document we cannot extract — we will not pretend we read it. Upload a file, or keep the goal and try later?'
+        : 'Please upload the document to extract (PDF / DOCX / XLSX) first.',
+      rec: 'A ready born-digital file is required.',
+      recommended_choice_id: refused ? 'keep_goals' : 'upload_source',
+      options: refused
+        ? [
+            { id: 'upload_source', label: 'I will upload a file now' },
+            { id: 'keep_goals', label: 'Try later (keep the goal)' },
+          ]
+        : [
+            { id: 'upload_source', label: 'I will upload a file now' },
+            { id: 'refuse_source', label: 'I will not provide a file' },
+          ],
+    };
+  }
+  // transform_still / generate_motion image gate
+  if (locale === 'zh-CN') {
+    return {
+      q: refused
+        ? '没有原图就无法修图，不能改成空白生成。要上传原图，还是维持原目标稍后再试？'
+        : '请先上传要处理的原图。',
+      rec: '需要现成图片才能继续。',
+      recommended_choice_id: refused ? 'keep_goals' : 'upload_source',
+      options: refused
+        ? [
+            { id: 'upload_source', label: '我现在上传原图' },
+            { id: 'keep_goals', label: '稍后再试（目标不变）' },
+          ]
+        : [
+            { id: 'upload_source', label: '我现在上传原图' },
+            { id: 'refuse_source', label: '不提供原图' },
+          ],
+    };
+  }
+  if (locale === 'zh-TW') {
+    return {
+      q: refused
+        ? '沒有原圖就無法修圖，不能改成空白生成。要上傳原圖，還是維持原目標稍後再試？'
+        : '請先上傳要處理的原圖。',
+      rec: '需要現成圖片才能繼續。',
+      recommended_choice_id: refused ? 'keep_goals' : 'upload_source',
+      options: refused
+        ? [
+            { id: 'upload_source', label: '我現在上傳原圖' },
+            { id: 'keep_goals', label: '稍後再試（目標不變）' },
+          ]
+        : [
+            { id: 'upload_source', label: '我現在上傳原圖' },
+            { id: 'refuse_source', label: '不提供原圖' },
+          ],
+    };
+  }
+  return {
+    q: refused
+      ? 'Without a source image this edit cannot run — we will not silently switch to blank-canvas generation. Upload the original, or keep the goal and try later?'
+      : 'Please upload the original image you want enhanced first.',
+    rec: 'A ready image is required.',
+    recommended_choice_id: refused ? 'keep_goals' : 'upload_source',
+    options: refused
+      ? [
+          { id: 'upload_source', label: 'I will upload the original now' },
+          { id: 'keep_goals', label: 'Try later (keep the goal)' },
+        ]
+      : [
+          { id: 'upload_source', label: 'I will upload the original now' },
+          { id: 'refuse_source', label: 'I will not provide an image' },
+        ],
+  };
+}
+
+function stillScaleCopy(locale: Locale): FieldCopy {
+  if (locale === 'zh-CN') {
+    return {
+      q: '要几张、多大尺寸？',
+      rec: '先出 1 张即可。',
+      recommended_choice_id: '1',
+      options: [
+        { id: '1', label: '1 张图' },
+        { id: '4', label: '4 张图' },
+        { id: '2k', label: '约 2K／1 张' },
+      ],
+    };
+  }
+  if (locale === 'zh-TW') {
+    return {
+      q: '要幾張、多大尺寸？',
+      rec: '先出 1 張即可。',
+      recommended_choice_id: '1',
+      options: [
+        { id: '1', label: '1 張圖' },
+        { id: '4', label: '4 張圖' },
+        { id: '2k', label: '約 2K／1 張' },
+      ],
+    };
+  }
+  return {
+    q: 'How many images, and what size?',
+    rec: 'One image is a solid default.',
+    recommended_choice_id: '1',
+    options: [
+      { id: '1', label: '1 image' },
+      { id: '4', label: '4 images' },
+      { id: '2k', label: 'About 2K / 1 image' },
+    ],
+  };
+}
+
 function copyForField(
   field: PlannerBriefField,
   brief: SessionBrief,
@@ -316,15 +598,25 @@ function copyForField(
 ): FieldCopy {
   if (field === 'deliverable') return deliverableCopy(locale);
   if (field === 'content_topic') return contentTopicCopy(locale);
+  if (field === 'research_kind') return researchKindCopy(locale);
+  if (field === 'source_asset') return sourceAssetCopy(locale, brief);
   if (field === 'style_media') {
+    if (isDocumentBrief(brief) && brief.goals.image) {
+      return imageStyleCopy(locale);
+    }
     if (isDocumentBrief(brief)) return documentStyleMediaCopy(locale);
     if (briefIsT2i(brief) || briefIsI2i(brief) || briefIsI2v(brief)) {
       return imageStyleCopy(locale);
     }
     return documentStyleMediaCopy(locale);
   }
-  if (field === 'scale') return scaleCopy(locale, briefWantsIllustrations(brief));
-  // confirm is handled elsewhere
+  if (field === 'scale') {
+    const family = inferCapabilityFamily(brief);
+    if (family === 'generate_still' || family === 'transform_still') {
+      return stillScaleCopy(locale);
+    }
+    return scaleCopy(locale, briefWantsIllustrations(brief));
+  }
   return deliverableCopy(locale);
 }
 
@@ -332,9 +624,17 @@ function copyForField(
  * Deterministic fallback Grill for the next missing brief field.
  * Uses typed brief goals/deliverables — not user-text keyword routing.
  */
-export function buildMissingFieldGrill(brief: SessionBrief, userText: string): PlannerResult {
-  const locale = localeFromUserText(userText || brief.content_topic || '');
-  const missing = missingBriefFields(brief);
+export function buildMissingFieldGrill(
+  brief: SessionBrief,
+  userText: string,
+  assets: BriefAssetState = emptyAssetState(),
+  opts?: { localeTexts?: string[]; localeFallback?: Locale },
+): PlannerResult {
+  const locale = resolvePlannerContentLocale(
+    [userText, brief.content_topic, ...(opts?.localeTexts ?? [])],
+    opts?.localeFallback,
+  );
+  const missing = missingBriefFields(brief, assets);
   const field = (missing[0] ?? 'deliverable') as PlannerBriefField;
   const copy = copyForField(field, brief, locale);
   const allow = allowlistedChoiceIds(field, brief);
@@ -376,13 +676,15 @@ export function buildMissingFieldGrill(brief: SessionBrief, userText: string): P
 /** Drop bad options; ensure recommendation points at a surviving option id. */
 export function normalizeClarificationGrill(
   result: Extract<PlannerResult, { kind: 'need_clarification' }>,
+  sessionBrief?: SessionBrief,
+  opts?: { localeTexts?: string[]; localeFallback?: Locale },
 ): Extract<PlannerResult, { kind: 'need_clarification' }> | null {
   const field = result.brief_field;
   const briefPatch = result.brief;
   const briefForAllow: SessionBrief = {
     version: 2,
-    deliverable: briefPatch?.deliverable ?? null,
-    deliverables: briefPatch?.deliverables ?? [],
+    deliverable: briefPatch?.deliverable ?? sessionBrief?.deliverable ?? null,
+    deliverables: briefPatch?.deliverables ?? sessionBrief?.deliverables ?? [],
     goals: {
       research: false,
       text: false,
@@ -390,13 +692,16 @@ export function normalizeClarificationGrill(
       video: false,
       document: false,
       transform: false,
+      ...(sessionBrief?.goals ?? {}),
       ...(briefPatch?.goals ?? {}),
     },
-    content_topic: briefPatch?.content_topic ?? null,
-    style_media: briefPatch?.style_media ?? null,
-    scale: briefPatch?.scale ?? null,
-    constraints: briefPatch?.constraints ?? {},
-    confirmed: Boolean(briefPatch?.confirmed),
+    content_topic: briefPatch?.content_topic ?? sessionBrief?.content_topic ?? null,
+    style_media: briefPatch?.style_media ?? sessionBrief?.style_media ?? null,
+    scale: briefPatch?.scale ?? sessionBrief?.scale ?? null,
+    constraints: { ...(sessionBrief?.constraints ?? {}), ...(briefPatch?.constraints ?? {}) },
+    confirmed: Boolean(briefPatch?.confirmed ?? sessionBrief?.confirmed),
+    research_kind: briefPatch?.research_kind ?? sessionBrief?.research_kind ?? null,
+    source_refused: Boolean(briefPatch?.source_refused ?? sessionBrief?.source_refused),
   };
 
   const seen = new Set<string>();
@@ -407,24 +712,63 @@ export function normalizeClarificationGrill(
     const label = opt.label?.trim();
     if (!id || !label) continue;
     if (seen.has(id)) continue;
-    // Document style_media: strip wallpaper (wrong decision dimension)
+    // Document style_media: only illustration / visual-style ids (drop glm layout flavors).
+    if (field === 'style_media' && isDocumentBrief(briefForAllow) && allow && !allow.has(id)) {
+      continue;
+    }
     if (field === 'style_media' && isDocumentBrief(briefForAllow) && id === 'wallpaper') {
       continue;
     }
-    // If we have an allowlist and image goal blocks text-only, drop it from offer
     if (allow && field === 'style_media' && !allow.has(id) && id === 'text-only') {
       continue;
     }
-    if (allow && field && field !== 'style_media' && field !== 'content_topic' && field !== 'scale') {
-      if (!allow.has(id) && field === 'deliverable' && !allow.has(id)) {
-        // keep unknown deliverable ids only if in allowlist
-        if (!allow.has(id)) continue;
-      }
-    }
+    // Server allowlist wins — drop invented ids (literature_review, 简体 visual labels, …).
+    if (allow && field && field !== 'content_topic' && !allow.has(id)) continue;
     if (field === 'deliverable' && allow && !allow.has(id)) continue;
     seen.add(id);
     options.push({ id, label: label.slice(0, 120) });
     if (options.length >= 4) break;
+  }
+
+  if (isServerOwnedGrillField(field)) {
+    const locale = resolvePlannerContentLocale(
+      [
+        briefForAllow.content_topic,
+        result.question,
+        result.questions[0],
+        ...(opts?.localeTexts ?? []),
+      ],
+      opts?.localeFallback,
+    );
+    // Prefer zh-TW when the topic (or any brief text) is Traditional — do not
+    // follow a leaked 简体 GLM question.
+    const topicLocale = resolvePlannerContentLocale([briefForAllow.content_topic || '']);
+    const lockedLocale: Locale = topicLocale === 'zh-TW' ? 'zh-TW' : locale;
+    const copy = copyForField(field, briefForAllow, lockedLocale);
+    const allowCopy = allowlistedChoiceIds(field, briefForAllow);
+    const lockedOpts = copy.options
+      .filter((o) => allowCopy.has(o.id) || field === 'content_topic' || field === 'scale')
+      .filter((o, i, arr) => arr.findIndex((x) => x.id === o.id) === i)
+      .slice(0, 4)
+      .map((o) => ({
+        id: o.id,
+        label: o.label.slice(0, 120),
+        recommended: o.id === copy.recommended_choice_id,
+      }));
+    if (lockedOpts.length) {
+      let recommended = copy.recommended_choice_id;
+      if (!lockedOpts.some((o) => o.id === recommended)) recommended = lockedOpts[0]!.id;
+      return {
+        ...result,
+        question: copy.q,
+        questions: [copy.q],
+        recommendation: copy.rec,
+        recommended_choice_id: recommended,
+        options: lockedOpts.map((o) => ({ ...o, recommended: o.id === recommended })),
+        brief_field: field,
+        build_crew_cta: false,
+      };
+    }
   }
 
   if (options.length === 0) return null;

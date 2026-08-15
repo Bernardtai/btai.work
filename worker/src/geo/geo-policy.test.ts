@@ -112,7 +112,7 @@ describe('geo · asia_primary Gemini denylist', () => {
       normalized: ctx.normalized,
     });
     expect(suggestions.capability_class).toBe('writer');
-    expect(suggestions.suggested_worker_ids).toContain('writer.mid.deepseek-v4-flash');
+    expect(suggestions.suggested_worker_ids).toContain('writer.mid.glm-4.7-flash');
     expect(suggestions.suggested_worker_ids).not.toContain('writer.mid.gemini-3.5-flash-lite');
     expect(suggestions.suggested_worker_refs.length).toBe(suggestions.suggested_worker_ids.length);
   });
@@ -187,17 +187,17 @@ describe('geo · My Crew resolve + quote preflight', () => {
     };
   }
 
-  it('enforce + HK auto-remaps My Crew Gemini writer → DeepSeek', async () => {
+  it('enforce + HK auto-remaps My Crew Gemini writer → GLM', async () => {
     const catalog = loadSeedCatalog();
     const crew = await crewWithGeminiWriter();
     const geo = geoContextFromMockCountry('HK', 'enforce');
     const resolved = await resolveMyCrewStepsForExecution(catalog, crew, { geo });
     expect(resolved.ok).toBe(true);
     if (!resolved.ok) return;
-    expect(resolved.steps[1]?.worker_id).toBe('writer.mid.deepseek-v4-flash');
+    expect(resolved.steps[1]?.worker_id).toBe('writer.mid.glm-4.7-flash');
     expect(resolved.steps[1]?.remapped_from).toBe('writer.mid.gemini-3.5-flash-lite');
-    expect(resolved.steps[1]?.remapped_to).toBe('writer.mid.deepseek-v4-flash');
-    expect(resolved.geo_remaps?.[0]?.remapped_to).toBe('writer.mid.deepseek-v4-flash');
+    expect(resolved.steps[1]?.remapped_to).toBe('writer.mid.glm-4.7-flash');
+    expect(resolved.geo_remaps?.[0]?.remapped_to).toBe('writer.mid.glm-4.7-flash');
   });
 
   it('enforce + unknown (null) auto-remaps Gemini — asia_primary not unrestricted', async () => {
@@ -207,27 +207,27 @@ describe('geo · My Crew resolve + quote preflight', () => {
     const resolved = await resolveMyCrewStepsForExecution(catalog, crew, { geo });
     expect(resolved.ok).toBe(true);
     if (!resolved.ok) return;
-    expect(resolved.steps[1]?.worker_id).toBe('writer.mid.deepseek-v4-flash');
+    expect(resolved.steps[1]?.worker_id).toBe('writer.mid.glm-4.7-flash');
     expect(resolved.steps[1]?.remapped_from).toBe('writer.mid.gemini-3.5-flash-lite');
   });
 
-  it('pickBestGeoReplacement prefers asia-safe DeepSeek writer for Gemini', async () => {
+  it('pickBestGeoReplacement prefers asia-safe GLM writer for Gemini', async () => {
     const catalog = loadSeedCatalog();
     const ctx = geoContextFromMockCountry('HK', 'enforce');
-    const asiaWriterRef = await opaqueWorkerRef('writer.mid.deepseek-v4-flash');
+    const asiaWriterRef = await opaqueWorkerRef('writer.mid.glm-4.7-flash');
     const best = pickBestGeoReplacement({
       deniedWorkerId: 'writer.mid.gemini-3.5-flash-lite',
       workers: catalog.workers ?? [],
       normalized: ctx.normalized,
     });
-    expect(best?.id).toBe('writer.mid.deepseek-v4-flash');
+    expect(best?.id).toBe('writer.mid.glm-4.7-flash');
     const suggestions = await suggestGeoReplacements({
       deniedWorkerId: 'writer.mid.gemini-3.5-flash-lite',
       workers: catalog.workers ?? [],
       normalized: ctx.normalized,
     });
     expect(suggestions.capability_class).toBe('writer');
-    expect(suggestions.suggested_worker_ids).toContain('writer.mid.deepseek-v4-flash');
+    expect(suggestions.suggested_worker_ids).toContain('writer.mid.glm-4.7-flash');
     expect(suggestions.suggested_worker_refs).toContain(asiaWriterRef);
     expect(suggestions.suggested_worker_ids).not.toContain('writer.mid.gemini-3.5-flash-lite');
   });
@@ -339,26 +339,27 @@ describe('geo · per-worker geo_profile coverage', () => {
     }
   });
 
-  it('Gemini writer profile is not asia_safe; DeepSeek writer is', () => {
+  it('Gemini writer profile is not asia_safe; GLM writer is', () => {
     const catalog = loadSeedCatalog();
     const gemini = catalog.workers.find((w) => w.id === 'writer.mid.gemini-3.5-flash-lite')!;
-    const deepseek = catalog.workers.find((w) => w.id === 'writer.mid.deepseek-v4-flash')!;
+    const glm = catalog.workers.find((w) => w.id === 'writer.mid.glm-4.7-flash')!;
     expect(resolveWorkerGeoProfile(gemini).asia_safe).toBe(false);
     expect(resolveWorkerGeoProfile(gemini).allow_market_tiers).toEqual(['other_known']);
-    expect(resolveWorkerGeoProfile(gemini).preferred_replacement_family).toBe('deepseek');
-    expect(resolveWorkerGeoProfile(deepseek).asia_safe).toBe(true);
-    expect(resolveWorkerGeoProfile(deepseek).allow_market_tiers).toContain('asia_primary');
+    expect(resolveWorkerGeoProfile(gemini).preferred_replacement_family).toBe('glm');
+    expect(resolveWorkerGeoProfile(glm).asia_safe).toBe(true);
+    expect(resolveWorkerGeoProfile(glm).allow_market_tiers).toContain('asia_primary');
   });
 });
 
 describe('geo · Official Quote pre-quote remap (HK)', () => {
-  it('structured-pdf-studio remaps Gemini writer → DeepSeek under enforce+HK', async () => {
+  it('structured-pdf-studio already uses asia-safe GLM writer under enforce+HK', async () => {
     const catalog = loadSeedCatalog();
     const geo = geoContextFromMockCountry('HK', 'enforce');
     const base = computeQuote('crew', 'official.structured-pdf-studio', { text: 'hello' }, catalog);
     const before = (base.execution_snapshot as { crew_steps: Array<{ worker_id: string }> })
       .crew_steps;
-    expect(before.some((s) => s.worker_id.includes('gemini'))).toBe(true);
+    expect(before.some((s) => s.worker_id === 'writer.mid.glm-4.7-flash')).toBe(true);
+    expect(before.some((s) => s.worker_id.includes('gemini'))).toBe(false);
 
     const remapped = await applyGeoRemapToOfficialQuote(
       catalog,
@@ -369,9 +370,7 @@ describe('geo · Official Quote pre-quote remap (HK)', () => {
     );
     expect(remapped.ok).toBe(true);
     if (!remapped.ok) return;
-    expect(remapped.geo_remaps.length).toBeGreaterThan(0);
-    expect(remapped.geo_remaps[0]?.remapped_from).toBe('writer.mid.gemini-3.5-flash-lite');
-    expect(remapped.geo_remaps[0]?.remapped_to).toBe('writer.mid.deepseek-v4-flash');
+    expect(remapped.geo_remaps.length).toBe(0);
     const after = (
       remapped.computation.execution_snapshot as {
         crew_steps: Array<{ worker_id: string; remapped_from?: string }>;
@@ -379,11 +378,8 @@ describe('geo · Official Quote pre-quote remap (HK)', () => {
         requires_requote?: boolean;
       }
     );
-    expect(after.crew_steps.some((s) => s.worker_id === 'writer.mid.deepseek-v4-flash')).toBe(
-      true,
-    );
-    expect(after.crew_steps.some((s) => s.worker_id.includes('gemini'))).toBe(false);
-    expect(after.requires_requote).toBe(true);
+    expect(after.crew_steps.some((s) => s.worker_id === 'writer.mid.glm-4.7-flash')).toBe(true);
+    expect(after.requires_requote).toBeFalsy();
   });
 
   it('shadow + HK does not remap Official PDF crew', async () => {
@@ -403,7 +399,7 @@ describe('geo · Official Quote pre-quote remap (HK)', () => {
     const steps = (
       remapped.computation.execution_snapshot as { crew_steps: Array<{ worker_id: string }> }
     ).crew_steps;
-    expect(steps.some((s) => s.worker_id === 'writer.mid.gemini-3.5-flash-lite')).toBe(true);
+    expect(steps.some((s) => s.worker_id === 'writer.mid.glm-4.7-flash')).toBe(true);
   });
 
   it('US other_known keeps Gemini on Official PDF crew', async () => {
@@ -423,10 +419,10 @@ describe('geo · Official Quote pre-quote remap (HK)', () => {
     const steps = (
       remapped.computation.execution_snapshot as { crew_steps: Array<{ worker_id: string }> }
     ).crew_steps;
-    expect(steps.some((s) => s.worker_id === 'writer.mid.gemini-3.5-flash-lite')).toBe(true);
+    expect(steps.some((s) => s.worker_id === 'writer.mid.glm-4.7-flash')).toBe(true);
   });
 
-  it('idea-to-video remaps Gemini writer but keeps asia-safe Seedance/Seedream', async () => {
+  it('idea-to-video uses GLM text workers and keeps asia-safe Seedance/Seedream', async () => {
     const catalog = loadSeedCatalog();
     const geo = geoContextFromMockCountry('HK', 'enforce');
     const base = computeQuote('crew', 'official.idea-to-video-concept', { text: 'snow' }, catalog);
@@ -442,7 +438,7 @@ describe('geo · Official Quote pre-quote remap (HK)', () => {
     const ids = (
       remapped.computation.execution_snapshot as { crew_steps: Array<{ worker_id: string }> }
     ).crew_steps.map((s) => s.worker_id);
-    expect(ids).toContain('writer.mid.deepseek-v4-flash');
+    expect(ids).toContain('writer.mid.glm-4.7-flash');
     expect(ids).toContain('graphic_designer.junior.seedream-5.0-lite');
     expect(ids).toContain('animator.mid.seedance-2.0-fast');
     expect(ids.some((id) => id.includes('gemini'))).toBe(false);
@@ -462,7 +458,12 @@ describe('geo · Official Quote pre-quote remap (HK)', () => {
     );
     expect(remapped.ok).toBe(true);
     if (!remapped.ok) return;
-    expect(remapped.geo_remaps[0]?.remapped_to).toBe('writer.mid.deepseek-v4-flash');
+    expect(remapped.geo_remaps.length).toBe(0);
+    expect(
+      (remapped.computation.execution_snapshot as { crew_steps: Array<{ worker_id: string }> }).crew_steps.some(
+        (s) => s.worker_id === 'writer.mid.glm-4.7-flash',
+      ),
+    ).toBe(true);
   });
 });
 

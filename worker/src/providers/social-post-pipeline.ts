@@ -7,6 +7,12 @@
 import { createOpenRouterTextProvider } from './text/openrouter';
 import { createRunwareTextProvider } from './text/runware';
 import {
+  completeCatalogText,
+  hasCatalogTextBindings,
+} from './text/catalog-text';
+import type { PipelineTextProviderOptions } from './text/pipeline-text-options';
+import { withOfficialTextGuardrails, OFFICIAL_TEXT_MAX_OUTPUT_TOKENS } from './text/official-text-rules';
+import {
   createRunwareClient,
   resolveSeedreamImageSize,
   uuidFromSeed,
@@ -14,6 +20,7 @@ import {
 import type { ProviderUsage } from './registry';
 import type { TextInferenceCompletion } from './text/types';
 
+/** Legacy fallback when bindings not provided. */
 const RUNWARE_WRITER_MODEL = 'deepseek:v4@flash';
 const OPENROUTER_WRITER_MODEL = 'google/gemini-3.5-flash-lite';
 const IMAGE_MODEL = 'bytedance:seedream@5.0-lite';
@@ -23,12 +30,9 @@ export const SOCIAL_POST_IMAGE_COUNT = 3;
 const TEXT_USD_PER_M_INPUT = 0.076;
 const TEXT_USD_PER_M_OUTPUT = 0.153;
 
-export interface SocialPostPipelineInput {
+export interface SocialPostPipelineInput extends PipelineTextProviderOptions {
   text?: string;
-  openRouterApiKey?: string;
-  runwareApiKey?: string;
   taskId?: string;
-  fetchImpl?: typeof fetch;
   maxProviderUsd?: number;
   spentProviderUsd?: number;
   /** Override image count for tests (≤ SOCIAL_POST_IMAGE_COUNT). */
@@ -75,7 +79,7 @@ Rules:
   (same fields)
   ## Post 3
   (same fields)
-- Keep tone friendly and on-brand. Language matches the brief (default English).
+- Keep tone friendly and on-brand. Language matches the brief (Traditional Chinese stays zh-TW; default English if mixed/unknown).
 - Do not claim live metrics, ratings, or popularity. Do not invent real celebrity/trademark endorsements.
 
 Brief:
@@ -86,9 +90,28 @@ async function completeWriter(input: SocialPostPipelineInput, brief: string): Pr
   written: TextInferenceCompletion;
   provider: string;
 }> {
-  const systemPrompt =
-    'Write social post packs in Markdown. No model names. No fake engagement metrics.';
+  const systemPrompt = withOfficialTextGuardrails(
+    'Write social post packs in Markdown. No model names. No fake engagement metrics.',
+  );
   const messages = [{ role: 'user' as const, content: buildWriterPrompt(brief) }];
+  const bindings = input.textBindings ?? input.writerBindings;
+
+  if (hasCatalogTextBindings(bindings)) {
+    const written = await completeCatalogText({
+      bindings: bindings!,
+      systemPrompt,
+      messages,
+      maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
+      temperature: 0.5,
+      openRouterApiKey: input.openRouterApiKey,
+      runwareApiKey: input.runwareApiKey,
+      workersAi: input.workersAi,
+      workersAiInferenceMode: input.workersAiInferenceMode,
+      fetchImpl: input.fetchImpl,
+      referer: input.referer,
+    });
+    return { written, provider: written.provider };
+  }
 
   if (input.runwareApiKey) {
     const rw = createRunwareTextProvider({
@@ -100,7 +123,7 @@ async function completeWriter(input: SocialPostPipelineInput, brief: string): Pr
         model: RUNWARE_WRITER_MODEL,
         systemPrompt,
         messages,
-        maxOutputTokens: 1800,
+        maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
         temperature: 0.5,
       }),
       provider: 'runware',
@@ -116,7 +139,7 @@ async function completeWriter(input: SocialPostPipelineInput, brief: string): Pr
         model: OPENROUTER_WRITER_MODEL,
         systemPrompt,
         messages,
-        maxOutputTokens: 1800,
+        maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
         temperature: 0.5,
       }),
       provider: 'openrouter',

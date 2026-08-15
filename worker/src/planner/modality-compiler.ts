@@ -1,4 +1,6 @@
+import { inferCapabilityFamily, workerBudgetFor } from './capability-family';
 import {
+  buildDeterministicConvertCrewPlan,
   buildDeterministicI2iCrewPlan,
   buildDeterministicI2vCrewPlan,
   buildDeterministicPdfCrewPlanResult,
@@ -97,8 +99,19 @@ export function compileSemanticSkeleton(
         };
   }
 
-  // Image transform / I2I — typed goals only (no language keyword routing).
+  // Image transform — crop/convert is a single local converter; restyle stays I2I editor.
   if (brief.goals.transform && wantsImage && !wantsDocument && !wantsVideo) {
+    const family = inferCapabilityFamily(brief) ?? 'transform_still';
+    const budget = workerBudgetFor(family, brief);
+    if (budget.roles.length === 1 && budget.roles[0] === 'image_converter') {
+      const plan = buildDeterministicConvertCrewPlan(summary, allowlist, { brief });
+      return plan
+        ? { kind: 'skeleton', plan }
+        : {
+            kind: 'capability_gap',
+            message: 'No healthy runtime-ready image converter can cover this crop/convert request.',
+          };
+    }
     const plan = buildDeterministicI2iCrewPlan(summary, allowlist, { brief });
     return plan
       ? { kind: 'skeleton', plan }

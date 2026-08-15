@@ -6,11 +6,22 @@
 
 import { createOpenRouterTextProvider } from './text/openrouter';
 import { createRunwareTextProvider } from './text/runware';
+import {
+  completeCatalogText,
+  hasCatalogTextBindings,
+} from './text/catalog-text';
+import type { PipelineTextProviderOptions } from './text/pipeline-text-options';
+import { withOfficialTextGuardrails, withDocumentIrGuardrails, OFFICIAL_TEXT_MAX_OUTPUT_TOKENS } from './text/official-text-rules';
 import type { ProviderUsage } from './registry';
 import type { TextInferenceCompletion } from './text/types';
-import { manifestFromMarkdown } from '../skills/document-manifest';
+import {
+  resolveWriterDocument,
+  manifestFromDocumentIR,
+  markdownToDocumentIR,
+} from '../skills/document-ir';
 import { assembleMarkdownToDocx } from '../skills/handlers/docx-from-markdown';
 
+/** Legacy fallback when bindings not provided. */
 const RUNWARE_TEXT_MODEL = 'deepseek:v4@flash';
 const OPENROUTER_WRITER_MODEL = 'google/gemini-3.5-flash-lite';
 const OPENROUTER_QI_MODEL = 'deepseek/deepseek-v4-flash-0731';
@@ -18,12 +29,9 @@ const OPENROUTER_QI_MODEL = 'deepseek/deepseek-v4-flash-0731';
 const TEXT_USD_PER_M_INPUT = 0.076;
 const TEXT_USD_PER_M_OUTPUT = 0.153;
 
-export interface QaBriefPipelineInput {
+export interface QaBriefPipelineInput extends PipelineTextProviderOptions {
   text?: string;
-  openRouterApiKey?: string;
-  runwareApiKey?: string;
   taskId?: string;
-  fetchImpl?: typeof fetch;
   maxProviderUsd?: number;
   spentProviderUsd?: number;
 }
@@ -49,22 +57,11 @@ function estimateTextUsd(inputTokens: number, outputTokens: number): number {
 }
 
 function buildWriterPrompt(userDraft: string): string {
-  return `You are a professional brief writer. Turn the user's draft notes into a structured product brief in Markdown.
+  return `You are a professional brief writer. Turn the user's draft notes into a DocumentIR JSON product brief.
 
-Rules:
-- Output Markdown only (no code fences, no AI meta, no model/provider names).
-- Required sections:
-  # Title
-  ## Goal
-  ## Audience
-  ## Requirements
-  ## Constraints
-  ## Facts
-  ## Assumptions
-  ## Open questions
-- Keep Facts vs Assumptions clearly separated. Do not invent live metrics, ratings, or web-search claims.
-- Language matches the draft (default English).
-- Length: concise (about 400–900 words).
+Required heading level-2 sections: Goal, Audience, Requirements, Constraints, Facts, Assumptions, Open questions.
+Keep Facts vs Assumptions clearly separated. Do not invent live metrics, ratings, or web-search claims.
+Put off-topic requests in dropped. Put missing facts in unknowns.
 
 User draft:
 ${userDraft}`;
@@ -104,6 +101,26 @@ async function completeText(
   },
 ): Promise<{ written: TextInferenceCompletion; provider: string }> {
   const messages = [{ role: 'user' as const, content: opts.userContent }];
+  const bindings = opts.preferQiModel
+    ? (input.qiBindings ?? input.textBindings)
+    : (input.writerBindings ?? input.textBindings);
+
+  if (hasCatalogTextBindings(bindings)) {
+    const written = await completeCatalogText({
+      bindings: bindings!,
+      systemPrompt: opts.systemPrompt,
+      messages,
+      maxOutputTokens: opts.maxOutputTokens ?? OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
+      temperature: opts.preferQiModel ? 0.2 : 0.4,
+      openRouterApiKey: input.openRouterApiKey,
+      runwareApiKey: input.runwareApiKey,
+      workersAi: input.workersAi,
+      workersAiInferenceMode: input.workersAiInferenceMode,
+      fetchImpl: input.fetchImpl,
+      referer: input.referer,
+    });
+    return { written, provider: written.provider };
+  }
 
   if (input.runwareApiKey) {
     const rw = createRunwareTextProvider({
@@ -115,7 +132,7 @@ async function completeText(
         model: RUNWARE_TEXT_MODEL,
         systemPrompt: opts.systemPrompt,
         messages,
-        maxOutputTokens: opts.maxOutputTokens ?? 1600,
+        maxOutputTokens: opts.maxOutputTokens ?? OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
         temperature: opts.preferQiModel ? 0.2 : 0.4,
       }),
       provider: 'runware',
@@ -131,7 +148,7 @@ async function completeText(
         model: opts.preferQiModel ? OPENROUTER_QI_MODEL : OPENROUTER_WRITER_MODEL,
         systemPrompt: opts.systemPrompt,
         messages,
-        maxOutputTokens: opts.maxOutputTokens ?? 1600,
+        maxOutputTokens: opts.maxOutputTokens ?? OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
         temperature: opts.preferQiModel ? 0.2 : 0.4,
       }),
       provider: 'openrouter',
@@ -180,27 +197,32 @@ export async function runQaBriefPipeline(
     'Draft product brief for a fictional neighborhood cafe autumn launch. Audience: local regulars. Goal: weekend foot traffic. Constraints: no paid ads.';
 
   const writer = await completeText(input, {
-    systemPrompt:
-      'Write structured product briefs in Markdown. Separate Facts from Assumptions. No model names. No fake metrics.',
+    systemPrompt: withDocumentIrGuardrails(
+      'Write structured product briefs as DocumentIR JSON. Separate Facts from Assumptions. No model names. No fake metrics.',
+    ),
     userContent: buildWriterPrompt(userDraft),
     preferQiModel: false,
-    maxOutputTokens: 1800,
+    maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
   });
-  const draft = writer.written.text?.trim();
-  if (!draft || draft.length < 120) throw new Error('QA_BRIEF_DRAFT_EMPTY');
+  const rawDraft = writer.written.text?.trim();
+  if (!rawDraft || rawDraft.length < 40) throw new Error('QA_BRIEF_DRAFT_EMPTY');
+  const draftResolved = resolveWriterDocument(rawDraft, { title: 'Product Brief', locale: 'en' });
+  const draft = draftResolved.markdown;
+  if (draft.length < 40) throw new Error('QA_BRIEF_DRAFT_EMPTY');
   let costUsd =
     writer.written.costUsd ??
     estimateTextUsd(
       writer.written.inputTokens ?? Math.ceil(userDraft.length / 4),
-      writer.written.outputTokens ?? Math.ceil(draft.length / 4),
+      writer.written.outputTokens ?? Math.ceil(rawDraft.length / 4),
     );
 
   const qi = await completeText(input, {
-    systemPrompt:
+    systemPrompt: withOfficialTextGuardrails(
       'You are a Quality Inspector. Emit structured QA checklists only. Never rewrite the brief as the author. No model names.',
+    ),
     userContent: buildQiPrompt(draft),
     preferQiModel: true,
-    maxOutputTokens: 1400,
+    maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
   });
   const checklist = qi.written.text?.trim();
   if (!checklist || checklist.length < 80) throw new Error('QA_BRIEF_CHECKLIST_EMPTY');
@@ -225,12 +247,11 @@ export async function runQaBriefPipeline(
     checklist,
   ].join('\n');
 
-  const docxBytes = assembleMarkdownToDocx(
-    manifestFromMarkdown(packMarkdown, {
-      title: 'QA-Polished Brief Pack',
-      locale: 'en',
-    }),
-  );
+  const packIr = markdownToDocumentIR(packMarkdown, {
+    title: 'QA-Polished Brief Pack',
+    locale: 'en',
+  });
+  const docxBytes = assembleMarkdownToDocx(manifestFromDocumentIR(packIr));
   if (docxBytes[0] !== 0x50 || docxBytes[1] !== 0x4b) {
     throw new Error('QA_BRIEF_DOCX_INVALID');
   }
@@ -323,9 +344,11 @@ Neighborhood regulars and nearby remote workers.
 `;
 
   const packMarkdown = `${draft}\n\n---\n\n${checklist}`;
-  const docxBytes = assembleMarkdownToDocx(
-    manifestFromMarkdown(packMarkdown, { title: 'QA-Polished Brief Pack', locale: 'en' }),
-  );
+  const packIr = markdownToDocumentIR(packMarkdown, {
+    title: 'QA-Polished Brief Pack',
+    locale: 'en',
+  });
+  const docxBytes = assembleMarkdownToDocx(manifestFromDocumentIR(packIr));
 
   return {
     draft_markdown: draft,

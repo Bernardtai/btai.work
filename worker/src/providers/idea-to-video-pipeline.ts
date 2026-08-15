@@ -1,11 +1,18 @@
 /**
  * Live Idea-to-Video Concept pipeline:
- * Runware DeepSeek brief + shot plan → Seedream style frame → Seedance I2V 5s.
+ * text brief + shot plan → Seedream style frame → Seedance I2V 5s.
  * Not pure T2V. Default silent (no video_processor BGM).
+ * Text steps prefer Quote bindings (workers-ai) when provided; media stays Runware.
  */
 
 import { createOpenRouterTextProvider } from './text/openrouter';
 import { createRunwareTextProvider } from './text/runware';
+import {
+  completeCatalogText,
+  hasCatalogTextBindings,
+} from './text/catalog-text';
+import type { PipelineTextProviderOptions } from './text/pipeline-text-options';
+import { withOfficialTextGuardrails } from './text/official-text-rules';
 import {
   bytesToDataUrl,
   createRunwareClient,
@@ -15,6 +22,7 @@ import {
 import type { IdeaToVideoIntermediate, ProviderUsage } from './registry';
 import type { TextInferenceCompletion, TextInferenceProvider } from './text/types';
 
+/** Legacy fallback when bindings not provided. */
 const RUNWARE_TEXT_MODEL = 'deepseek:v4@flash';
 const OPENROUTER_RESEARCHER = 'deepseek/deepseek-v4-flash-0731';
 const OPENROUTER_WRITER = 'google/gemini-3.5-flash-lite';
@@ -28,13 +36,10 @@ const TEXT_USD_PER_M_OUTPUT = 0.153;
 const IMAGE_JUNIOR_USD_CEILING = 0.03;
 const VIDEO_MID_USD_PER_SEC = 0.06;
 
-export interface IdeaToVideoPipelineInput {
+export interface IdeaToVideoPipelineInput extends PipelineTextProviderOptions {
   text?: string;
-  openRouterApiKey?: string;
-  runwareApiKey?: string;
   taskId?: string;
   userId?: string;
-  fetchImpl?: typeof fetch;
   maxProviderUsd?: number;
   spentProviderUsd?: number;
 }
@@ -92,6 +97,49 @@ function resolveTextProvider(input: IdeaToVideoPipelineInput): {
   throw new Error('TEXT_PROVIDER_KEY_MISSING');
 }
 
+async function completeIdeaText(
+  input: IdeaToVideoPipelineInput,
+  role: 'researcher' | 'writer',
+  opts: {
+    systemPrompt: string;
+    userContent: string;
+    maxOutputTokens: number;
+    temperature: number;
+  },
+): Promise<{ written: TextInferenceCompletion; provider: string }> {
+  const bindings =
+    role === 'researcher'
+      ? (input.researcherBindings ?? input.textBindings)
+      : (input.writerBindings ?? input.textBindings);
+
+  if (hasCatalogTextBindings(bindings)) {
+    const written = await completeCatalogText({
+      bindings: bindings!,
+      systemPrompt: opts.systemPrompt,
+      messages: [{ role: 'user', content: opts.userContent }],
+      maxOutputTokens: opts.maxOutputTokens,
+      temperature: opts.temperature,
+      openRouterApiKey: input.openRouterApiKey,
+      runwareApiKey: input.runwareApiKey,
+      workersAi: input.workersAi,
+      workersAiInferenceMode: input.workersAiInferenceMode,
+      fetchImpl: input.fetchImpl,
+      referer: input.referer,
+    });
+    return { written, provider: written.provider };
+  }
+
+  const text = resolveTextProvider(input);
+  const written = await text.provider.complete({
+    model: text.modelFor(role),
+    systemPrompt: opts.systemPrompt,
+    messages: [{ role: 'user', content: opts.userContent }],
+    maxOutputTokens: opts.maxOutputTokens,
+    temperature: opts.temperature,
+  });
+  return { written, provider: text.label };
+}
+
 export async function runIdeaToVideoLivePipeline(
   input: IdeaToVideoPipelineInput,
 ): Promise<IdeaToVideoPipelineResult> {
@@ -115,7 +163,6 @@ export async function runIdeaToVideoLivePipeline(
     );
   }
 
-  const text = resolveTextProvider(input);
   const rw = createRunwareClient({
     apiKey: input.runwareApiKey,
     fetchImpl: input.fetchImpl,
@@ -123,52 +170,46 @@ export async function runIdeaToVideoLivePipeline(
 
   let openrouterEst = 0;
   let runwareCost = 0;
+  let workersAiCost = 0;
   let inputTokens = 0;
   let outputTokens = 0;
+  let textProviderLabel = 'local';
 
-  const addTextCost = (res: TextInferenceCompletion) => {
+  const addTextCost = (res: TextInferenceCompletion, provider: string) => {
     inputTokens += res.inputTokens ?? 400;
     outputTokens += res.outputTokens ?? 500;
     const c = res.costUsd ?? estimateTextUsd(res.inputTokens ?? 400, res.outputTokens ?? 500);
-    if (text.label === 'runware') runwareCost += c;
+    textProviderLabel = provider;
+    if (provider === 'runware') runwareCost += c;
+    else if (provider === 'workers-ai') workersAiCost += c;
     else openrouterEst += c;
   };
 
-  const briefRes = await text.provider.complete({
-    model: text.modelFor('researcher'),
-    systemPrompt:
-      'You write short creative briefs for a 5-second concept clip. Markdown only. No model names.',
-    messages: [
-      {
-        role: 'user',
-        content: `Create a creative brief (Markdown) for a single-shot ~5s concept video from this idea. Include: idea restatement, mood/style keywords, what must appear in the style frame, and what motion the I2V should show. No multi-shot, no narration, no logos.\n\nIdea:\n${idea}`,
-      },
-    ],
+  const briefOut = await completeIdeaText(input, 'researcher', {
+    systemPrompt: withOfficialTextGuardrails(
+      'You write short creative briefs for a 5-second concept clip. Markdown only. No model names. Match the idea language (zh-TW stays Traditional).',
+    ),
+    userContent: `Create a creative brief (Markdown) for a single-shot ~5s concept video from this idea. Include: idea restatement, mood/style keywords, what must appear in the style frame, and what motion the I2V should show. No multi-shot, no narration, no logos.\n\nIdea:\n${idea}`,
     maxOutputTokens: 900,
     temperature: 0.5,
   });
-  const brief = stripFences(briefRes.text);
-  addTextCost(briefRes);
+  const brief = stripFences(briefOut.written.text);
+  addTextCost(briefOut.written, briefOut.provider);
 
-  const shotRes = await text.provider.complete({
-    model: text.modelFor('writer'),
-    systemPrompt:
-      'You write a single-shot plan for I2V. Markdown only. Include camera, subject, motion, continuity (first frame = style frame). No model names.',
-    messages: [
-      {
-        role: 'user',
-        content: `From this creative brief, write a single-shot plan and a concise motion prompt for image-to-video (5s, 480p). Also include one style-frame T2I prompt (no readable text in image).\n\nBrief:\n${brief}`,
-      },
-    ],
+  const shotOut = await completeIdeaText(input, 'writer', {
+    systemPrompt: withOfficialTextGuardrails(
+      'You write a single-shot plan for I2V. Markdown only. Include camera, subject, motion, continuity (first frame = style frame). No model names. Match the brief language.',
+    ),
+    userContent: `From this creative brief, write a single-shot plan and a concise motion prompt for image-to-video (5s, 480p). Also include one style-frame T2I prompt (no readable text in image).\n\nBrief:\n${brief}`,
     maxOutputTokens: 900,
     temperature: 0.4,
   });
-  const shotPlan = stripFences(shotRes.text);
-  addTextCost(shotRes);
+  const shotPlan = stripFences(shotOut.written.text);
+  addTextCost(shotOut.written, shotOut.provider);
 
-  if (spent + openrouterEst + runwareCost + mediaCeiling > maxUsd) {
+  if (spent + openrouterEst + runwareCost + workersAiCost + mediaCeiling > maxUsd) {
     throw new Error(
-      `PROVIDER_BUDGET_EXCEEDED:after_text=${(openrouterEst + runwareCost).toFixed(4)}`,
+      `PROVIDER_BUDGET_EXCEEDED:after_text=${(openrouterEst + runwareCost + workersAiCost).toFixed(4)}`,
     );
   }
 
@@ -259,7 +300,7 @@ export async function runIdeaToVideoLivePipeline(
     },
   ];
 
-  const providerCost = openrouterEst + runwareCost;
+  const providerCost = openrouterEst + runwareCost + workersAiCost;
   const actualCredits = Math.round(
     Math.max(500, Math.ceil((inputTokens + outputTokens) / 8)) + 4000 + 50_000,
   );
@@ -268,7 +309,12 @@ export async function runIdeaToVideoLivePipeline(
     artifact_key: `${prefix}/concept.mp4`,
     artifact_bytes: video.bytes,
     usage: {
-      provider: text.label === 'runware' ? 'runware' : 'openrouter+runware',
+      provider:
+        textProviderLabel === 'runware'
+          ? 'runware'
+          : textProviderLabel === 'workers-ai'
+            ? 'workers-ai+runware'
+            : 'openrouter+runware',
       model_route: 'video.mid',
       input_tokens: inputTokens,
       output_tokens: outputTokens,

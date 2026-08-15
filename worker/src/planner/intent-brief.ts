@@ -116,6 +116,7 @@ function asConstraints(raw: unknown, base: BriefConstraints = {}): BriefConstrai
     duration: asTrimmed(c.duration, 40) ?? base.duration ?? null,
     image_count: asTrimmed(c.image_count, 40) ?? base.image_count ?? null,
     format: asTrimmed(c.format, 40) ?? base.format ?? null,
+    aspect: asTrimmed(c.aspect, 40) ?? base.aspect ?? null,
   };
 }
 
@@ -159,6 +160,8 @@ export function computeIntentUnknowns(brief: IntentBrief): string[] {
     scale: brief.scale,
     constraints: brief.constraints,
     confirmed: false,
+    research_kind: null,
+    source_refused: false,
   };
   const imageOrVideoModality =
     briefIsT2i(asSession) || briefIsI2i(asSession) || briefIsI2v(asSession);

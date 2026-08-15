@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { splitViewContainerClass } from './ChatSplitView';
+import { chatWorkspaceClass, splitViewContainerClass } from './ChatSplitView';
+
+describe('chatWorkspaceClass', () => {
+  it('returns desktop workspace class on desktop', () => {
+    expect(chatWorkspaceClass({ isDesktop: true })).toContain('chat-workspace--desktop');
+  });
+
+  it('returns mobile workspace class on mobile', () => {
+    expect(chatWorkspaceClass({ isDesktop: false })).toContain('chat-workspace--mobile');
+  });
+});
 
 describe('ChatSplitView', () => {
   it('returns desktop split container class when run is running', () => {
@@ -29,12 +39,12 @@ describe('ChatSplitView', () => {
     expect(cls).toContain('lg:grid-cols-2');
   });
 
-  it('does NOT return split container when run is idle', () => {
+  it('returns desktop split container when run is idle (workspace always reserved)', () => {
     const cls = splitViewContainerClass({
       runStatus: 'idle',
       isDesktop: true,
     });
-    expect(cls).not.toContain('lg:grid-cols-2');
+    expect(cls).toContain('lg:grid-cols-2');
   });
 
   it('does NOT return split container on mobile even when run is active', () => {

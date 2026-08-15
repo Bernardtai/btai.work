@@ -1,12 +1,14 @@
 /**
- * Fixed Planner routing: OpenRouter primary → Runware fallback.
+ * Fixed Planner routing: Workers AI (glm) primary → Runware DeepSeek fallback.
  * Max 2 provider network calls per operation. No third repair / autonomous loop.
+ * OpenRouter is NOT used for Assistant planner (Cloudflare-first).
  */
 
 import type {
   PlannerAttemptOutcome,
   TextInferenceProvider,
   TextInferenceRequest,
+  TextProviderName,
 } from '../providers/text/types';
 import {
   PLANNER_ATTEMPT_TIMEOUT_MS,
@@ -27,7 +29,7 @@ import {
 } from './types';
 
 export type PlannerRouteBinding = {
-  provider: 'openrouter' | 'runware';
+  provider: TextProviderName;
   provider_model_id: string;
   adapter: TextInferenceProvider;
 };
@@ -61,7 +63,7 @@ export type StructuredCompleteSuccess<T> = {
   ok: true;
   value: T;
   attempts: PlannerAttemptRecord[];
-  provider: 'openrouter' | 'runware';
+  provider: TextProviderName;
   model: string;
 };
 
@@ -148,6 +150,7 @@ export function createPlannerRouter(options: PlannerRouterOptions) {
           temperature: input.temperature ?? 0.2,
           jsonSchema: input.jsonSchema ?? { type: 'object' },
           signal,
+          ...(input.operation === 'turn' ? { enableThinking: false } : {}),
         };
 
         let outcome: PlannerAttemptOutcome = 'network_error';
@@ -242,5 +245,7 @@ export function createPlannerRouter(options: PlannerRouterOptions) {
 
 export type PlannerRouter = ReturnType<typeof createPlannerRouter>;
 
+/** @deprecated Alias — primary is now Workers AI `@cf/…`, not OpenRouter. */
 export const DEFAULT_PLANNER_OPENROUTER_MODEL = PLANNER_PRIMARY_MODEL;
+export const DEFAULT_PLANNER_WORKERS_AI_MODEL = PLANNER_PRIMARY_MODEL;
 export const DEFAULT_PLANNER_RUNWARE_MODEL = PLANNER_RUNWARE_MODEL;

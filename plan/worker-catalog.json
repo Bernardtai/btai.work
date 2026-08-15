@@ -1,12 +1,13 @@
 {
   "$schema": "btai.work/worker-catalog/v1",
-  "catalog_version": "2026-08-03-markets-ui-v12",
+  "catalog_version": "2026-08-14-workers-ai-glm-v1",
   "provider": "runware",
   "providers": [
     "runware",
-    "openrouter"
+    "openrouter",
+    "workers-ai"
   ],
-  "provider_note": "2026-08-01-assistant-orchestration-v2: negation-first brief; capability writer pick; role-specific prompts; document_assembler embed_images runtime-aligned; quality_inspector renamed away from 文員 collision.",
+  "provider_note": "2026-08-01-assistant-orchestration-v2: negation-first brief; capability writer pick; role-specific prompts; document_assembler embed_images runtime-aligned; quality_inspector renamed away from 文員 collision. | 2026-08-14: add workers-ai provider; seed glm-4.7-flash Cloudflare-hosted workers (official text default).",
   "roster_doc": "plan/worker-roster.md",
   "v0_roster_ids": [
     "quality_inspector.junior.deepseek-v4-flash",
@@ -830,6 +831,48 @@
       "legacy_price_profile_key": "image_outpaint",
       "formula": "credits_per_unit = round2(usd_per_unit × 2 × (1_000_000/12)); basis = max-cost provider",
       "cost_basis_usd_per_unit": 0.2
+    },
+    "text.glm-4.7-flash.input": {
+      "unit": "token",
+      "credits_per_unit_block": 10,
+      "unit_block_size": 1000,
+      "markup_baked_in": true,
+      "basis": "max_provider_cost_x2",
+      "provisional": false,
+      "note": "Workers AI @cf/zai-org/glm-4.7-flash $0.06/M prompt; → 10.00 Credits / 1k (2026-08-14 CF pricing)",
+      "formula": "credits_per_1k = round2(usd_per_m × 2 × (1_000_000/12) / 1000); basis = max-cost provider",
+      "cost_basis_usd_per_m": 0.06
+    },
+    "text.glm-4.7-flash.output": {
+      "unit": "token",
+      "credits_per_unit_block": 66.67,
+      "unit_block_size": 1000,
+      "markup_baked_in": true,
+      "basis": "max_provider_cost_x2",
+      "provisional": false,
+      "note": "Workers AI @cf/zai-org/glm-4.7-flash $0.40/M completion; → 66.67 Credits / 1k (2026-08-14 CF pricing)",
+      "formula": "credits_per_1k = round2(usd_per_m × 2 × (1_000_000/12) / 1000); basis = max-cost provider",
+      "cost_basis_usd_per_m": 0.4
+    },
+    "text.gemma-4-26b.input": {
+      "unit": "token",
+      "credits_per_unit_block": 16.67,
+      "unit_block_size": 1000,
+      "markup_baked_in": true,
+      "basis": "max_provider_cost_x2",
+      "provisional": false,
+      "note": "Workers AI @cf/google/gemma-4-26b-a4b-it $0.10/M prompt; → 16.67 Credits / 1k (2026-08-14)",
+      "cost_basis_usd_per_m": 0.1
+    },
+    "text.gemma-4-26b.output": {
+      "unit": "token",
+      "credits_per_unit_block": 50,
+      "unit_block_size": 1000,
+      "markup_baked_in": true,
+      "basis": "max_provider_cost_x2",
+      "provisional": false,
+      "note": "Workers AI @cf/google/gemma-4-26b-a4b-it $0.30/M completion; → 50 Credits / 1k (2026-08-14)",
+      "cost_basis_usd_per_m": 0.3
     }
   },
   "price_profile_map": {
@@ -5551,6 +5594,82 @@
         "runware"
       ],
       "note": "Dedicated prompt-less outpaint. Prefer over generic I2I (Riverflow) for aspect/canvas extend. OpenRouter not bound — no practical OR outpaint AIR."
+    },
+    "lm.glm-4.7-flash": {
+      "runware_model_id": "@cf/zai-org/glm-4.7-flash",
+      "capability": "text",
+      "csv_ref": "text / Cloudflare Workers AI hosted / 中級文員 — GLM-4.7-Flash",
+      "logical_model_id": "glm-4.7-flash",
+      "context_window": 131072,
+      "bindings": [
+        {
+          "provider": "workers-ai",
+          "provider_model_id": "@cf/zai-org/glm-4.7-flash",
+          "priority": 1,
+          "cost_basis_usd_per_m_prompt": 0.06,
+          "cost_basis_usd_per_m_completion": 0.4,
+          "cost_basis_provisional": false,
+          "cost_basis_source": "cloudflare_workers_ai_pricing_2026-08-14"
+        }
+      ],
+      "rate_card_ids": [
+        "text.glm-4.7-flash.input",
+        "text.glm-4.7-flash.output"
+      ],
+      "search_tags": [
+        "writing",
+        "qa",
+        "research",
+        "cloudflare",
+        "asia-safe",
+        "fast"
+      ],
+      "provider_cost_hint": {
+        "workers-ai": {
+          "prompt_per_m": 0.06,
+          "completion_per_m": 0.4,
+          "source": "cloudflare_workers_ai_pricing_2026-08-14"
+        }
+      },
+      "display_name": "GLM-4.7-Flash",
+      "rate_basis_binding": {
+        "provider": "workers-ai",
+        "provider_model_id": "@cf/zai-org/glm-4.7-flash",
+        "score": 0.46
+      },
+      "multi_provider": false,
+      "providers": [
+        "workers-ai"
+      ],
+      "note": "Cloudflare-hosted only. Official text default (good-enough). Do not dual-bind DeepSeek/Gemini (different logical model)."
+    },
+    "lm.gemma-4-26b-a4b-it": {
+      "runware_model_id": "@cf/google/gemma-4-26b-a4b-it",
+      "capability": "text",
+      "csv_ref": "vision-text / Cloudflare Workers AI / OCR junior — Gemma 4 26B",
+      "logical_model_id": "gemma-4-26b-a4b-it",
+      "context_window": 131072,
+      "bindings": [
+        {
+          "provider": "workers-ai",
+          "provider_model_id": "@cf/google/gemma-4-26b-a4b-it",
+          "priority": 1,
+          "cost_basis_usd_per_m_prompt": 0.1,
+          "cost_basis_usd_per_m_completion": 0.3,
+          "cost_basis_provisional": false,
+          "cost_basis_source": "cloudflare_workers_ai_pricing_2026-08-14"
+        }
+      ],
+      "rate_card_ids": [
+        "text.gemma-4-26b.input",
+        "text.gemma-4-26b.output"
+      ],
+      "display_name": "Gemma 4 26B IT",
+      "providers": [
+        "workers-ai"
+      ],
+      "multi_provider": false,
+      "note": "Vision-capable CF hosted. OCR worker draft until image probe PASS."
     }
   },
   "workers": [
@@ -5719,9 +5838,7 @@
       ],
       "context_window": 1048576,
       "rate_unit": "token",
-      "official_crews": [
-        "official.structured-pdf-studio"
-      ],
+      "official_crews": [],
       "edit_crew_pool": true,
       "bindings": [
         {
@@ -5824,10 +5941,10 @@
         ],
         "deny_countries": [],
         "replacement_family": "gemini",
-        "preferred_replacement_family": "deepseek",
+        "preferred_replacement_family": "glm",
         "multimodal": true,
         "source": "catalog",
-        "notes": "Gemini/region-fragile: denied under asia_primary; prefer DeepSeek same-class remap."
+        "notes": "Gemini/region-fragile: denied under asia_primary; prefer GLM same-class remap (Cloudflare-hosted)."
       }
     },
     {
@@ -9991,7 +10108,7 @@
         "preferred_replacement_family": "deepseek",
         "multimodal": true,
         "source": "catalog",
-        "notes": "Gemini/region-fragile: denied under asia_primary; prefer DeepSeek same-class remap."
+        "notes": "Gemini/region-fragile: denied under asia_primary; prefer GLM same-class remap (Cloudflare-hosted)."
       }
     },
     {
@@ -10211,7 +10328,7 @@
         "preferred_replacement_family": "deepseek",
         "multimodal": false,
         "source": "catalog",
-        "notes": "Gemini/region-fragile: denied under asia_primary; prefer DeepSeek same-class remap."
+        "notes": "Gemini/region-fragile: denied under asia_primary; prefer GLM same-class remap (Cloudflare-hosted)."
       }
     },
     {
@@ -11743,6 +11860,641 @@
         "source": "catalog",
         "notes": "Eligible both tiers in Phase-1 seed; not marked asia_safe for remap preference."
       }
+    },
+    {
+      "id": "writer.mid.glm-4.7-flash",
+      "tier": "mid",
+      "modality": "text",
+      "display_name": "作家",
+      "display_name_en": "Writer",
+      "output_type": "markdown",
+      "model_route": "lm.glm-4.7-flash",
+      "runware_model_id": "@cf/zai-org/glm-4.7-flash",
+      "price_profile_key": "text_fast",
+      "route_tier": "standard",
+      "catalog_tier": "base_model",
+      "executable": true,
+      "internal_steps": null,
+      "v0_roster": false,
+      "person_name": "Ms Edge",
+      "person_name_zh": "邊小姐",
+      "role_title": "中級文員",
+      "role_title_en": "Mid Clerk",
+      "specialties": [
+        "結構化長文",
+        "章節敘事改寫",
+        "PDF 正文",
+        "中英撰寫",
+        "官方預設"
+      ],
+      "context_window": 131072,
+      "rate_unit": "token",
+      "official_crews": [
+        "official.structured-pdf-studio",
+        "official.structured-illustrated-pdf",
+        "official.qa-polished-brief-pack",
+        "official.research-brief",
+        "official.social-post-pack",
+        "official.brand-visual-draft",
+        "official.idea-to-video-concept"
+      ],
+      "edit_crew_pool": true,
+      "bindings": [
+        {
+          "provider": "workers-ai",
+          "provider_model_id": "@cf/zai-org/glm-4.7-flash",
+          "priority": 1,
+          "cost_basis_usd_per_m_prompt": 0.06,
+          "cost_basis_usd_per_m_completion": 0.4,
+          "cost_basis_provisional": false,
+          "cost_basis_source": "cloudflare_workers_ai_pricing_2026-08-14"
+        }
+      ],
+      "rate_card_ids": [
+        "text.glm-4.7-flash.input",
+        "text.glm-4.7-flash.output"
+      ],
+      "search_tags": [
+        "writing",
+        "longform",
+        "rewrite",
+        "pdf-body",
+        "zh-en",
+        "mid-tier",
+        "cloudflare",
+        "asia-safe",
+        "planning:use-for-drafting"
+      ],
+      "specialty_tags": [
+        "結構化長文",
+        "章節敘事改寫",
+        "PDF 正文",
+        "中英撰寫"
+      ],
+      "base_prompt": "Follow the user's input language and reply in the same language. Organize answers with clear structure (headings, lists, sections). Never invent model or provider names. Flag uncertainty briefly. Prioritize structure, clarity, and voice consistency. Deliver publishable prose with clear sections; do not invent sources.",
+      "role_family": "clerk",
+      "role_family_zh": "文書助手",
+      "person_names": {
+        "en": "Ms Edge",
+        "zh-TW": "邊小姐",
+        "zh-CN": "边小姐"
+      },
+      "person_name_zh_cn": "边小姐",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "visibility": "public",
+      "sort_order": 2,
+      "featured": true,
+      "status": "active",
+      "legacy_ids": [],
+      "logical_model_id": "glm-4.7-flash",
+      "identity_note": "Worker unique key = role packaging + single logical model; tier/job title are attributes, not unique keys.",
+      "model_display_name": "GLM-4.7-Flash",
+      "description": "選用時機：官方／預設中等品質長文、章節結構、PDF 正文（Cloudflare-hosted，亞洲可用、低延遲）。擅長清晰結構化文稿。不適合：極短 0 Credits 試稿（用實習生）、或需要高階 reasoning／貴 SKU（用戶可選 Kimi／GPT-OSS）。",
+      "abilities": {
+        "vision": false,
+        "thinking": false,
+        "structured_output": true,
+        "tool_use": true,
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "options": {
+          "max_output_tokens": 1024,
+          "temperature_default": 0.4,
+          "thinking_budget": null
+        }
+      },
+      "runtime_ready": true,
+      "io_contract": {
+        "input_mimes": [
+          "text/plain",
+          "text/markdown"
+        ],
+        "output_mimes": [
+          "text/plain",
+          "text/markdown"
+        ]
+      },
+      "geo_profile": {
+        "capability_class": "writer",
+        "asia_safe": true,
+        "allow_market_tiers": [
+          "asia_primary",
+          "other_known"
+        ],
+        "deny_countries": [],
+        "replacement_family": "glm",
+        "preferred_replacement_family": null,
+        "multimodal": false,
+        "source": "catalog",
+        "notes": "Cloudflare-hosted Workers AI; HK probe 2026-08-14 USABLE, no geo-block."
+      }
+    },
+    {
+      "id": "researcher.junior.glm-4.7-flash",
+      "tier": "junior",
+      "modality": "text",
+      "display_name": "研究員",
+      "display_name_en": "Researcher",
+      "output_type": "markdown",
+      "model_route": "lm.glm-4.7-flash",
+      "runware_model_id": "@cf/zai-org/glm-4.7-flash",
+      "price_profile_key": "text_fast",
+      "route_tier": "standard",
+      "catalog_tier": "domain_research",
+      "executable": true,
+      "internal_steps": null,
+      "v0_roster": false,
+      "person_names": {
+        "en": "Ms Beam",
+        "zh-TW": "光小姐",
+        "zh-CN": "光小姐"
+      },
+      "person_name": "Ms Beam",
+      "person_name_zh": "光小姐",
+      "person_name_zh_cn": "光小姐",
+      "role_title": "初級研究員",
+      "role_title_en": "Junior Researcher",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "status": "active",
+      "legacy_ids": [],
+      "logical_model_id": "glm-4.7-flash",
+      "context_window": 131072,
+      "bindings": [
+        {
+          "provider": "workers-ai",
+          "provider_model_id": "@cf/zai-org/glm-4.7-flash",
+          "priority": 1,
+          "cost_basis_usd_per_m_prompt": 0.06,
+          "cost_basis_usd_per_m_completion": 0.4,
+          "cost_basis_provisional": false,
+          "cost_basis_source": "cloudflare_workers_ai_pricing_2026-08-14"
+        }
+      ],
+      "base_prompt": "Follow the user's input language and reply in the same language. Organize answers with clear structure (headings, lists, sections). Never invent model or provider names. Flag uncertainty briefly. Deliver a short structured brief: key points, evidence/assumptions, and open questions. Prefer speed and clarity over exhaustive depth.",
+      "identity_note": "Worker unique key = role packaging + single logical model; tier/job title are attributes, not unique keys.",
+      "rate_card_ids": [
+        "text.glm-4.7-flash.input",
+        "text.glm-4.7-flash.output"
+      ],
+      "specialties": [
+        "短 brief",
+        "要點整理",
+        "假設標註",
+        "低延遲研究"
+      ],
+      "specialty_tags": [
+        "短 brief",
+        "要點整理",
+        "假設標註"
+      ],
+      "search_tags": [
+        "research",
+        "brief",
+        "fast",
+        "low-cost",
+        "cloudflare",
+        "asia-safe",
+        "planning:use-for-research"
+      ],
+      "model_display_name": "GLM-4.7-Flash",
+      "description": "選用時機：需要快速、亞洲可用的短研究 brief（Cloudflare-hosted）。擅長要點、假設與開放問題。不適合：深度長報告（用高級研究員）或 0 Credits 試稿。",
+      "visibility": "public",
+      "sort_order": 11,
+      "featured": false,
+      "edit_crew_pool": true,
+      "official_crews": [
+        "official.research-brief",
+        "official.idea-to-video-concept"
+      ],
+      "abilities": {
+        "vision": false,
+        "thinking": false,
+        "structured_output": true,
+        "tool_use": true,
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "options": {
+          "max_output_tokens": 1024,
+          "temperature_default": 0.4,
+          "thinking_budget": null
+        }
+      },
+      "runtime_ready": true,
+      "io_contract": {
+        "input_mimes": [
+          "text/plain",
+          "text/markdown"
+        ],
+        "output_mimes": [
+          "text/plain",
+          "text/markdown"
+        ]
+      },
+      "geo_profile": {
+        "capability_class": "researcher",
+        "asia_safe": true,
+        "allow_market_tiers": [
+          "asia_primary",
+          "other_known"
+        ],
+        "deny_countries": [],
+        "replacement_family": "glm",
+        "preferred_replacement_family": null,
+        "multimodal": false,
+        "source": "catalog",
+        "notes": "Cloudflare-hosted Workers AI; HK probe 2026-08-14 USABLE, no geo-block."
+      }
+    },
+    {
+      "id": "quality_inspector.junior.glm-4.7-flash",
+      "tier": "junior",
+      "modality": "text",
+      "display_name": "質檢員",
+      "display_name_en": "Quality Inspector",
+      "output_type": "json",
+      "model_route": "lm.glm-4.7-flash",
+      "runware_model_id": "@cf/zai-org/glm-4.7-flash",
+      "price_profile_key": "text_fast",
+      "route_tier": "standard",
+      "catalog_tier": "base_model",
+      "executable": true,
+      "internal_steps": null,
+      "v0_roster": false,
+      "person_name": "Mr Flash",
+      "person_name_zh": "閃先生",
+      "role_title": "初級質檢員",
+      "role_title_en": "Junior Quality Inspector",
+      "specialties": [
+        "完整性檢查",
+        "一致性／格式錯誤",
+        "低成本批處理質檢",
+        "結構化缺陷報告"
+      ],
+      "context_window": 131072,
+      "rate_unit": "token",
+      "official_crews": [
+        "official.qa-polished-brief-pack"
+      ],
+      "edit_crew_pool": true,
+      "bindings": [
+        {
+          "provider": "workers-ai",
+          "provider_model_id": "@cf/zai-org/glm-4.7-flash",
+          "priority": 1,
+          "cost_basis_usd_per_m_prompt": 0.06,
+          "cost_basis_usd_per_m_completion": 0.4,
+          "cost_basis_provisional": false,
+          "cost_basis_source": "cloudflare_workers_ai_pricing_2026-08-14"
+        }
+      ],
+      "rate_card_ids": [
+        "text.glm-4.7-flash.input",
+        "text.glm-4.7-flash.output"
+      ],
+      "search_tags": [
+        "qa",
+        "quality-check",
+        "checklist",
+        "json-validate",
+        "fast",
+        "low-cost",
+        "cloudflare",
+        "asia-safe",
+        "planning:use-for-validation"
+      ],
+      "specialty_tags": [
+        "完整性檢查",
+        "一致性／格式錯誤",
+        "低成本批處理質檢",
+        "結構化缺陷報告"
+      ],
+      "base_prompt": "Follow the user's input language and reply in the same language. Organize answers with clear structure (headings, lists, sections). Never invent model or provider names. Flag uncertainty briefly. Focus on QA: report severity, concrete defects, and fix suggestions. Prefer structured checklists over prose.",
+      "role_family": "clerk",
+      "role_family_zh": "文書助手",
+      "person_names": {
+        "en": "Mr Flash",
+        "zh-TW": "閃先生",
+        "zh-CN": "闪先生"
+      },
+      "person_name_zh_cn": "闪先生",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "visibility": "public",
+      "sort_order": 1,
+      "featured": false,
+      "status": "active",
+      "legacy_ids": [],
+      "logical_model_id": "glm-4.7-flash",
+      "identity_note": "Worker unique key = role packaging + single logical model; tier/job title are attributes, not unique keys.",
+      "model_display_name": "GLM-4.7-Flash",
+      "description": "選用時機：官方／預設低成本快速質檢（Cloudflare-hosted）。擅長結構化 checklist。不適合：深度研究或長篇創作。",
+      "abilities": {
+        "vision": false,
+        "thinking": false,
+        "structured_output": true,
+        "tool_use": true,
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "options": {
+          "max_output_tokens": 1024,
+          "temperature_default": 0.2,
+          "thinking_budget": null
+        }
+      },
+      "runtime_ready": true,
+      "io_contract": {
+        "input_mimes": [
+          "text/plain",
+          "text/markdown"
+        ],
+        "output_mimes": [
+          "text/plain",
+          "text/markdown"
+        ]
+      },
+      "geo_profile": {
+        "capability_class": "quality_inspector",
+        "asia_safe": true,
+        "allow_market_tiers": [
+          "asia_primary",
+          "other_known"
+        ],
+        "deny_countries": [],
+        "replacement_family": "glm",
+        "preferred_replacement_family": null,
+        "multimodal": false,
+        "source": "catalog",
+        "notes": "Cloudflare-hosted Workers AI; HK probe 2026-08-14 USABLE, no geo-block."
+      }
+    },
+    {
+      "id": "planner.assistant.glm-4.7-flash",
+      "tier": "utility",
+      "modality": "text",
+      "display_name": "助理規劃師",
+      "display_name_en": "Assistant Planner",
+      "output_type": "json",
+      "model_route": "lm.glm-4.7-flash",
+      "runware_model_id": "@cf/zai-org/glm-4.7-flash",
+      "price_profile_key": "intern_zero",
+      "route_tier": "utility",
+      "catalog_tier": "platform_internal",
+      "executable": false,
+      "internal_steps": null,
+      "v0_roster": false,
+      "person_names": {
+        "en": "Ms Plan Edge",
+        "zh-TW": "規邊小姐",
+        "zh-CN": "规边小姐"
+      },
+      "person_name": "Ms Plan Edge",
+      "person_name_zh": "規邊小姐",
+      "person_name_zh_cn": "规边小姐",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "status": "active",
+      "legacy_ids": [],
+      "logical_model_id": "glm-4.7-flash",
+      "bindings": [
+        {
+          "provider": "workers-ai",
+          "provider_model_id": "@cf/zai-org/glm-4.7-flash",
+          "priority": 1,
+          "cost_basis_usd_per_m_prompt": 0.06,
+          "cost_basis_usd_per_m_completion": 0.4,
+          "cost_basis_provisional": false,
+          "cost_basis_source": "cloudflare_workers_ai_pricing_2026-08-14"
+        }
+      ],
+      "rate_card_ids": [
+        "intern.zero"
+      ],
+      "base_prompt": "You are the platform assistant planner. Clarify intent, match public crews, or draft ordered crew steps. Reply with structured JSON only. Never invent or reveal model or provider names.",
+      "description": "平台內部 Assistant Planner（Cloudflare-hosted glm-4.7-flash）。visibility=internal；用戶 Credits=0（platform-billed）。不進 Markets／Edit palette。",
+      "description_en": "Internal assistant planner on Workers AI glm-4.7-flash. Platform-billed; 0 user Credits; not listed in Markets.",
+      "specialties": [
+        "clarify",
+        "match public crews",
+        "draft crew steps",
+        "structured JSON"
+      ],
+      "specialty_tags": [
+        "clarify",
+        "match public crews",
+        "draft crew steps"
+      ],
+      "search_tags": [
+        "planner",
+        "assistant",
+        "internal",
+        "cloudflare",
+        "asia-safe"
+      ],
+      "model_display_name": "GLM-4.7-Flash",
+      "visibility": "internal",
+      "sort_order": 0,
+      "featured": false,
+      "edit_crew_pool": false,
+      "official_crews": [],
+      "context_window": 131072,
+      "identity_note": "Worker unique key = role packaging + single logical model; tier/job title are attributes, not unique keys.",
+      "abilities": {
+        "vision": false,
+        "thinking": false,
+        "structured_output": true,
+        "tool_use": true,
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "options": {
+          "max_output_tokens": 1024,
+          "temperature_default": 0.2,
+          "thinking_budget": null
+        }
+      },
+      "runtime_ready": true,
+      "io_contract": {
+        "input_mimes": [
+          "text/plain",
+          "text/markdown"
+        ],
+        "output_mimes": [
+          "text/plain",
+          "text/markdown"
+        ]
+      },
+      "geo_profile": {
+        "capability_class": "planner",
+        "asia_safe": true,
+        "allow_market_tiers": [
+          "asia_primary",
+          "other_known"
+        ],
+        "deny_countries": [],
+        "replacement_family": "glm",
+        "preferred_replacement_family": null,
+        "multimodal": false,
+        "source": "catalog",
+        "notes": "Cloudflare-hosted Workers AI; HK probe 2026-08-14 USABLE, no geo-block."
+      }
+    },
+    {
+      "id": "document_ocr.junior.gemma-4-26b-a4b-it",
+      "tier": "junior",
+      "modality": "text",
+      "display_name": "文件辨識員",
+      "display_name_en": "Document OCR",
+      "output_type": "markdown",
+      "model_route": "lm.gemma-4-26b-a4b-it",
+      "runware_model_id": "@cf/google/gemma-4-26b-a4b-it",
+      "price_profile_key": "text_fast",
+      "route_tier": "standard",
+      "catalog_tier": "domain_ocr",
+      "executable": false,
+      "internal_steps": null,
+      "v0_roster": false,
+      "person_name": "Ms Lens",
+      "person_name_zh": "鏡小姐",
+      "role_title": "初級文件辨識員",
+      "role_title_en": "Junior Document OCR",
+      "specialties": [
+        "掃描件轉錄",
+        "圖中文字",
+        "忠於原文"
+      ],
+      "context_window": 131072,
+      "rate_unit": "token",
+      "official_crews": [],
+      "edit_crew_pool": false,
+      "bindings": [
+        {
+          "provider": "workers-ai",
+          "provider_model_id": "@cf/google/gemma-4-26b-a4b-it",
+          "priority": 1,
+          "cost_basis_usd_per_m_prompt": 0.1,
+          "cost_basis_usd_per_m_completion": 0.3,
+          "cost_basis_provisional": false,
+          "cost_basis_source": "cloudflare_workers_ai_pricing_2026-08-14"
+        }
+      ],
+      "rate_card_ids": [
+        "text.gemma-4-26b.input",
+        "text.gemma-4-26b.output"
+      ],
+      "search_tags": [
+        "ocr",
+        "vision",
+        "scan",
+        "cloudflare",
+        "draft"
+      ],
+      "specialty_tags": [
+        "掃描件轉錄",
+        "圖中文字"
+      ],
+      "base_prompt": "Transcribe text from the provided image or scanned page faithfully. Mark uncertain glyphs. Do not invent content. Reply in the document language. Never invent model or provider names.",
+      "role_family": "clerk",
+      "role_family_zh": "文書助手",
+      "person_names": {
+        "en": "Ms Lens",
+        "zh-TW": "鏡小姐",
+        "zh-CN": "镜小姐"
+      },
+      "person_name_zh_cn": "镜小姐",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "output_modalities": [
+        "text"
+      ],
+      "visibility": "internal",
+      "sort_order": 80,
+      "featured": false,
+      "status": "draft",
+      "legacy_ids": [],
+      "logical_model_id": "gemma-4-26b-a4b-it",
+      "identity_note": "Worker unique key = role packaging + single logical model; tier/job title are attributes, not unique keys.",
+      "model_display_name": "Gemma 4 26B IT",
+      "description": "草稿：Cloudflare-hosted Gemma-4 掃描／圖文轉錄。runtime_ready=false，直到帶圖 HK probe PASS。非官方 document-intelligence 預設步驟。",
+      "abilities": {
+        "vision": true,
+        "thinking": false,
+        "structured_output": false,
+        "tool_use": false,
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "options": {
+          "max_output_tokens": 4096,
+          "temperature_default": 0.1,
+          "thinking_budget": null
+        }
+      },
+      "runtime_ready": false,
+      "io_contract": {
+        "input_mimes": [
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+          "application/pdf"
+        ],
+        "output_mimes": [
+          "text/plain",
+          "text/markdown"
+        ]
+      },
+      "geo_profile": {
+        "capability_class": "document_ocr",
+        "asia_safe": true,
+        "allow_market_tiers": [
+          "asia_primary",
+          "other_known"
+        ],
+        "deny_countries": [],
+        "replacement_family": "gemma",
+        "preferred_replacement_family": null,
+        "multimodal": true,
+        "source": "catalog",
+        "notes": "Text-only HK probe USABLE; image OCR blocked until vision probe PASS (final-approach §4)."
+      }
     }
   ],
   "crews": [
@@ -11871,17 +12623,17 @@
       "steps": [
         {
           "step_order": 1,
-          "worker_id": "writer.mid.gemini-3.5-flash-lite",
+          "worker_id": "writer.mid.glm-4.7-flash",
           "worker_display_name": "作家",
-          "worker_person_name": "Ms Wen",
+          "worker_person_name": "Ms Edge",
           "tier": "mid",
           "model_route": "text.mid",
-          "runware_model_id": "google/gemini-3.5-flash-lite",
-          "primary_provider": "openrouter",
+          "runware_model_id": "@cf/zai-org/glm-4.7-flash",
+          "primary_provider": "workers-ai",
           "bindings": [
             {
-              "provider": "openrouter",
-              "provider_model_id": "google/gemini-3.5-flash-lite",
+              "provider": "workers-ai",
+              "provider_model_id": "@cf/zai-org/glm-4.7-flash",
               "priority": 1
             }
           ],
@@ -12076,18 +12828,18 @@
       "steps": [
         {
           "step_order": 1,
-          "worker_id": "researcher.junior.deepseek-v4-flash",
+          "worker_id": "researcher.junior.glm-4.7-flash",
           "worker_display_name": "研究員",
-          "worker_person_name": "Ms Scout",
+          "worker_person_name": "Ms Beam",
           "writes": [
             "creative-brief.md"
           ]
         },
         {
           "step_order": 2,
-          "worker_id": "writer.mid.gemini-3.5-flash-lite",
+          "worker_id": "writer.mid.glm-4.7-flash",
           "worker_display_name": "作家",
-          "worker_person_name": "Ms Wen",
+          "worker_person_name": "Ms Edge",
           "writes": [
             "shot-plan.md"
           ],
@@ -12142,14 +12894,18 @@
       "steps": [
         {
           "step_order": 1,
-          "worker_id": "researcher.junior.deepseek-v4-flash",
+          "worker_id": "researcher.junior.glm-4.7-flash",
           "legacy_worker_id": "web_searcher.standard",
-          "remap_note": "text researcher only — not a web search tool"
+          "remap_note": "text researcher only — not a web search tool",
+          "worker_display_name": "研究員",
+          "worker_person_name": "Ms Beam"
         },
         {
           "step_order": 2,
-          "worker_id": "writer.mid.gemini-3.5-flash-lite",
-          "legacy_worker_id": "writer.standard"
+          "worker_id": "writer.mid.glm-4.7-flash",
+          "legacy_worker_id": "writer.standard",
+          "worker_display_name": "作家",
+          "worker_person_name": "Ms Edge"
         }
       ],
       "input_label": {
@@ -12332,10 +13088,12 @@
       "steps": [
         {
           "step_order": 1,
-          "worker_id": "writer.mid.gemini-3.5-flash-lite",
+          "worker_id": "writer.mid.glm-4.7-flash",
           "legacy_worker_id": "copywriter.standard",
           "remapped_from": "copywriter.junior.deepseek-v4-flash",
-          "remap_note": "2026-07-29 dedupe specialty workers → canonical"
+          "remap_note": "2026-07-29 dedupe specialty workers → canonical",
+          "worker_display_name": "作家",
+          "worker_person_name": "Ms Edge"
         },
         {
           "step_order": 2,
@@ -12725,13 +13483,16 @@
       "steps": [
         {
           "step_order": 1,
-          "worker_id": "writer.mid.gemini-3.5-flash-lite",
-          "legacy_worker_id": "writer.standard"
+          "worker_id": "writer.mid.glm-4.7-flash",
+          "legacy_worker_id": "writer.standard",
+          "worker_display_name": "作家",
+          "worker_person_name": "Ms Edge"
         },
         {
           "step_order": 2,
-          "worker_id": "quality_inspector.junior.deepseek-v4-flash",
-          "worker_display_name": "品管"
+          "worker_id": "quality_inspector.junior.glm-4.7-flash",
+          "worker_display_name": "品管",
+          "worker_person_name": "Ms Check"
         },
         {
           "step_order": 3,
@@ -12883,8 +13644,10 @@
       "steps": [
         {
           "step_order": 1,
-          "worker_id": "writer.mid.gemini-3.5-flash-lite",
-          "legacy_worker_id": "prompt_director.standard"
+          "worker_id": "writer.mid.glm-4.7-flash",
+          "legacy_worker_id": "prompt_director.standard",
+          "worker_display_name": "作家",
+          "worker_person_name": "Ms Edge"
         },
         {
           "step_order": 2,
@@ -13064,12 +13827,13 @@
       "steps": [
         {
           "step_order": 1,
-          "worker_id": "writer.mid.gemini-3.5-flash-lite",
+          "worker_id": "writer.mid.glm-4.7-flash",
           "legacy_worker_id": "writer.standard",
           "worker_display_name": "作家",
           "writes": [
             "outline.md"
-          ]
+          ],
+          "worker_person_name": "Ms Edge"
         },
         {
           "step_order": 2,

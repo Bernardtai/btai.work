@@ -50,6 +50,8 @@ export interface ExecuteStepSuccess {
   artifact_text?: string;
   mime: string;
   usage: ExecuteUsage;
+  /** Additional image artifacts when a designer step emits N>1 PNGs. */
+  extra_artifacts?: Array<{ key: string; mime: string }>;
 }
 
 export interface ExecuteStepFailure {
@@ -90,6 +92,10 @@ export interface ExecuteCatalogWorkerOptions {
   openRouterApiKey?: string;
   /** Runware key for thin I2V (animator) path. */
   runwareApiKey?: string;
+  /** Workers AI binding for `workers-ai` text provider. */
+  workersAi?: import('../providers/ai-binding').WorkersAiBinding;
+  /** WORKERS_AI_INFERENCE mode (default off). */
+  workersAiInferenceMode?: import('../providers/workers-ai-mode').WorkersAiInferenceMode;
   /** Prefix for artifact keys (default artifacts/). */
   artifactPrefix?: string;
   credits?: CreditsHooks;

@@ -10,6 +10,7 @@ import { assembleMarkdownToDocx } from './docx-from-markdown';
 import { assembleMarkdownToXlsx, XLSX_MIME } from './xlsx-from-markdown';
 import { assembleMarkdownToPptx, PPTX_MIME } from './pptx-from-markdown';
 import { isConfigSupported } from '../runtime-capabilities';
+import { detectPlannerContentLocale } from '../../planner/language';
 
 const ASSEMBLE_FORMATS = new Set(['pdf', 'docx', 'xlsx', 'pptx']);
 
@@ -89,7 +90,8 @@ export const documentAssembleHandler: SkillHandler = {
           ctx.config.locale === 'zh-TW' ||
           ctx.config.locale === 'zh-CN')
           ? ctx.config.locale
-          : 'en';
+          : detectPlannerContentLocale(`${title ?? ''}
+${markdown}`);
 
       const imagesRaw = Array.isArray(ctx.input.images) ? ctx.input.images : [];
       const images = imagesRaw

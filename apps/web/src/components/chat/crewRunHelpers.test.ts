@@ -200,10 +200,12 @@ describe('crewRunHelpers', () => {
   });
 
   it('exposes poll ceiling aligned with media task wall budget', async () => {
-    const { CHAT_TASK_POLL_MAX_MS, CHAT_TASK_POLL_MS } = await import('./crewRunHelpers');
+    const { CHAT_TASK_POLL_MAX_MS, CHAT_TASK_POLL_MS, CHAT_TASK_POLL_NETWORK_RETRIES } =
+      await import('./crewRunHelpers');
     expect(CHAT_TASK_POLL_MS).toBe(1500);
     // Must cover MEDIA_STEP (10m) + TASK_WALL (12m) with buffer — not 5m.
     expect(CHAT_TASK_POLL_MAX_MS).toBeGreaterThanOrEqual(12 * 60 * 1000);
+    expect(CHAT_TASK_POLL_NETWORK_RETRIES).toBe(3);
   });
 
   it('maps authoritative succeeded task into terminal crew-run for rehydrate', async () => {

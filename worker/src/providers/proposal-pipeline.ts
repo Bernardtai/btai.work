@@ -1,22 +1,33 @@
 /**
  * Live Editable Business Proposal Studio pipeline:
- * Runware DeepSeek writer (OpenRouter may 403 by region) → optional Seedream T2I → local DOCX.
+ * Catalog text bindings (Workers AI glm-4.7-flash primary) → optional Seedream T2I → local DOCX.
  * PDF reference is not emitted (product honesty).
  */
 
 import { createOpenRouterTextProvider } from './text/openrouter';
 import { createRunwareTextProvider } from './text/runware';
 import {
+  completeCatalogText,
+  hasCatalogTextBindings,
+} from './text/catalog-text';
+import type { PipelineTextProviderOptions } from './text/pipeline-text-options';
+import { withDocumentIrGuardrails, OFFICIAL_TEXT_MAX_OUTPUT_TOKENS } from './text/official-text-rules';
+import {
   createRunwareClient,
   resolveSeedreamImageSize,
   uuidFromSeed,
 } from './runware';
 import { assembleMarkdownToDocx } from '../skills/handlers/docx-from-markdown';
-import { manifestFromMarkdown, type DocumentManifestImage } from '../skills/document-manifest';
+import type { DocumentManifestImage } from '../skills/document-manifest';
+import {
+  countIrSections,
+  manifestFromDocumentIR,
+  resolveWriterDocument,
+} from '../skills/document-ir';
 import type { ProviderUsage } from './registry';
 import type { TextInferenceCompletion } from './text/types';
 
-/** Catalog dual-bind Runware id for researcher/writer-compatible flash text. */
+/** Legacy fallback when textBindings not provided (tests / pre-Wave-3 Quotes). */
 const RUNWARE_WRITER_MODEL = 'deepseek:v4@flash';
 const OPENROUTER_WRITER_MODEL = 'google/gemini-3.5-flash-lite';
 const IMAGE_MODEL = 'bytedance:seedream@5.0-lite';
@@ -25,13 +36,10 @@ const SAMPLE_ILLUSTRATION_COUNT = 1;
 const TEXT_USD_PER_M_INPUT = 0.076;
 const TEXT_USD_PER_M_OUTPUT = 0.153;
 
-export interface ProposalPipelineInput {
+export interface ProposalPipelineInput extends PipelineTextProviderOptions {
   text?: string;
   preserve_mode?: boolean;
-  openRouterApiKey?: string;
-  runwareApiKey?: string;
   taskId?: string;
-  fetchImpl?: typeof fetch;
   maxProviderUsd?: number;
   spentProviderUsd?: number;
 }
@@ -58,38 +66,45 @@ function estimateTextUsd(inputTokens: number, outputTokens: number): number {
 }
 
 function buildWriterPrompt(brief: string): string {
-  return `You are a business proposal writer. Write an editable proposal in Markdown for this fictional brief.
+  return `You are a business proposal writer. Produce a DocumentIR JSON for this brief.
 
-Rules:
-- Output Markdown only (no code fences, no AI meta commentary).
-- Structure: # Title, then ## sections (3–6): Executive summary, Opportunity, Solution, Pricing (bullets, not complex tables), Timeline, Next steps.
-- Use ## / ### headings and bullet lists. Do NOT emit Markdown tables (DOCX path has no native tables yet).
-- Keep language matching the brief (default English).
-- Invent plausible but clearly fictional numbers; brand is fictional.
+Required sections (heading level 2): Executive summary, Opportunity, Solution, Pricing, Timeline, Next steps.
+Optional: one figure block with image_ref "illus-1" if a cover illustration helps.
+You MAY use table blocks for simple pricing (Item | Amount).
+Do NOT invent metrics. Brand may be fictional only when the brief says so.
 
 Brief:
 ${brief}`;
-}
-
-function extractTitle(markdown: string): string {
-  const m = markdown.match(/^#\s+(.+)$/m);
-  return m?.[1]?.trim() || 'Business Proposal';
-}
-
-function countSections(markdown: string): number {
-  const matches = markdown.match(/^##\s+/gm);
-  return Math.max(1, matches?.length ?? 1);
 }
 
 async function completeWriter(input: ProposalPipelineInput, brief: string): Promise<{
   written: TextInferenceCompletion;
   provider: string;
 }> {
-  const systemPrompt =
-    'Write professional Markdown proposals. No tables. No model/provider names. No AI self-reference.';
+  const systemPrompt = withDocumentIrGuardrails(
+    'Write professional DocumentIR JSON proposals. No invented metrics. No model/provider names.',
+  );
   const messages = [{ role: 'user' as const, content: buildWriterPrompt(brief) }];
 
-  // Prefer Runware dual-bind (OpenRouter often 403 by region for Gemini).
+  const bindings = input.textBindings ?? input.writerBindings;
+  if (hasCatalogTextBindings(bindings)) {
+    const written = await completeCatalogText({
+      bindings: bindings!,
+      systemPrompt,
+      messages,
+      maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
+      temperature: 0.4,
+      openRouterApiKey: input.openRouterApiKey,
+      runwareApiKey: input.runwareApiKey,
+      workersAi: input.workersAi,
+      workersAiInferenceMode: input.workersAiInferenceMode,
+      fetchImpl: input.fetchImpl,
+      referer: input.referer,
+    });
+    return { written, provider: written.provider };
+  }
+
+  // Legacy hardcoded path (backward compat for tests without Quote bindings).
   if (input.runwareApiKey) {
     const rw = createRunwareTextProvider({
       apiKey: input.runwareApiKey,
@@ -100,7 +115,7 @@ async function completeWriter(input: ProposalPipelineInput, brief: string): Prom
         model: RUNWARE_WRITER_MODEL,
         systemPrompt,
         messages,
-        maxOutputTokens: 2500,
+        maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
         temperature: 0.4,
       }),
       provider: 'runware',
@@ -116,7 +131,7 @@ async function completeWriter(input: ProposalPipelineInput, brief: string): Prom
         model: OPENROUTER_WRITER_MODEL,
         systemPrompt,
         messages,
-        maxOutputTokens: 2500,
+        maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
         temperature: 0.4,
       }),
       provider: 'openrouter',
@@ -141,11 +156,12 @@ export async function runProposalLivePipeline(
   let imageCount = 0;
   let textProvider = 'local';
 
-  let markdown: string;
+  let resolved = resolveWriterDocument(brief, { title: 'Business Proposal', locale: 'en' });
   if (input.preserve_mode) {
-    markdown = brief;
+    resolved = resolveWriterDocument(brief, { title: 'Business Proposal', locale: 'en' });
   } else {
-    if (!input.runwareApiKey && !input.openRouterApiKey) {
+    const hasBindings = hasCatalogTextBindings(input.textBindings ?? input.writerBindings);
+    if (!hasBindings && !input.runwareApiKey && !input.openRouterApiKey && !input.workersAi) {
       throw new Error('TEXT_PROVIDER_KEY_MISSING');
     }
     const writerCeiling = estimateTextUsd(2000, 2500);
@@ -154,16 +170,25 @@ export async function runProposalLivePipeline(
     }
     const { written, provider } = await completeWriter(input, brief);
     textProvider = provider;
-    markdown = written.text.trim();
+    resolved = resolveWriterDocument(written.text.trim(), {
+      title: 'Business Proposal',
+      locale: 'en',
+    });
     inputTokens = written.inputTokens ?? Math.ceil(brief.length / 4);
-    outputTokens = written.outputTokens ?? Math.ceil(markdown.length / 4);
+    outputTokens = written.outputTokens ?? Math.ceil(written.text.length / 4);
     const textCost = written.costUsd ?? estimateTextUsd(inputTokens, outputTokens);
     if (provider === 'runware') runwareCost += textCost;
     else openrouterEst += textCost;
   }
 
+  const wantsFigure =
+    !input.preserve_mode &&
+    SAMPLE_ILLUSTRATION_COUNT > 0 &&
+    (resolved.ir.blocks.some((b) => b.kind === 'figure') ||
+      resolved.source === 'markdown_fallback');
+
   const images: DocumentManifestImage[] = [];
-  if (!input.preserve_mode && input.runwareApiKey && SAMPLE_ILLUSTRATION_COUNT > 0) {
+  if (wantsFigure && input.runwareApiKey) {
     const imageCeiling = 0.05;
     if (spent + openrouterEst + runwareCost + imageCeiling > maxUsd) {
       throw new Error(`PROVIDER_BUDGET_EXCEEDED:image_est=${imageCeiling.toFixed(4)}`);
@@ -199,11 +224,8 @@ export async function runProposalLivePipeline(
     }
   }
 
-  const title = extractTitle(markdown);
-  const sections = countSections(markdown);
-  const bytes = assembleMarkdownToDocx(
-    manifestFromMarkdown(markdown, { title, locale: 'en', images }),
-  );
+  const sections = countIrSections(resolved.ir);
+  const bytes = assembleMarkdownToDocx(manifestFromDocumentIR(resolved.ir, images));
   const providerCost = openrouterEst + runwareCost;
   const actualCredits = Math.round(
     (input.preserve_mode ? 0 : Math.max(500, Math.ceil((inputTokens + outputTokens) / 10))) +

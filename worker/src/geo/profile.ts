@@ -12,6 +12,7 @@ const OTHER_KNOWN_ONLY: MarketTier[] = ['other_known'];
 /** Families treated as Asia-friendly defaults for asia_primary remaps. */
 const ASIA_SAFE_FAMILIES = new Set([
   'deepseek',
+  'glm',
   'seedream',
   'seedance',
   'riverflow',
@@ -73,6 +74,7 @@ export function inferReplacementFamily(worker: WorkerGeoCandidate): string {
   const families = [
     'gemini',
     'deepseek',
+    'glm',
     'seedream',
     'seedance',
     'riverflow',
@@ -129,7 +131,7 @@ function preferredFamilyFor(capabilityClass: string, family: string, asiaSafe: b
   // Asia-safe workers are themselves the preferred target — no further preference.
   if (asiaSafe) return null;
   if (capabilityClass === 'writer' || capabilityClass === 'researcher' || capabilityClass === 'planner') {
-    return 'deepseek';
+    return 'glm';
   }
   if (MULTIMEDIA_CAPABILITY_CLASSES.has(capabilityClass)) {
     if (capabilityClass === 'animator' || capabilityClass.startsWith('video_')) return 'seedance';

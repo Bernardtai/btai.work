@@ -9,7 +9,7 @@ describe('P1–P2 local_tool catalog + SkillRunner alignment', () => {
 
   it('bumps catalog_version to match constants', () => {
     expect(catalog.catalog_version).toBe(CATALOG_VERSION);
-    expect(catalog.catalog_version).toBe('2026-08-03-markets-ui-v12');
+    expect(catalog.catalog_version).toBe('2026-08-14-workers-ai-glm-v1');
   });
 
   it('passes validateCatalogDocument', () => {
@@ -76,5 +76,12 @@ describe('P1–P2 local_tool catalog + SkillRunner alignment', () => {
     ]) {
       expect(defaultSkillRunner.has(skill)).toBe(true);
     }
+  });
+
+  it('caps glm clerk/writer tokens so reasoning cannot stall a one-page step', () => {
+    const writer = catalog.workers.find((w) => w.id === 'writer.mid.glm-4.7-flash');
+    const options = writer?.abilities?.options as { max_output_tokens?: number } | undefined;
+    expect(writer?.abilities?.thinking).toBe(false);
+    expect(options?.max_output_tokens).toBe(1024);
   });
 });

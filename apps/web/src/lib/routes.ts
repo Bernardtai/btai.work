@@ -68,7 +68,7 @@ export interface NavTabConfig {
 }
 
 /**
- * Shared desktop sidebar + mobile bottom nav tabs.
+ * Shared primary nav destinations (mobile side menu; profile pages).
  * Tasks (`/app/tasks`) stay deep-linkable but are not a shell tab.
  * Canonical My Crews path is `/app/mycrews` (hyphen form redirects).
  */
@@ -79,24 +79,19 @@ export const navTabs: NavTabConfig[] = [
   { id: 'profile', to: APP_PROFILE_PATH, labelKey: 'nav.profile', end: true },
 ];
 
-/** Exact paths where mobile bottom nav is shown (main tab roots only). */
-const MOBILE_BOTTOM_NAV_ROOTS = new Set([
-  APP_HOME_PATH,
-  APP_CHATS_PATH,
-  APP_TASKS_PATH,
-  APP_MARKETS_PATH,
-  APP_MY_CREWS_PATH,
-  APP_PROFILE_PATH,
-]);
-
-/** True on main tab roots; false on subpages with back navigation (mobile hides bottom nav). */
-export function showsMobileBottomNav(pathname: string): boolean {
-  return MOBILE_BOTTOM_NAV_ROOTS.has(pathname);
+/**
+ * @deprecated Mobile bottom nav removed — side menu is the sole mobile nav.
+ * Kept returning false so legacy callers compile during migration.
+ */
+export function showsMobileBottomNav(_pathname: string): boolean {
+  return false;
 }
 
-/** Routes where mobile floating actions (chat history) appear. */
-export function showsFloatingActions(pathname: string): boolean {
-  return pathname === APP_HOME_PATH;
+/**
+ * @deprecated Floating chat FAB removed — use MobileSessionMenu.
+ */
+export function showsFloatingActions(_pathname: string): boolean {
+  return false;
 }
 
 /** True when pathname is `/app/tasks` or a task detail route. */
@@ -163,9 +158,11 @@ export function outletAnimationKey(pathname: string, animateTaskDetail = true): 
   return pathname;
 }
 
-/** Routes where desktop chat sessions panel appears beside main content. */
-export function showsDesktopHistory(pathname: string): boolean {
-  return pathname === APP_HOME_PATH || pathname.startsWith(`${APP_CHATS_PATH}`);
+/**
+ * @deprecated Desktop history panel replaced by SessionTabs.
+ */
+export function showsDesktopHistory(_pathname: string): boolean {
+  return false;
 }
 
 /** True when the main column should show a chat session instead of the home prompt. */

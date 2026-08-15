@@ -1,11 +1,11 @@
 {
   "crew_id": "official.photo-restyle-size-pack",
   "crew_version": "v1.1",
-  "generated_at": "2026-08-02T04:41:13.415Z",
+  "generated_at": "2026-08-15T09:20:08.884Z",
   "input_rights_note": "Owned fictional origami crane still from idea-to-video style-frame — no people, no third-party IP.",
   "prompt_summary": "Restyle as a clean flat illustration with soft limited palette and gentle shapes. Keep the origami crane and wooden desk recognizable. No readable text, logos, watermarks, people, celebrity likeness, ",
-  "quote_id": "7108e9c2-f95a-46c3-88a8-d3535eb5db02",
-  "task_id": "3689dfac-0fe0-454a-a180-500f738741f0",
+  "quote_id": "aec7e2b6-dd0b-4005-a4ce-7bb10550d181",
+  "task_id": "a8594340-c0f8-4435-bf78-15da2f9fa5e8",
   "max_reserved_credits": 3339,
   "est_platform_usd": 0.0401,
   "hard_cap_usd": 0.15,
@@ -14,20 +14,19 @@
   "mock_or_live": "live",
   "hashes": {
     "source_jpg": "8d1eef461f1403ddee4bb86c0fdcfba2edb66a0e576b9dbc929bd6f6757be383",
-    "restyle.raw-provider.png": "eab87ac21481dfbb665345142bfb98d77ad256202d235f47c0346f4fd7f29a90",
-    "restyle.png": "45617a8e2a781e6c5d1f8ae87e9bc3e1673938a2354c0b1dd375adeb7517e64b",
-    "size-1080x1080.png": "e36d04b66d764fe49f6ab2d04741899adcdd5f7d87afd1452dd5884fec990401",
-    "size-1080x1350.png": "915c107b56e610b937bad07a619f50e8da3d978ed379ac918d281e6b98ef1292",
-    "size-1920x1080.png": "31710fa5b78ceb97b0193c802b7bd77f9c055b467993f56f2b8bb3f1ee3cfc5b"
+    "restyle.png": "683bce58522728eece2b1a26c0868b08e301387ad500fae3d9085ccfa362b1f7",
+    "size-1080x1080.png": "7958fa0e917f0da8dff11c65f21af0aac9e4b08c300c47548aab010664f1fce7",
+    "size-1080x1350.png": "a312259ff467828eaa646bef90cbaeb6eeb8e374e35baf254a38a52da9893e28",
+    "size-1920x1080.png": "222487fecc5163e152bc4da1c3a9d1f4d49f930e9a4fed459addac9c9b276874"
   },
   "preview_lineage": {
-    "source_artifact_sha256": "45617a8e2a781e6c5d1f8ae87e9bc3e1673938a2354c0b1dd375adeb7517e64b",
-    "preview_sha256": "37e034ef5bc89a28f29fce00aa6992dfa62f6b00484028f76f74355faa423eab",
+    "source_artifact_sha256": "683bce58522728eece2b1a26c0868b08e301387ad500fae3d9085ccfa362b1f7",
+    "preview_sha256": "7ef277cf1a7444046b11a423647f4f9fd2a5fe1828afc9c36d0e14678d1a58b1",
     "renderer": "image_thumbnail",
-    "renderer_version": "sharp@cover-960x540+letterbox-trim",
-    "rendered_at": "2026-08-02T04:41:13.413Z",
+    "renderer_version": "sharp@cover-960x540",
+    "rendered_at": "2026-08-15T09:20:08.884Z",
     "page_or_frame": 1,
-    "honesty_note_en": "Thumbnail from exact downloadable restyle.png after uniform-border trim; size pack uses cover crops of the same bytes."
+    "honesty_note_en": "Thumbnail derived from exact downloadable restyle.png (cover crop); Markets downloads use the same PNG bytes."
   },
   "quality": {
     "PR_A1_restyle_png": true,
@@ -37,65 +36,41 @@
         "w": 1080,
         "h": 1080,
         "ok": true,
-        "sha": "e36d04b66d764fe49f6ab2d04741899adcdd5f7d87afd1452dd5884fec990401"
+        "sha": "7958fa0e917f0da8dff11c65f21af0aac9e4b08c300c47548aab010664f1fce7"
       },
       "size-1080x1350.png": {
         "w": 1080,
         "h": 1350,
         "ok": true,
-        "sha": "915c107b56e610b937bad07a619f50e8da3d978ed379ac918d281e6b98ef1292"
+        "sha": "a312259ff467828eaa646bef90cbaeb6eeb8e374e35baf254a38a52da9893e28"
       },
       "size-1920x1080.png": {
         "w": 1920,
         "h": 1080,
         "ok": true,
-        "sha": "31710fa5b78ceb97b0193c802b7bd77f9c055b467993f56f2b8bb3f1ee3cfc5b"
+        "sha": "222487fecc5163e152bc4da1c3a9d1f4d49f930e9a4fed459addac9c9b276874"
       }
     },
     "PR_A4_artifact_count": true,
     "PR_A5_source_rights": "owned origami crane style-frame (no people/brands)",
     "PR_S1_not_identical_source": true,
-    "PR_S2_style_changed_mad": 89.9061279296875,
+    "PR_S2_style_changed_mad": 80.1168212890625,
     "PR_S3_sizes_unique_hashes": true,
     "PR_S4_aspect_cover_not_stretch": true,
     "PR_S5_preview_lineage": {
-      "source_artifact_sha256": "45617a8e2a781e6c5d1f8ae87e9bc3e1673938a2354c0b1dd375adeb7517e64b",
-      "preview_sha256": "37e034ef5bc89a28f29fce00aa6992dfa62f6b00484028f76f74355faa423eab",
+      "source_artifact_sha256": "683bce58522728eece2b1a26c0868b08e301387ad500fae3d9085ccfa362b1f7",
+      "preview_sha256": "7ef277cf1a7444046b11a423647f4f9fd2a5fe1828afc9c36d0e14678d1a58b1",
       "renderer": "image_thumbnail",
-      "renderer_version": "sharp@cover-960x540+letterbox-trim",
-      "rendered_at": "2026-08-02T04:41:13.413Z",
+      "renderer_version": "sharp@cover-960x540",
+      "rendered_at": "2026-08-15T09:20:08.884Z",
       "page_or_frame": 1,
-      "honesty_note_en": "Thumbnail from exact downloadable restyle.png after uniform-border trim; size pack uses cover crops of the same bytes."
+      "honesty_note_en": "Thumbnail derived from exact downloadable restyle.png (cover crop); Markets downloads use the same PNG bytes."
     },
-    "verdict": "PASS",
-    "PR_S6_letterbox_trimmed": true,
-    "PR_S6_restyle_dims": "1024x577",
-    "local_reprocess": "trimUniformBorder + cover size pack (no new provider call)",
-    "blind": {
-      "avg": 5.0,
-      "min": 5,
-      "pass": true,
-      "axes": {
-        "A": 5,
-        "B": 5,
-        "C": 5,
-        "D": 5,
-        "E": 5
-      }
-    },
-    "independent_review": {
-      "independent": true,
-      "avg": 5.0,
-      "min": 5,
-      "has_one": false,
-      "pass": true,
-      "evidence": "design/official-crews/photo-restyle-size-pack/blind-qa.md"
-    },
-    "automated_pass": true
+    "verdict": "PASS_AUTO"
   },
   "web_samples": [
     "/crew-samples/photo-restyle-restyle.png",
-    "/crew-samples/photo-restyle-restyle.png",
+    "/crew-samples/photo-restyle-preview.png",
     "/crew-samples/photo-restyle-preview.jpg",
     "/crew-samples/photo-restyle-restyle.png",
     "/crew-samples/photo-restyle-size-1080x1080.png",
@@ -103,8 +78,7 @@
     "/crew-samples/photo-restyle-size-1920x1080.png",
     "/crew-samples/photo-restyle-source.jpg"
   ],
-  "ui_replaced": true,
+  "ui_replaced": false,
   "no_retry": true,
-  "blocker_context": "post negativePrompt removal; new live slice",
-  "quality_verdict": "PASS"
+  "blocker_context": "post negativePrompt removal; new live slice"
 }

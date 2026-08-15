@@ -7,6 +7,12 @@
 import { createOpenRouterTextProvider } from './text/openrouter';
 import { createRunwareTextProvider } from './text/runware';
 import {
+  completeCatalogText,
+  hasCatalogTextBindings,
+} from './text/catalog-text';
+import type { PipelineTextProviderOptions } from './text/pipeline-text-options';
+import { withOfficialTextGuardrails, OFFICIAL_TEXT_MAX_OUTPUT_TOKENS } from './text/official-text-rules';
+import {
   createRunwareClient,
   resolveSeedreamImageSize,
   uuidFromSeed,
@@ -20,6 +26,7 @@ import {
   BRAND_VISUAL_SIZE_COUNT,
 } from '../catalog/brand-visual-contract';
 
+/** Legacy fallback when bindings not provided. */
 const RUNWARE_WRITER_MODEL = 'deepseek:v4@flash';
 const OPENROUTER_WRITER_MODEL = 'google/gemini-3.5-flash-lite';
 const IMAGE_MODEL = 'bytedance:seedream@5.0-lite';
@@ -27,12 +34,9 @@ const IMAGE_MODEL = 'bytedance:seedream@5.0-lite';
 const TEXT_USD_PER_M_INPUT = 0.076;
 const TEXT_USD_PER_M_OUTPUT = 0.153;
 
-export interface BrandVisualPipelineInput {
+export interface BrandVisualPipelineInput extends PipelineTextProviderOptions {
   text?: string;
-  openRouterApiKey?: string;
-  runwareApiKey?: string;
   taskId?: string;
-  fetchImpl?: typeof fetch;
   maxProviderUsd?: number;
   spentProviderUsd?: number;
 }
@@ -85,7 +89,7 @@ Rules:
   One concrete illustration direction for the designer (no readable logos/text glyphs).
   ## Size applications
   Note square / story / banner crops are drafts for exploration only.
-- Language matches the brief (default English).
+- Language matches the brief (Traditional Chinese stays zh-TW; default English if mixed/unknown).
 - Do not invent real trademark / celebrity endorsements or fake usage metrics.
 
 Brief:
@@ -96,9 +100,28 @@ async function completeWriter(
   input: BrandVisualPipelineInput,
   brief: string,
 ): Promise<{ written: TextInferenceCompletion; provider: string }> {
-  const systemPrompt =
-    'Write brand visual DRAFT direction packs. Always label draft/concept. No trademark clearance claims. No model names.';
+  const systemPrompt = withOfficialTextGuardrails(
+    'Write brand visual DRAFT direction packs. Always label draft/concept. No trademark clearance claims. No model names.',
+  );
   const messages = [{ role: 'user' as const, content: buildWriterPrompt(brief) }];
+  const bindings = input.textBindings ?? input.writerBindings;
+
+  if (hasCatalogTextBindings(bindings)) {
+    const written = await completeCatalogText({
+      bindings: bindings!,
+      systemPrompt,
+      messages,
+      maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
+      temperature: 0.45,
+      openRouterApiKey: input.openRouterApiKey,
+      runwareApiKey: input.runwareApiKey,
+      workersAi: input.workersAi,
+      workersAiInferenceMode: input.workersAiInferenceMode,
+      fetchImpl: input.fetchImpl,
+      referer: input.referer,
+    });
+    return { written, provider: written.provider };
+  }
 
   if (input.runwareApiKey) {
     const rw = createRunwareTextProvider({
@@ -110,7 +133,7 @@ async function completeWriter(
         model: RUNWARE_WRITER_MODEL,
         systemPrompt,
         messages,
-        maxOutputTokens: 1600,
+        maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
         temperature: 0.45,
       }),
       provider: 'runware',
@@ -126,7 +149,7 @@ async function completeWriter(
         model: OPENROUTER_WRITER_MODEL,
         systemPrompt,
         messages,
-        maxOutputTokens: 1600,
+        maxOutputTokens: OFFICIAL_TEXT_MAX_OUTPUT_TOKENS,
         temperature: 0.45,
       }),
       provider: 'openrouter',

@@ -4,6 +4,8 @@ import {
   creditsForTokenUsage,
   executeCatalogWorker,
   executeLaneC,
+  orderBindingsByPriority,
+  pickPreferredBinding,
   resolveWorkerStep,
 } from './index';
 import {
@@ -42,6 +44,36 @@ describe('execute glue · resolve', () => {
     const resolved = resolveWorkerStep(catalog, 'text_normalizer.utility.local');
     expect(resolved.lane).toBe('A');
     expect(resolved.skill_id).toBe('skill.text.normalize');
+  });
+
+  it('pickPreferredBinding prefers workers-ai by priority (no OpenRouter privilege)', () => {
+    const resolved = resolveWorkerStep(
+      catalog,
+      'researcher.junior.deepseek-v4-flash',
+    );
+    // Inject CF as priority 1 ahead of existing OR/RW.
+    resolved.bindings = [
+      {
+        provider: 'workers-ai',
+        provider_model_id: '@cf/zai-org/glm-4.7-flash',
+        priority: 1,
+        cost_basis_usd_per_m_prompt: 0.06,
+        cost_basis_usd_per_m_completion: 0.4,
+      },
+      {
+        provider: 'openrouter',
+        provider_model_id: 'deepseek/deepseek-v4-flash-0731',
+        priority: 2,
+        cost_basis_usd_per_m_prompt: 0.14,
+        cost_basis_usd_per_m_completion: 0.28,
+      },
+    ];
+    const preferred = pickPreferredBinding(resolved);
+    expect(preferred?.provider).toBe('workers-ai');
+    expect(orderBindingsByPriority(resolved.bindings).map((b) => b.provider)).toEqual([
+      'workers-ai',
+      'openrouter',
+    ]);
   });
 });
 
@@ -287,6 +319,88 @@ describe('execute glue · Lane B dispatch', () => {
     ]);
     expect(result.artifact_text).toContain('Cross-provider fallback');
     expect(result.usage.provider).toBe('runware');
+  });
+
+  it('Lane B tries workers-ai p1 then openrouter p2 on CF capacity failure', async () => {
+    const attempted: string[] = [];
+    const catalogWithCf = structuredClone(catalog);
+    const worker = catalogWithCf.workers.find(
+      (w) => w.id === 'researcher.junior.deepseek-v4-flash',
+    );
+    expect(worker).toBeTruthy();
+    worker!.bindings = [
+      {
+        provider: 'workers-ai',
+        provider_model_id: '@cf/zai-org/glm-4.7-flash',
+        priority: 1,
+      },
+      {
+        provider: 'openrouter',
+        provider_model_id: 'deepseek/deepseek-v4-flash-0731',
+        priority: 2,
+      },
+    ];
+    worker!.logical_model_id = 'deepseek-v4-flash';
+
+    const base = createMockProviderRegistry();
+    setProviderRegistry({
+      ...base,
+      async executeText(req) {
+        attempted.push(`${req.provider}:${req.provider_model_id}`);
+        if (req.provider === 'workers-ai') {
+          throw new Error('Out of capacity 3040');
+        }
+        return {
+          text: 'Recovered via OpenRouter after CF capacity.',
+          usage: {
+            provider: 'openrouter',
+            model_route: req.model_route,
+            input_tokens: 10,
+            output_tokens: 20,
+          },
+        };
+      },
+    });
+
+    const result = await executeCatalogWorker({
+      catalog: catalogWithCf,
+      workerId: 'researcher.junior.deepseek-v4-flash',
+      input: { text: 'Brief: Cloudflare-first binding order.' },
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(attempted).toEqual([
+      'workers-ai:@cf/zai-org/glm-4.7-flash',
+      'openrouter:deepseek/deepseek-v4-flash-0731',
+    ]);
+    expect(result.usage.provider).toBe('openrouter');
+  });
+
+  it('Lane B workers-ai missing binding does not mock when live keys present', async () => {
+    const cat = structuredClone(catalog);
+    const worker = cat.workers.find((w) => w.id === 'researcher.junior.deepseek-v4-flash')!;
+    worker.bindings = [
+      {
+        provider: 'workers-ai',
+        provider_model_id: '@cf/zai-org/glm-4.7-flash',
+        priority: 1,
+      },
+    ];
+    worker.logical_model_id = 'glm-4.7-flash';
+    resetProviderRegistry();
+    const result = await executeCatalogWorker({
+      catalog: cat,
+      workerId: 'researcher.junior.deepseek-v4-flash',
+      openRouterApiKey: 'or-key',
+      workersAiInferenceMode: 'enforce',
+      // no workersAi binding
+      input: { text: 'hello' },
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error_code).toBe('PROVIDER_EXECUTE_FAILED');
+    expect(result.error_message).toMatch(/WORKERS_AI_BINDING_MISSING|WORKERS_AI_INFERENCE/);
   });
 
   it('REG: resolveRegistry wires runware key → Lane B runware fallback works through the task-pipeline path', async () => {

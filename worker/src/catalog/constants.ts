@@ -1,1 +1,1 @@
-export const CATALOG_VERSION = '2026-08-03-markets-ui-v12';
+export const CATALOG_VERSION = '2026-08-14-workers-ai-glm-v1';

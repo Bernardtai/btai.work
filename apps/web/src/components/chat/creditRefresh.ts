@@ -1,28 +1,25 @@
 import type { TaskStatus } from '../../lib/api';
 
+export type CreditRefreshFn = ((options?: { soft?: boolean }) => Promise<unknown>) | undefined | null;
+
 /**
- * Trigger a bootstrap refresh when a crew task reaches a terminal status
- * (succeeded / failed / cancelled), so CreditDisplay re-renders with the
- * server-authoritative credit balance immediately — no local deduction.
+ * Soft-refresh bootstrap wallet when a crew task succeeds so CreditDisplay
+ * updates from the server-authoritative balance — without a loading skeleton flicker.
  *
- * The live feel comes ONLY from this refresh() call. Credit balance remains
- * server-authoritative (server credit buckets).
+ * Only `succeeded` triggers a refresh (failed/cancelled do not change captured Credits
+ * in a way that needs an immediate top-bar pulse for the user).
  *
  * Swallows errors so polling / UI is never broken by a failed refresh.
  */
 export async function triggerCreditRefreshOnTerminalTask(
-  refresh: (() => Promise<unknown>) | undefined | null,
+  refresh: CreditRefreshFn,
   taskStatus: TaskStatus,
 ): Promise<void> {
   if (!refresh) return;
-  if (!isTerminalStatus(taskStatus)) return;
+  if (taskStatus !== 'succeeded') return;
   try {
-    await refresh();
+    await refresh({ soft: true });
   } catch {
     // network / API failure on refresh must not break the chat polling loop
   }
-}
-
-function isTerminalStatus(status: TaskStatus): boolean {
-  return status === 'succeeded' || status === 'failed' || status === 'cancelled';
 }

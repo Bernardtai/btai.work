@@ -14,6 +14,10 @@ import { userDisplayName } from '../../lib/userDisplay';
 import { createChatSession } from '../chat/chatSessions';
 import { useShowcaseToast } from '../showcase/ShowcaseToast';
 import { UserAvatar } from '../shell/UserAvatar';
+import {
+  featuredOfficialCrewExamples,
+  localizedExampleField,
+} from '../../lib/officialCrewExamples';
 
 const PLANNING_DELAY_MS = 1800;
 
@@ -79,6 +83,7 @@ export function TaskPromptCard() {
         creator: name,
         assetIds,
         assetLabels: Object.fromEntries(attachments.map((a) => [a.assetId, a.name])),
+        waitForPlanner: false,
       });
 
       navigate(chatSessionPath(chat.id), {
@@ -92,7 +97,7 @@ export function TaskPromptCard() {
   }
 
   return (
-    <section className="ref-panel ref-panel-pad w-full max-w-xl">
+    <section className="ref-panel ref-panel-pad app-home-prompt-card" data-testid="task-prompt-card">
       <div className="ref-profile-row">
         <UserAvatar variant="md" />
         <div>
@@ -114,6 +119,26 @@ export function TaskPromptCard() {
           rows={3}
           disabled={busy}
         />
+        <ul className="home-prompt-chips" aria-label={t(locale, 'home.examplesChips')}>
+          {featuredOfficialCrewExamples().map((example) => (
+            <li key={example.id}>
+              <button
+                type="button"
+                className="ref-filter"
+                data-testid={`home-prompt-chip-${example.id}`}
+                disabled={busy}
+                onClick={() => {
+                  setPrompt(localizedExampleField(locale, example.prompt));
+                  setSubmitted(false);
+                  setLoading(false);
+                  if (timeoutRef.current) clearTimeout(timeoutRef.current);
+                }}
+              >
+                {localizedExampleField(locale, example.chip)}
+              </button>
+            </li>
+          ))}
+        </ul>
         {attachments.length > 0 ? (
           <ul className="mycrews-run-attachments" aria-label={t(locale, 'home.attach')}>
             {attachments.map((file) => (

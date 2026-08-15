@@ -42,9 +42,8 @@ function plannerForEnv(env: HonoEnv['Bindings'], ctx: { sessionId?: string; owne
     return createScriptedPlanner({ fixtures: MOCK_E2E_INTENT_FIXTURES });
   }
   return createAssistantPlanner({
-    openRouterApiKey: env.OPENROUTER_API_KEY,
+    workersAi: env.AI,
     runwareApiKey: env.RUNWARE_API_KEY,
-    apiKey: env.OPENROUTER_API_KEY,
     attemptSink: env.DB
       ? createD1PlannerAttemptSink(env.DB)
       : undefined,

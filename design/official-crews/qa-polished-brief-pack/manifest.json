@@ -20,10 +20,10 @@
   "hashes": {
     "draft-brief.md": "d6fd4f5367fa3d599ecb68efa4d9de4a83b91a1bb849bd1aa976b13db7489477",
     "qa-checklist.md": "42d1103dd7889e6966032c1b58af7f946bde44c03bc89bb90eff64db3e9b48de",
-    "brief.docx": "aba2ec1a246f53a3401d2ba3b923ff6d9aab73d34ac9b56d8259a848a508aa94",
+    "brief.docx": "716b601f52bac65ed696a781be65e06b44e0fdf1ed8a3810528be663a53f32cb",
     "poster.png": "202d367cb500b6229bd1c78512dba62b49dd7972ac8cf3f0f47b1246eb4f0455",
     "qa-brief-poster.png": "202d367cb500b6229bd1c78512dba62b49dd7972ac8cf3f0f47b1246eb4f0455",
-    "qa-brief-sample.docx": "aba2ec1a246f53a3401d2ba3b923ff6d9aab73d34ac9b56d8259a848a508aa94"
+    "qa-brief-sample.docx": "716b601f52bac65ed696a781be65e06b44e0fdf1ed8a3810528be663a53f32cb"
   },
   "quality": {
     "QB_A1_docx_ooxml": true,
@@ -70,20 +70,20 @@
   "publish": true,
   "executable": true,
   "preview_lineage": {
-    "source_artifact_sha256": "aba2ec1a246f53a3401d2ba3b923ff6d9aab73d34ac9b56d8259a848a508aa94",
+    "source_artifact_sha256": "716b601f52bac65ed696a781be65e06b44e0fdf1ed8a3810528be663a53f32cb",
     "preview_sha256": "202d367cb500b6229bd1c78512dba62b49dd7972ac8cf3f0f47b1246eb4f0455",
     "renderer": "honest_text_extract",
     "renderer_version": "qa-poster@pack-visual-1",
-    "rendered_at": "2026-08-02T07:00:00.000Z",
+    "rendered_at": "2026-08-15T04:17:00.000Z",
     "page_or_frame": 1,
-    "honesty_note_en": "Pack poster paired with exact downloadable brief.docx — not a Word/LibreOffice page raster; download DOCX to view layout."
+    "honesty_note_en": "Pack poster paired with exact downloadable brief.docx (with styles.xml) — not a Word/LibreOffice page raster; download DOCX to view layout."
   },
   "artifact_hash": {
     "draft-brief.md": "d6fd4f5367fa3d599ecb68efa4d9de4a83b91a1bb849bd1aa976b13db7489477",
     "qa-checklist.md": "42d1103dd7889e6966032c1b58af7f946bde44c03bc89bb90eff64db3e9b48de",
-    "brief.docx": "aba2ec1a246f53a3401d2ba3b923ff6d9aab73d34ac9b56d8259a848a508aa94",
+    "brief.docx": "716b601f52bac65ed696a781be65e06b44e0fdf1ed8a3810528be663a53f32cb",
     "poster.png": "202d367cb500b6229bd1c78512dba62b49dd7972ac8cf3f0f47b1246eb4f0455",
     "qa-brief-poster.png": "202d367cb500b6229bd1c78512dba62b49dd7972ac8cf3f0f47b1246eb4f0455",
-    "qa-brief-sample.docx": "aba2ec1a246f53a3401d2ba3b923ff6d9aab73d34ac9b56d8259a848a508aa94"
+    "qa-brief-sample.docx": "716b601f52bac65ed696a781be65e06b44e0fdf1ed8a3810528be663a53f32cb"
   }
 }

@@ -18,7 +18,11 @@
     "GENERATION_ORCHESTRATOR": "off",
     "SUBSCRIPTIONS_ENABLED": "off",
     "GEO_ROUTING_MODE": "shadow",
-    "ATTACHMENT_TO_MARKDOWN": "off"
+    "ATTACHMENT_TO_MARKDOWN": "off",
+    "WORKERS_AI_INFERENCE": "enforce"
+  },
+  "ai": {
+    "binding": "AI"
   },
   "workflows": [
     {
@@ -92,7 +96,11 @@
         "GENERATION_ORCHESTRATOR": "off",
         "SUBSCRIPTIONS_ENABLED": "off",
         "GEO_ROUTING_MODE": "enforce",
-        "ATTACHMENT_TO_MARKDOWN": "off"
+        "ATTACHMENT_TO_MARKDOWN": "off",
+        "WORKERS_AI_INFERENCE": "enforce"
+      },
+      "ai": {
+        "binding": "AI"
       },
       "workflows": [
         {

@@ -29,6 +29,8 @@ export type PlannerBriefField =
   | 'content_topic'
   | 'style_media'
   | 'scale'
+  | 'research_kind'
+  | 'source_asset'
   | 'confirm';
 
 /** Persisted crew plan step shown in Assistant chat (Role-forward; no model IDs). */
@@ -109,6 +111,15 @@ export type PlannerWorkerContext = {
   runtime_ready?: boolean;
   circuit_open?: boolean;
   available?: boolean;
+  /**
+   * Server-only ranking hints for preferOfficialDefault (deterministic draft).
+   * Never echo model/provider ids to clients.
+   */
+  logical_model_id?: string;
+  asia_safe?: boolean;
+  workers_ai_priority_1?: boolean;
+  estimated_credits?: number | null;
+  catalog_index?: number;
 };
 
 export type { SessionBrief };
@@ -122,6 +133,8 @@ export type PlannerTurnInput = {
   workerContext?: PlannerWorkerContext[];
   /** Current session brief for Grill merge (server only). */
   sessionBrief?: SessionBrief;
+  /** Server-owned next slot — model may phrase this field only. */
+  nextBriefField?: PlannerBriefField;
   /**
    * Compact untrusted attachment evidence (server-built).
    * Must be appended to the **user** message — never system prompt.
@@ -188,9 +201,11 @@ export type PlannerService = {
   draftCrew(input: CrewDraftInput): Promise<CrewDraftResult>;
 };
 
-export const PLANNER_PRIMARY_MODEL = 'deepseek/deepseek-v4-flash-0731';
-/** @deprecated Gemini is no longer the Assistant planner fallback (locked: Runware DeepSeek). */
+/** Workers AI hosted primary (Cloudflare-first). */
+export const PLANNER_PRIMARY_MODEL = '@cf/zai-org/glm-4.7-flash';
+/** @deprecated OpenRouter DeepSeek is no longer the Assistant planner primary. */
 export const PLANNER_FALLBACK_MODEL = 'deepseek:v4@flash';
+/** Attempt-2 platform fallback (same legacy DeepSeek logical model as before). */
 export const PLANNER_RUNWARE_MODEL = 'deepseek:v4@flash';
-export const PLANNER_LOGICAL_MODEL_ID = 'deepseek-v4-flash';
-export const PLANNER_WORKER_ID = 'planner.assistant.deepseek-v4-flash';
+export const PLANNER_LOGICAL_MODEL_ID = 'glm-4.7-flash';
+export const PLANNER_WORKER_ID = 'planner.assistant.glm-4.7-flash';

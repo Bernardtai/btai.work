@@ -244,6 +244,15 @@ describe('review: sanitize consumer failure payload', () => {
     );
     expect(msg).not.toMatch(/runware|openrouter|deepseek|seedream|graphic_designer/i);
   });
+
+  it('text Lane B timeout+missing-key is not shown as 影像供應商', () => {
+    const msg = sanitizeProviderErrorForConsumer(
+      'openrouter:deepseek/x: PROVIDER_TIMEOUT | runware:deepseek:v4@flash: RUNWARE_API_KEY_MISSING',
+      { workerId: 'researcher.junior.deepseek-v4-flash' },
+    );
+    expect(msg).not.toMatch(/影像/);
+    expect(msg).toMatch(/文字/);
+  });
 });
 
 describe('review: replan swap changes worker and preserves checkpoint', () => {

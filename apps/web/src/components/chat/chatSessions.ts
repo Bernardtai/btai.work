@@ -114,6 +114,7 @@ const sessionListeners = new Set<() => void>();
 let cachedSessionsSnapshot: ChatSession[] = [];
 let focusBound = false;
 let hydrateInFlight: Promise<boolean> | null = null;
+const orphanPlannerResumeInFlight = new Set<string>();
 
 let notifyScheduled = false;
 
@@ -405,18 +406,46 @@ function ensureFocusSync() {
   });
 }
 
+/**
+ * Drop only ids the list fetch already knew about. Sessions created while the
+ * request was in flight must stay — otherwise a new desktop tab vanishes.
+ */
+export function sessionIdsRemovedByStaleList(
+  localIds: string[],
+  serverIds: string[],
+  idsAtFetchStart: string[],
+): string[] {
+  const keep = new Set(serverIds);
+  const started = new Set(idsAtFetchStart);
+  return localIds.filter((id) => {
+    if (isLocalOnlyChatSessionId(id)) return false;
+    if (keep.has(id)) return false;
+    return started.has(id);
+  });
+}
+
+export function lastOrphanUserMessage(session: ChatSession | undefined): ChatMessage | null {
+  const messages = session?.messages ?? [];
+  const last = messages.at(-1);
+  if (!last || last.sender !== 'user') return null;
+  return last;
+}
+
 /** Full list hydrate + optional open session pull. Server wins for server ids. */
 export async function hydrateChatSessionsFromApi(): Promise<boolean> {
   if (hydrateInFlight) return hydrateInFlight;
   hydrateInFlight = (async () => {
     try {
       const { api } = await import('../../lib/api');
+      const idsAtFetchStart = [...sessionsById.keys()];
       const { sessions } = await api.listChatSessions();
-      const keep = new Set(sessions.map((s) => s.id));
-      for (const id of [...sessionsById.keys()]) {
-        // Keep optimistic offline sessions; drop stale server ids not in list.
-        if (isLocalOnlyChatSessionId(id)) continue;
-        if (!keep.has(id)) sessionsById.delete(id);
+      const drop = sessionIdsRemovedByStaleList(
+        [...sessionsById.keys()],
+        sessions.map((s) => s.id),
+        idsAtFetchStart,
+      );
+      for (const id of drop) {
+        sessionsById.delete(id);
       }
       for (const summary of sessions) {
         const prior = sessionsById.get(summary.id);
@@ -543,6 +572,11 @@ export async function createChatSession(input: {
   creator: string;
   assetIds?: string[];
   assetLabels?: Record<string, string>;
+  /**
+   * When false, persist the session + optimistic user message and return so the
+   * desktop tab can select immediately. ChatScreen resumes the planner turn.
+   */
+  waitForPlanner?: boolean;
 }): Promise<ChatSession> {
   const clientMessageId = `local-${crypto.randomUUID()}`;
   const title = (input.title?.trim() || titleFromPrompt(input.prompt));
@@ -569,8 +603,24 @@ export async function createChatSession(input: {
             }
           : {}),
       };
-      sessionsById.set(serverSession.id, serverSession);
-      notifySessionListeners();
+    }
+    const optimisticUser: ChatMessage = {
+      id: clientMessageId,
+      sender: 'user',
+      text: input.prompt,
+      time: now,
+      clientMessageId,
+    };
+    serverSession = {
+      ...serverSession,
+      status: 'planning',
+      messages: [optimisticUser],
+    };
+    sessionsById.set(serverSession.id, serverSession);
+    notifySessionListeners();
+
+    if (input.waitForPlanner === false) {
+      return serverSession;
     }
 
     // 2) First message → platform-billed planner turn (assistant reply).
@@ -687,6 +737,59 @@ export async function createCrewChatSession(input: {
   sessionsById.set(seeded.id, seeded);
   notifySessionListeners();
   return seeded;
+}
+
+/** Resume planner when the last persisted message is a user turn with no reply. */
+export async function resumeOrphanPlannerTurn(sessionId: string): Promise<boolean> {
+  if (isLocalOnlyChatSessionId(sessionId)) return false;
+  if (orphanPlannerResumeInFlight.has(sessionId)) return false;
+  const local = sessionsById.get(sessionId);
+  const orphan = lastOrphanUserMessage(local);
+  if (!local || !orphan) return false;
+
+  const clientMessageId = orphan.clientMessageId ?? orphan.id;
+  orphanPlannerResumeInFlight.add(sessionId);
+  local.status = 'planning';
+  sessionsById.set(sessionId, { ...local });
+  notifySessionListeners();
+
+  try {
+    const { api } = await import('../../lib/api');
+    const result = await api.postChatMessage(sessionId, {
+      content: orphan.text,
+      client_message_id: clientMessageId,
+      ...(local.assetIds?.length ? { asset_ids: local.assetIds } : {}),
+    });
+    const prior = sessionsById.get(sessionId);
+    const withoutOrphan = (prior?.messages ?? []).filter(
+      (m) => m.id !== orphan.id && m.clientMessageId !== clientMessageId,
+    );
+    const next: ChatSession = {
+      ...summaryToSession(result.session, prior),
+      crewTitle: prior?.crewTitle,
+      assetIds: prior?.assetIds,
+      assetLabels: prior?.assetLabels,
+      messages: [
+        ...withoutOrphan,
+        apiMessageToUi(result.user_message),
+        apiMessageToUi(result.assistant_message),
+      ],
+      cursorSeq: result.assistant_message.seq,
+      status: 'ongoing',
+    };
+    sessionsById.set(sessionId, next);
+    notifySessionListeners();
+    return true;
+  } catch (error) {
+    console.warn('[chatSessions] resumeOrphanPlannerTurn failed', error);
+    orphanPlannerResumeInFlight.delete(sessionId);
+    const current = sessionsById.get(sessionId);
+    if (current) {
+      sessionsById.set(sessionId, { ...current, status: 'ongoing' });
+      notifySessionListeners();
+    }
+    return false;
+  }
 }
 
 /** Send user message via API; optimistic local append then server reconcile. */

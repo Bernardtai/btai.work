@@ -21,7 +21,8 @@ function createEnv(db: D1Database): Env {
     GOOGLE_REDIRECT_URI: 'http://localhost:8787/v1/auth/google/callback',
     AUTH_COOKIE_NAME: 'btai_session',
     AUTH_SESSION_TTL_SECONDS: '604800',
-    OPENROUTER_API_KEY: 'test-openrouter-key',
+    RUNWARE_API_KEY: 'test-runware-key',
+    AI: createStubWorkersAi(),
     DB: db,
     KV: {
       async get() {
@@ -247,223 +248,239 @@ async function advanceBriefToCrewPlan(
   throw new Error('brief grill exceeded');
 }
 
-function stubOpenRouterPlanner() {
-  const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
-    const body = JSON.parse(String(init?.body ?? '{}')) as {
-      messages?: Array<{ role: string; content: string }>;
-    };
-    const messages = body.messages ?? [];
-    const system = messages.find((m) => m.role === 'system')?.content ?? '';
-    const userText =
-      [...messages]
-        .reverse()
-        .find((m) => m.role === 'user' && !m.content.includes('invalid'))
-        ?.content?.toLowerCase() ?? '';
+function plannerStubContent(system: string, userTextRaw: string): Record<string, unknown> {
+  const userText = userTextRaw.toLowerCase();
 
-    let content: Record<string, unknown>;
-
-    if (/crew drafter|WORKERS_ALLOWLIST|draft a my crew/i.test(system + userText)) {
-      if (/quantum|teleport|invented-tool/.test(userText)) {
-        content = {
-          kind: 'capability_gap',
-          message: 'Published roles cannot cover quantum teleportation yet.',
-          questions: ['Can you rephrase with video, PDF, or writing roles?'],
-        };
-      } else {
-        const refs = [...system.matchAll(/"worker_ref":"(wkr_[a-f0-9]{24})"/g)].map(
-          (m) => m[1]!,
-        );
-        const roles = [...system.matchAll(/"role_title":"([^"]+)"/g)].map((m) => m[1]!);
-        if (refs.length === 0) {
-          content = {
-            kind: 'capability_gap',
-            message: 'No published workers are available to draft a crew right now.',
-          };
-        } else if (/壁紙|壁纸|wallpaper|插畫|插画|畫一|画一|水墨|海報|海报|illustration|\bt2i\b/.test(userText)) {
-          const designIdx = roles.findIndex((r) =>
-            /design|設計師|设计师|graphic|illustrat|繪圖|绘图/i.test(r),
-          );
-          const idx = designIdx >= 0 ? designIdx : 0;
-          content = {
+  if (/crew drafter|WORKERS_ALLOWLIST|draft a my crew/i.test(system + userText)) {
+    if (/quantum|teleport|invented-tool/.test(userText)) {
+      return {
+        kind: 'capability_gap',
+        message: 'Published roles cannot cover quantum teleportation yet.',
+        questions: ['Can you rephrase with video, PDF, or writing roles?'],
+      };
+    }
+    const refs = [...system.matchAll(/"worker_ref":"(wkr_[a-f0-9]{24})"/g)].map((m) => m[1]!);
+    const roles = [...system.matchAll(/"role_title":"([^"]+)"/g)].map((m) => m[1]!);
+    if (refs.length === 0) {
+      return {
+        kind: 'capability_gap',
+        message: 'No published workers are available to draft a crew right now.',
+      };
+    }
+    if (/壁紙|壁纸|wallpaper|插畫|插画|畫一|画一|水墨|海報|海报|illustration|\bt2i\b/.test(userText)) {
+      const designIdx = roles.findIndex((r) =>
+        /design|設計師|设计师|graphic|illustrat|繪圖|绘图/i.test(r),
+      );
+      const idx = designIdx >= 0 ? designIdx : 0;
+      return {
+        kind: 'crew_plan',
+        title: 'Still image crew',
+        summary: 'Graphic designer generates a still image.',
+        steps: [
+          {
+            worker_ref: refs[idx],
+            role_label: roles[idx] ?? 'Designer',
+            prompt: userText.slice(0, 240) || 'Generate a still image from the brief.',
+            reads: ['user_input'],
+            writes: ['step_1_output'],
+          },
+        ],
+      };
+    }
+    if (/pdf|推廣|推广|報告|报告|document|promo/.test(userText + system)) {
+      const assemblerIdx = roles.findIndex((r) => /組裝|assembl/i.test(r));
+      const writerIdx = roles.findIndex((r) =>
+        /作家|writer|文員|文员|clerk|研究|research/i.test(r),
+      );
+      const wIdx = writerIdx >= 0 ? writerIdx : 0;
+      const aIdx = assemblerIdx >= 0 ? assemblerIdx : Math.min(1, refs.length - 1);
+      const writerRef = refs[wIdx]!;
+      const assemblerRef = refs[aIdx]!;
+      return assemblerRef !== writerRef
+        ? {
             kind: 'crew_plan',
-            title: 'Still image crew',
-            summary: 'Graphic designer generates a still image.',
+            title: 'Promo plan PDF crew',
+            summary: 'Writer then document assembler for PDF.',
             steps: [
               {
-                worker_ref: refs[idx],
-                role_label: roles[idx] ?? 'Designer',
-                prompt: userText.slice(0, 240) || 'Generate a still image from the brief.',
+                worker_ref: writerRef,
+                role_label: roles[wIdx] ?? 'Writer',
+                prompt: 'Draft structured Markdown for the promo plan.',
                 reads: ['user_input'],
                 writes: ['step_1_output'],
               },
+              {
+                worker_ref: assemblerRef,
+                role_label: roles[aIdx] ?? 'Document Assembler',
+                prompt: 'Assemble Markdown into PDF.',
+                reads: ['step_1_output'],
+                writes: ['step_2_output'],
+              },
             ],
-          };
-        } else if (/pdf|推廣|推广|報告|报告|document|promo/.test(userText + system)) {
-          const assemblerIdx = roles.findIndex((r) => /組裝|assembl/i.test(r));
-          const writerIdx = roles.findIndex((r) =>
-            /作家|writer|文員|文员|clerk|研究|research/i.test(r),
-          );
-          const wIdx = writerIdx >= 0 ? writerIdx : 0;
-          const aIdx = assemblerIdx >= 0 ? assemblerIdx : Math.min(1, refs.length - 1);
-          const writerRef = refs[wIdx]!;
-          const assemblerRef = refs[aIdx]!;
-          content =
-            assemblerRef !== writerRef
-              ? {
-                  kind: 'crew_plan',
-                  title: 'Promo plan PDF crew',
-                  summary: 'Writer then document assembler for PDF.',
-                  steps: [
-                    {
-                      worker_ref: writerRef,
-                      role_label: roles[wIdx] ?? 'Writer',
-                      prompt: 'Draft structured Markdown for the promo plan.',
-                      reads: ['user_input'],
-                      writes: ['step_1_output'],
-                    },
-                    {
-                      worker_ref: assemblerRef,
-                      role_label: roles[aIdx] ?? 'Document Assembler',
-                      prompt: 'Assemble Markdown into PDF.',
-                      reads: ['step_1_output'],
-                      writes: ['step_2_output'],
-                    },
-                  ],
-                }
-              : {
-                  kind: 'draft',
-                  title: 'Custom draft crew',
-                  description: 'Drafted from chat requirement',
-                  steps: [
-                    {
-                      worker_ref: writerRef,
-                      role_label: roles[wIdx] ?? 'Worker',
-                      prompt: 'Complete the user request with your role abilities.',
-                      reads: ['user_input'],
-                      writes: ['step_1_output'],
-                    },
-                  ],
-                };
-        } else {
-          content = {
+          }
+        : {
             kind: 'draft',
             title: 'Custom draft crew',
             description: 'Drafted from chat requirement',
             steps: [
               {
-                worker_ref: refs[0],
-                role_label: roles[0] ?? 'Worker',
+                worker_ref: writerRef,
+                role_label: roles[wIdx] ?? 'Worker',
                 prompt: 'Complete the user request with your role abilities.',
                 reads: ['user_input'],
                 writes: ['step_1_output'],
               },
             ],
           };
-        }
-      }
-    } else if (userText.length < 8 || /^(hi|hello|hey)\b/.test(userText)) {
-      content = {
-        kind: 'need_clarification',
-        question: 'What output do you need?',
-        recommendation: 'A short video is a good starting point.',
-        options: [
-          { id: 'video', label: 'Short video' },
-          { id: 'pdf', label: 'Illustrated PDF' },
-          { id: 'text', label: 'Text / research' },
-        ],
-        questions: ['What output do you need?', 'Any constraints?'],
-        build_crew_cta: false,
-      };
-    } else if (/準備好|准备好|開始建立|开始建立|build crew|go ahead/.test(userText)) {
-      content = {
-        kind: 'no_match',
-        summary: 'Confirmed — drafting a private My Crew.',
-        build_crew_cta: true,
-        brief: { confirmed: true },
-      };
-    } else if (
-      /食谱|食譜|糖醋|图文并茂|圖文並茂|pdf文件|pdf 文件|煮糖醋/.test(userText)
-    ) {
-      // Illustrated PDF recipe — IntentBrief patch (no production keyword routing).
-      content = {
-        kind: 'need_clarification',
-        question: '这份内容大概多长？',
-        recommendation: '图文并茂 PDF，建议选中等篇幅。',
-        options: [
-          { id: 'short', label: '短' },
-          { id: 'medium', label: '中（约 1500–2500 字／3–5 张图）' },
-          { id: 'long', label: '长' },
-        ],
-        questions: ['这份内容大概多长？'],
-        brief_field: 'scale',
-        build_crew_cta: false,
-        confidence: 0.9,
-        brief: {
-          deliverable: 'pdf',
-          deliverables: ['pdf'],
-          goals: {
-            research: false,
-            text: true,
-            image: true,
-            video: false,
-            document: true,
-            transform: false,
-          },
-          content_topic: '糖醋排骨食谱',
-          style_media: '图文并茂',
-          scale: null,
-          confirmed: false,
-        },
-      };
-    } else if (/壁紙|壁纸|wallpaper|賽博|赛博|夜景|水墨|画一张|畫一張/.test(userText)) {
-      content = {
-        kind: 'need_clarification',
-        question: 'Ready to build this image crew?',
-        recommendation: '赛博朋克城市夜景壁纸',
-        options: [{ id: 'confirm', label: '准备好了，开始建立' }],
-        questions: ['Ready to build?'],
-        brief_field: 'confirm',
-        build_crew_cta: false,
-        confidence: 0.9,
-        brief: {
-          deliverable: 'image',
-          deliverables: ['image'],
-          goals: {
-            research: false,
-            text: false,
-            image: true,
-            video: false,
-            document: false,
-            transform: false,
-          },
-          content_topic: '赛博朋克城市夜景壁纸',
-          style_media: '赛博朋克',
-          scale: '1 image',
-          confirmed: false,
-        },
-      };
-    } else {
-      // Grill: never auto-ready on first substantive message (P0 confirm-before-draft).
-      content = {
-        kind: 'need_clarification',
-        question: 'Any preferred style or scale?',
-        recommendation: 'Text-first PDF or ≤5s video are solid defaults.',
-        options: [
-          { id: 'text-pdf', label: 'Text PDF, no illustrations' },
-          { id: 'illustrated', label: 'Need illustrations' },
-          { id: 'short-video', label: 'Short video ≤5s' },
-        ],
-        questions: ['Any preferred style or scale?'],
-        build_crew_cta: false,
-      };
     }
+    return {
+      kind: 'draft',
+      title: 'Custom draft crew',
+      description: 'Drafted from chat requirement',
+      steps: [
+        {
+          worker_ref: refs[0],
+          role_label: roles[0] ?? 'Worker',
+          prompt: 'Complete the user request with your role abilities.',
+          reads: ['user_input'],
+          writes: ['step_1_output'],
+        },
+      ],
+    };
+  }
 
+  if (userText.length < 8 || /^(hi|hello|hey)\b/.test(userText)) {
+    return {
+      kind: 'need_clarification',
+      question: 'What output do you need?',
+      recommendation: 'A short video is a good starting point.',
+      options: [
+        { id: 'video', label: 'Short video' },
+        { id: 'pdf', label: 'Illustrated PDF' },
+        { id: 'text', label: 'Text / research' },
+      ],
+      questions: ['What output do you need?', 'Any constraints?'],
+      build_crew_cta: false,
+    };
+  }
+  if (/準備好|准备好|開始建立|开始建立|build crew|go ahead/.test(userText)) {
+    return {
+      kind: 'no_match',
+      summary: 'Confirmed — drafting a private My Crew.',
+      build_crew_cta: true,
+      brief: { confirmed: true },
+    };
+  }
+  if (/食谱|食譜|糖醋|图文并茂|圖文並茂|pdf文件|pdf 文件|煮糖醋/.test(userText)) {
+    return {
+      kind: 'need_clarification',
+      question: '这份内容大概多长？',
+      recommendation: '图文并茂 PDF，建议选中等篇幅。',
+      options: [
+        { id: 'short', label: '短' },
+        { id: 'medium', label: '中（约 1500–2500 字／3–5 张图）' },
+        { id: 'long', label: '长' },
+      ],
+      questions: ['这份内容大概多长？'],
+      brief_field: 'scale',
+      build_crew_cta: false,
+      confidence: 0.9,
+      brief: {
+        deliverable: 'pdf',
+        deliverables: ['pdf'],
+        goals: {
+          research: false,
+          text: true,
+          image: true,
+          video: false,
+          document: true,
+          transform: false,
+        },
+        content_topic: '糖醋排骨食谱',
+        style_media: '图文并茂',
+        scale: null,
+        confirmed: false,
+      },
+    };
+  }
+  if (/壁紙|壁纸|wallpaper|賽博|赛博|夜景|水墨|画一张|畫一張/.test(userText)) {
+    return {
+      kind: 'need_clarification',
+      question: 'Ready to build this image crew?',
+      recommendation: '赛博朋克城市夜景壁纸',
+      options: [{ id: 'confirm', label: '准备好了，开始建立' }],
+      questions: ['Ready to build?'],
+      brief_field: 'confirm',
+      build_crew_cta: false,
+      confidence: 0.9,
+      brief: {
+        deliverable: 'image',
+        deliverables: ['image'],
+        goals: {
+          research: false,
+          text: false,
+          image: true,
+          video: false,
+          document: false,
+          transform: false,
+        },
+        content_topic: '赛博朋克城市夜景壁纸',
+        style_media: '赛博朋克',
+        scale: '1 image',
+        confirmed: false,
+      },
+    };
+  }
+  return {
+    kind: 'need_clarification',
+    question: 'Any preferred style or scale?',
+    recommendation: 'Text-first PDF or ≤5s video are solid defaults.',
+    options: [
+      { id: 'text-pdf', label: 'Text PDF, no illustrations' },
+      { id: 'illustrated', label: 'Need illustrations' },
+      { id: 'short-video', label: 'Short video ≤5s' },
+    ],
+    questions: ['Any preferred style or scale?'],
+    build_crew_cta: false,
+  };
+}
+
+function createStubWorkersAi(): NonNullable<Env['AI']> {
+  return {
+    async run(_model: string, input: Record<string, unknown>) {
+      const messages =
+        (input.messages as Array<{ role: string; content: string }> | undefined) ?? [];
+      const system = messages.find((m) => m.role === 'system')?.content ?? '';
+      const userText =
+        [...messages]
+          .reverse()
+          .find((m) => m.role === 'user' && !m.content.includes('invalid'))
+          ?.content ?? '';
+      const content = plannerStubContent(system, userText);
+      return {
+        response: JSON.stringify(content),
+        usage: { prompt_tokens: 12, completion_tokens: 30 },
+      };
+    },
+  } as NonNullable<Env['AI']>;
+}
+
+function stubOpenRouterPlanner() {
+  // Legacy name kept for call sites; Runware fallback still uses fetch if CF fails.
+  const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body ?? '[]')) as Array<Record<string, unknown>>;
+    const prompt = String(body[0]?.positivePrompt ?? body[0]?.prompt ?? '');
+    const content = plannerStubContent('', prompt);
     return new Response(
       JSON.stringify({
-        id: 'gen-test',
-        model: 'deepseek/deepseek-v4-flash-0731',
-        choices: [{ message: { content: JSON.stringify(content) } }],
-        usage: { prompt_tokens: 12, completion_tokens: 30 },
+        data: [
+          {
+            taskUUID: String(body[0]?.taskUUID ?? 't'),
+            text: JSON.stringify(content),
+            usage: { promptTokens: 8, completionTokens: 12 },
+            cost: 0.00002,
+          },
+        ],
       }),
       { status: 200 },
     );
@@ -472,7 +489,7 @@ function stubOpenRouterPlanner() {
   return fetchImpl;
 }
 
-describe('Chats API + OpenRouter planner', () => {
+describe('Chats API + Workers AI planner', () => {
   let db: Awaited<ReturnType<typeof createTestDatabase>>;
   let env: Env;
 
@@ -491,8 +508,8 @@ describe('Chats API + OpenRouter planner', () => {
     expect(response.status).toBe(401);
   });
 
-  it('advances deterministic Grill when OPENROUTER_API_KEY missing (no hard 503 loop)', async () => {
-    const noKey = { ...env, OPENROUTER_API_KEY: undefined, RUNWARE_API_KEY: undefined };
+  it('advances deterministic Grill when Workers AI and Runware are missing (no hard 503 loop)', async () => {
+    const noKey = { ...env, AI: undefined, RUNWARE_API_KEY: undefined };
     const cookie = await cookieFor(db, noKey);
     const create = await app.request(
       '/v1/chats',
@@ -896,6 +913,71 @@ describe('Chats API + OpenRouter planner', () => {
     };
     const flushedOnes = flushed.data.messages.filter((m) => m.client_message_id === 'flush-1');
     expect(flushedOnes).toHaveLength(1);
+  });
+
+  it('POST /messages resumes planner when flush left an orphan user row', async () => {
+    const cookie = await cookieFor(db, env);
+    const create = await app.request(
+      '/v1/chats',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'Orphan resume' }),
+      },
+      env,
+    );
+    const sessionId = ((await create.json()) as { data: { id: string } }).data.id;
+
+    const flush = await app.request(
+      `/v1/chats/${sessionId}/flush`,
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: [
+            {
+              content: 'please add illustrations and export a PDF',
+              client_message_id: 'orphan-1',
+            },
+          ],
+        }),
+      },
+      env,
+    );
+    expect(flush.status).toBe(200);
+
+    const resume = await app.request(
+      `/v1/chats/${sessionId}/messages`,
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: 'please add illustrations and export a PDF',
+          client_message_id: 'orphan-1',
+        }),
+      },
+      env,
+    );
+    expect(resume.status).toBe(201);
+    const body = (await resume.json()) as {
+      data: {
+        user_message: { client_message_id: string | null; seq: number };
+        assistant_message: { role: string; seq: number };
+      };
+    };
+    expect(body.data.user_message.client_message_id).toBe('orphan-1');
+    expect(body.data.assistant_message.role).toBe('assistant');
+    expect(body.data.assistant_message.seq).toBe(body.data.user_message.seq + 1);
+
+    const listed = await app.request(`/v1/chats/${sessionId}`, { headers: { Cookie: cookie } }, env);
+    const listedBody = (await listed.json()) as {
+      data: { messages: Array<{ role: string; client_message_id: string | null }> };
+    };
+    const users = listedBody.data.messages.filter((m) => m.role === 'user');
+    const assistants = listedBody.data.messages.filter((m) => m.role === 'assistant');
+    expect(users).toHaveLength(1);
+    expect(assistants).toHaveLength(1);
+    expect(users[0]?.client_message_id).toBe('orphan-1');
   });
 
   it('ownership: other user gets 404', async () => {

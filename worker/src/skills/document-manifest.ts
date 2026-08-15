@@ -11,6 +11,8 @@ export type DocumentManifestImage = {
   mime: 'image/png' | 'image/jpeg';
   placement: { after_block: number };
   alt: string;
+  /** inline (default) | after_section | full_page */
+  layout?: 'inline' | 'after_section' | 'full_page';
   /** Loaded server-side from ArtifactBus/R2 — never client R2 keys. */
   bytes?: Uint8Array;
 };
@@ -54,11 +56,16 @@ export function parseDocumentManifest(raw: unknown): DocumentManifest | null {
       if (bytes.byteLength > DOCUMENT_MANIFEST_LIMITS.maxImageBytes) return null;
       total += bytes.byteLength;
     }
+    const layout =
+      img.layout === 'inline' || img.layout === 'after_section' || img.layout === 'full_page'
+        ? img.layout
+        : undefined;
     images.push({
       artifact_id: img.artifact_id,
       mime: img.mime,
       placement: { after_block: placement.after_block },
       alt: img.alt.slice(0, 200),
+      ...(layout ? { layout } : {}),
       ...(bytes ? { bytes } : {}),
     });
   }

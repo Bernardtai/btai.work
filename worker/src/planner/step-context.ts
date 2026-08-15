@@ -56,6 +56,10 @@ export type AnimatorStepContext = {
 };
 
 function localeOf(brief: SessionBrief): PlannerContentLocale {
+  // Topic language wins: a Traditional topic must not flip to zh-CN just because
+  // a Grill option leaked 简体 style copy (插画风).
+  const topic = (brief.content_topic ?? '').trim();
+  if (topic && localeFromUserText(topic) === 'zh-TW') return 'zh-TW';
   return localeFromUserText(
     [brief.content_topic, brief.style_media, brief.scale, brief.deliverable]
       .filter(Boolean)
@@ -154,13 +158,16 @@ export function buildResearcherStepContext(brief: SessionBrief): ResearcherStepC
   };
 }
 
+/** Illustrated loop default N=2 (gate flips at 2). N=5 is a quality sample only. */
+export const ILLUSTRATED_PDF_LOOP_N = 2;
+
+export function parseIllustratedImageCount(scale: string | null | undefined): number {
+  if (scale && /quality|品質樣本|质量样本/i.test(scale)) return 5;
+  return ILLUSTRATED_PDF_LOOP_N;
+}
+
 function parseImageCount(scale: string | null | undefined): number {
-  if (!scale) return 1;
-  const m = scale.match(/(\d+)\s*(張|张|images?|illustrations?)/i);
-  if (m) return Math.min(8, Math.max(1, Number(m[1])));
-  const numeric = scale.match(/\d+/)?.[0];
-  if (numeric) return Math.min(8, Math.max(1, Number(numeric)));
-  return 1;
+  return parseIllustratedImageCount(scale);
 }
 
 export function buildDesignerStepContext(
