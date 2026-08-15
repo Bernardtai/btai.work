@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { parseT2iImageCount, t2iChapterSlices } from './dispatch';
+import { ILLUSTRATED_PDF_LOOP_N, parseT2iImageCount, t2iChapterSlices } from './dispatch';
 
 describe('parseT2iImageCount', () => {
   it('returns 1 for standalone T2I without count hint', () => {
     expect(parseT2iImageCount('A beautiful sunset', false)).toBe(1);
   });
 
-  it('returns 2 for illustrated doc without count hint (default)', () => {
-    expect(parseT2iImageCount('A beautiful sunset for my PDF', true)).toBe(2);
+  it('returns ILLUSTRATED_PDF_LOOP_N (2) for illustrated doc without count hint (default)', () => {
+    expect(parseT2iImageCount('A beautiful sunset for my PDF', true)).toBe(ILLUSTRATED_PDF_LOOP_N);
+    expect(ILLUSTRATED_PDF_LOOP_N).toBe(2);
   });
 
   it('parses explicit 數量 N', () => {
@@ -38,6 +39,24 @@ describe('parseT2iImageCount', () => {
 
   it('minimum is 1', () => {
     expect(parseT2iImageCount('數量 0', true)).toBe(1);
+  });
+
+  it('non-illustrated T2I with explicit 數量 1 stays 1', () => {
+    expect(parseT2iImageCount('數量 1', false)).toBe(1);
+    expect(parseT2iImageCount('count: 1', false)).toBe(1);
+  });
+
+  it('medium scale "約 1500–2500 字／3–5 張圖" extracts 3 (image count), not 1500 (word count)', () => {
+    // Scale like "中（約 1500–2500 字／3–5 張圖）" should pick image count, not word count
+    expect(parseT2iImageCount('中（約 1500–2500 字／3–5 張圖）', true)).toBe(3);
+    expect(parseT2iImageCount('約 2000 字／2-3 張圖', true)).toBe(2);
+  });
+
+  it('designer STEP with 插畫風 and no 數量 defaults to 2', () => {
+    // isIllustratedDoc should be true when prompt contains 插畫/designer terms
+    expect(parseT2iImageCount('使用插畫風格繪製', true)).toBe(2);
+    expect(parseT2iImageCount('cinematic style', true)).toBe(2);
+    expect(parseT2iImageCount('清晰寫實風格', true)).toBe(2);
   });
 });
 

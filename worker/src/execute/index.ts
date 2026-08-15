@@ -2,6 +2,7 @@ export { creditsForTokenUsage, creditsFromCatalogFlat, estimateResearchQuoteCred
 export {
   executeCatalogWorker,
   executeLaneC,
+  ILLUSTRATED_PDF_LOOP_N,
   isOpenRouterRegionBlockedError,
   LANE_B_REGION_FALLBACK_MODELS,
   parseT2iImageCount,

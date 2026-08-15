@@ -661,28 +661,27 @@ async function resolveAssistantPlannerOutcome(
   }
 
   // New crew: message path never auto-drafts — only build-crew CTA when slots are full.
-  if (!isBriefReadyToConfirm(brief)) {
-    const missing = missingBriefFields(brief)[0];
-    // Prefer Turn grill ONLY when it targets the next missing field and carries brief patch.
-    if (
-      turnResult?.kind === 'need_clarification' &&
-      turnResult.brief_field === missing &&
-      turnResult.brief
-    ) {
-      const normalized = normalizeClarificationGrill(turnResult) ?? grillForMissingField(brief, latestUserText);
-      return { plannerResult: normalized, brief };
-    }
-    return { plannerResult: grillForMissingField(brief, latestUserText), brief };
+  // When brief is ready to confirm, return build-crew CTA regardless of planner availability.
+  // The GLM is not needed once all brief fields are filled — server-owned CTA takes over.
+  if (isBriefReadyToConfirm(brief)) {
+    return { plannerResult: readyToBuildPlannerResult(brief, latestUserText), brief };
   }
 
-  if (plannerUnavailable) {
-    return {
-      plannerResult: plannerUnavailablePlannerResult(latestUserText, false),
-      brief,
-    };
+  // Brief is not ready — need to Grill for missing fields.
+  const missing = missingBriefFields(brief)[0];
+  // Prefer Turn grill ONLY when it targets the next missing field and carries brief patch.
+  if (
+    turnResult?.kind === 'need_clarification' &&
+    turnResult.brief_field === missing &&
+    turnResult.brief
+  ) {
+    const normalized = normalizeClarificationGrill(turnResult) ?? grillForMissingField(brief, latestUserText);
+    return { plannerResult: normalized, brief };
   }
 
-  return { plannerResult: readyToBuildPlannerResult(brief, latestUserText), brief };
+  // For server-owned fields, skip GLM and use server copy directly.
+  // This prevents plannerUnavailable from blocking when the field can be server-owned.
+  return { plannerResult: grillForMissingField(brief, latestUserText), brief };
 }
 
 function rowToSummary(

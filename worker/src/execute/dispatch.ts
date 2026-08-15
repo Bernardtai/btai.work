@@ -585,31 +585,37 @@ function canThinT2i(resolved: ResolvedWorkerStep): boolean {
 /**
  * Parse image count from designer STEP prompt.
  * Looks for patterns like: 數量 2, 数量 3, count: 2, 2–3 張圖, 3–5 images.
- * Default: 2 for illustrated document, 1 for standalone T2I. Cap at 5.
+ * Default: ILLUSTRATED_PDF_LOOP_N (2) for illustrated document, 1 for standalone T2I. Cap at 5.
+ * 
+ * IMPORTANT: Scale like "約 1500–2500 字／3–5 張圖" should extract 3 (image count), not 1500 (word count).
+ * We look for image-specific patterns first, ignoring word/character counts.
  */
 export function parseT2iImageCount(prompt: string, isIllustratedDoc: boolean): number {
-  const t = prompt.toLowerCase();
-  // Explicit count patterns: 數量 N, 数量 N, count: N, count N
+  // Explicit count patterns: 數量 N, 数量 N, count: N, count N (highest priority)
   const explicitMatch = /(?:數量|数量|count)[:\s]*(\d+)/i.exec(prompt);
   if (explicitMatch) {
     const n = parseInt(explicitMatch[1]!, 10);
     return Math.min(5, Math.max(1, n));
   }
-  // Scale patterns: 2–3 張圖, 3–5 images, 2-3 張
-  const scaleMatch = /(\d+)\s*[–\-~]\s*(\d+)\s*(?:張|张|images?|圖|图|張圖|张图)/i.exec(prompt);
-  if (scaleMatch) {
-    // Use the lower bound of the range
-    const n = parseInt(scaleMatch[1]!, 10);
+
+  // Scale patterns for IMAGES only: 2–3 張圖, 3–5 images, 2-3 張
+  // Must be followed by image-related suffix to avoid matching word counts like 1500–2500 字
+  const imageScaleMatch = /(\d+)\s*[–\-~]\s*(\d+)\s*(?:張圖|张图|張|张|images?|圖|图)(?!\s*字)/i.exec(prompt);
+  if (imageScaleMatch) {
+    // Use the lower bound of the range for image count
+    const n = parseInt(imageScaleMatch[1]!, 10);
     return Math.min(5, Math.max(1, n));
   }
-  // Single count: 2 張圖, 3 images
-  const singleMatch = /(\d+)\s*(?:張|张|images?|圖|图|張圖|张图)/i.exec(prompt);
-  if (singleMatch) {
-    const n = parseInt(singleMatch[1]!, 10);
+
+  // Single image count: 2 張圖, 3 images (must be followed by image suffix, not 字/words)
+  const singleImageMatch = /(\d+)\s*(?:張圖|张图|張|张|images?|圖|图)(?!\s*字)/i.exec(prompt);
+  if (singleImageMatch) {
+    const n = parseInt(singleImageMatch[1]!, 10);
     return Math.min(5, Math.max(1, n));
   }
-  // Default: 2 for illustrated documents, 1 for standalone T2I
-  return isIllustratedDoc ? 2 : 1;
+
+  // Default: ILLUSTRATED_PDF_LOOP_N (2) for illustrated documents, 1 for standalone T2I
+  return isIllustratedDoc ? ILLUSTRATED_PDF_LOOP_N : 1;
 }
 
 /**
@@ -661,13 +667,16 @@ export function t2iChapterSlices(prompt: string, n: number): string[] {
   });
 }
 
+/** Default loop count for illustrated documents. */
+export const ILLUSTRATED_PDF_LOOP_N = 2;
+
 /**
  * Check if a prompt is for an illustrated document (PDF/DOCX with images).
  * Used to determine default N for parseT2iImageCount.
+ * Detects: pdf, document, 插圖, 插畫, illustrated, designer STEP, visual style terms.
  */
 function isIllustratedDocPrompt(prompt: string): boolean {
-  const t = prompt.toLowerCase();
-  return /(?:pdf|docx|document|報告|报告|圖文|图文|插圖|插图|illustrated)/i.test(t) ||
+  return /(?:pdf|docx|document|報告|报告|圖文|图文|插圖|插图|插畫|插画|illustrated|designer|設計|设计|visual\s*style|視覺|视觉|cinematic|電影感|电影感|清晰寫實|清晰写实)/i.test(prompt) ||
     /(?:數量|数量|count)[:\s]*\d+/i.test(prompt) ||
     /\d+\s*[–\-~]\s*\d+\s*(?:張|张|images?|圖|图)/i.test(prompt);
 }
@@ -684,10 +693,9 @@ async function runThinT2i(
   resolved: ResolvedWorkerStep,
   captured: number,
 ): Promise<ExecuteStepResult> {
-  const rawPrompt =
-    userTextFromInput(opts.input) ||
-    resolved.base_prompt ||
-    '';
+  const userText = userTextFromInput(opts.input);
+  const basePromptText = resolved.base_prompt || '';
+  const rawPrompt = userText || basePromptText;
   // Hard guard: truncate to soft/hard limits — never send prior Markdown dumps.
   const { composeT2iPositivePrompt } = await import('../planner/step-context');
   const basePrompt = composeT2iPositivePrompt(rawPrompt);
@@ -698,9 +706,11 @@ async function runThinT2i(
     });
   }
 
-  // Parse N from the designer STEP prompt (default 2 for illustrated, 1 for standalone)
-  const isIllustrated = isIllustratedDocPrompt(rawPrompt);
-  const imageCount = parseT2iImageCount(rawPrompt, isIllustrated);
+  // Parse N from BOTH user text AND resolved.base_prompt (designer STEP).
+  // Check both sources so a stripped chat message cannot force N=1.
+  const combinedHints = [userText, basePromptText].filter(Boolean).join('\n');
+  const isIllustrated = isIllustratedDocPrompt(combinedHints);
+  const imageCount = parseT2iImageCount(combinedHints, isIllustrated);
   const prompts = t2iChapterSlices(basePrompt, imageCount);
 
   if (opts.mockAiProviders) {
