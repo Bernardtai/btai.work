@@ -19,7 +19,9 @@ import {
   briefIsPdf,
   briefIsT2i,
   briefWantsIllustrations,
+  isIllustrationFlagOnly,
   missingBriefFields,
+  VISUAL_STYLE_IDS,
   type SessionBrief,
 } from './session-brief';
 import type {
@@ -69,6 +71,25 @@ export function allowlistedChoiceIds(
     ]);
   }
   if (field === 'style_media') {
+    // Two-phase style_media for documents:
+    // Phase 1 (no image goal): illustration yes/no (text-only vs illustrated)
+    // Phase 2 (image goal + illustration-flag-only): visual style (clean/cinematic/illustration)
+    const isIllustratedDocNeedingVisualStyle =
+      isDocumentBrief(brief) &&
+      brief.goals.image &&
+      isIllustrationFlagOnly(brief.style_media);
+
+    if (isIllustratedDocNeedingVisualStyle) {
+      // Phase 2: visual style options only
+      const ids = new Set([
+        ...VISUAL_STYLE_IDS,
+        'ack_capability_gap',
+        'keep_goals',
+      ]);
+      return ids;
+    }
+
+    // Phase 1: illustration yes/no
     const ids = new Set([
       'illustrated',
       'with-illustrations',
@@ -101,7 +122,16 @@ export function allowlistedChoiceIds(
     return new Set(['promo', 'report', 'other']);
   }
   if (field === 'research_kind') {
-    return new Set(['market', 'academic', 'competitive', 'internal', 'other']);
+    return new Set([
+      'market',
+      'academic',
+      'competitive',
+      'internal',
+      'other',
+      'quick',
+      'thorough',
+      'comprehensive',
+    ]);
   }
   if (field === 'source_asset') {
     return new Set([
@@ -601,10 +631,12 @@ function copyForField(
   if (field === 'research_kind') return researchKindCopy(locale);
   if (field === 'source_asset') return sourceAssetCopy(locale, brief);
   if (field === 'style_media') {
-    if (isDocumentBrief(brief) && brief.goals.image) {
-      return imageStyleCopy(locale);
+    if (isDocumentBrief(brief)) {
+      if (brief.goals.image && isIllustrationFlagOnly(brief.style_media)) {
+        return imageStyleCopy(locale);
+      }
+      return documentStyleMediaCopy(locale);
     }
-    if (isDocumentBrief(brief)) return documentStyleMediaCopy(locale);
     if (briefIsT2i(brief) || briefIsI2i(brief) || briefIsI2v(brief)) {
       return imageStyleCopy(locale);
     }
@@ -706,6 +738,16 @@ export function normalizeClarificationGrill(
 
   const seen = new Set<string>();
   const allow = field ? allowlistedChoiceIds(field, briefForAllow) : null;
+
+  // For server-owned fields, enforce strict allowlist.
+  // GLM may return layout-flavor ids (professional/policy/magazine) or
+  // invalid scale options (精简版/5-10页) that are not valid.
+  // style_media is server-owned only for documents; scale/research_kind are always server-owned.
+  const isServerOwned =
+    field &&
+    SERVER_OWNED_GRILL_FIELDS.has(field) &&
+    (field !== 'style_media' || isDocumentBrief(briefForAllow));
+
   const options: PlannerClarificationOption[] = [];
   for (const opt of result.options ?? []) {
     const id = opt.id?.trim();
@@ -722,7 +764,7 @@ export function normalizeClarificationGrill(
     if (allow && field === 'style_media' && !allow.has(id) && id === 'text-only') {
       continue;
     }
-    // Server allowlist wins — drop invented ids (literature_review, 简体 visual labels, …).
+    if (isServerOwned && allow && !allow.has(id)) continue;
     if (allow && field && field !== 'content_topic' && !allow.has(id)) continue;
     if (field === 'deliverable' && allow && !allow.has(id)) continue;
     seen.add(id);
@@ -740,8 +782,6 @@ export function normalizeClarificationGrill(
       ],
       opts?.localeFallback,
     );
-    // Prefer zh-TW when the topic (or any brief text) is Traditional — do not
-    // follow a leaked 简体 GLM question.
     const topicLocale = resolvePlannerContentLocale([briefForAllow.content_topic || '']);
     const lockedLocale: Locale = topicLocale === 'zh-TW' ? 'zh-TW' : locale;
     const copy = copyForField(field, briefForAllow, lockedLocale);
@@ -770,6 +810,7 @@ export function normalizeClarificationGrill(
       };
     }
   }
+
 
   if (options.length === 0) return null;
 

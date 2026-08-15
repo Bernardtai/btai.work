@@ -162,12 +162,29 @@ export function buildResearcherStepContext(brief: SessionBrief): ResearcherStepC
 export const ILLUSTRATED_PDF_LOOP_N = 2;
 
 export function parseIllustratedImageCount(scale: string | null | undefined): number {
-  if (scale && /quality|品質樣本|质量样本/i.test(scale)) return 5;
+  if (scale && /品質[樣样]本|quality[\s-]?sample/i.test(scale)) return 5;
   return ILLUSTRATED_PDF_LOOP_N;
 }
 
-function parseImageCount(scale: string | null | undefined): number {
-  return parseIllustratedImageCount(scale);
+/**
+ * Parse image count from scale/constraints for designer step.
+ * Illustrated docs stay at N=2; do not scrape page/word digits.
+ */
+function parseImageCount(scale: string | null | undefined, isIllustrated: boolean): number {
+  if (scale && /品質[樣样]本|quality[\s-]?sample/i.test(scale)) {
+    return 5;
+  }
+  if (isIllustrated) {
+    return ILLUSTRATED_PDF_LOOP_N;
+  }
+  if (!scale) return 1;
+  const m = scale.match(/(\d+)\s*(張|张|images?|illustrations?)/i);
+  if (m) {
+    const n = Number(m[1]);
+    if (n >= 100) return 1;
+    return Math.min(5, Math.max(1, n));
+  }
+  return 1;
 }
 
 export function buildDesignerStepContext(
@@ -179,15 +196,27 @@ export function buildDesignerStepContext(
   const locale = localeOf(brief);
   const subject = (brief.content_topic ?? '').trim() || 'illustration';
   const style = (brief.style_media ?? '').trim() || 'clean editorial illustration';
-  const count = parseImageCount(brief.constraints.image_count ?? brief.scale);
+
+  // For illustrated documents (PDF/DOCX with goals.image), always use N=2.
+  // Only quality-sample explicit override returns 5.
+  const isIllustratedDoc =
+    brief.goals.image &&
+    (brief.goals.document ||
+      /pdf|docx|document|報告|报告/i.test(brief.deliverable ?? ''));
+  const count = parseImageCount(
+    brief.constraints.image_count ?? brief.scale,
+    isIllustratedDoc,
+  );
   const aspect = /壁紙|壁纸|9\s*:\s*16|portrait/i.test(style) ? '9:16' : '4:3';
 
   let prompt: string;
   if (locale === 'zh-CN') {
+    // Use 繁體 數量 even for zh-CN to avoid parseT2iImageCount mismatch
+    // (the execute layer parses 數量, not 数量)
     prompt = [
       `主题：${subject}`,
       `视觉风格：${style.replace(/含插圖|含插图|需要插圖|需要插图/g, '').trim() || '清晰编辑插画'}`,
-      `构图：信息图友好、留白清楚；数量 ${count}；比例约 ${aspect}`,
+      `构图：信息图友好、留白清楚；數量 ${count}；比例约 ${aspect}`,
       '内容对应：根据上游文档的标题与章节，为关键观点制作相符插图，不要只画泛化主题图。',
       '安全：无文字水印、无暴力色情。输出静帧 PNG。',
     ].join('\n');

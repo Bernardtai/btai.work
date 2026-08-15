@@ -51,6 +51,7 @@ export {
   formatBriefConfirmationRecommendation,
   isBriefComplete,
   isBriefReadyToConfirm,
+  isIllustrationFlagOnly,
   mergeBrief,
   missingBriefFields,
   normalizeConfirmedBrief,
@@ -60,6 +61,7 @@ export {
   emptyAssetState,
   inferCapabilityFamily,
   isReadyToBuild,
+  VISUAL_STYLE_IDS,
 } from './session-brief';
 export {
   lockGoalsFromText,

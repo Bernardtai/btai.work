@@ -3621,17 +3621,22 @@ async function runCatalogStepsTask(
         text: result.artifact_text,
       });
     }
-    // Designer N-image extras: step_3_output_2 … so assembler can embed all.
     const extraArts = result.extra_artifacts ?? [];
     const extraWriteIds: string[] = [];
     for (let i = 0; i < extraArts.length; i += 1) {
+      const extra = extraArts[i]!;
       const extraId = `${writeId}_${i + 2}`;
       extraWriteIds.push(extraId);
       bus.put({
         id: extraId,
-        mime: normalizeMime(extraArts[i]!.mime) || 'image/png',
-        r2_key: extraArts[i]!.key,
-        meta: { worker_id: executeWorkerId, step_order: step.step_order, extra: true },
+        mime: normalizeMime(extra.mime) || 'image/png',
+        r2_key: extra.artifact_key,
+        meta: {
+          worker_id: executeWorkerId,
+          step_order: step.step_order,
+          extra: true,
+          label: extra.label ?? `圖 ${i + 2}`,
+        },
       });
     }
     if (extraWriteIds.length) {

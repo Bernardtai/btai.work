@@ -2,9 +2,11 @@ export { creditsForTokenUsage, creditsFromCatalogFlat, estimateResearchQuoteCred
 export {
   executeCatalogWorker,
   executeLaneC,
+  ILLUSTRATED_PDF_LOOP_N,
   isOpenRouterRegionBlockedError,
   LANE_B_REGION_FALLBACK_MODELS,
   parseT2iImageCount,
+  t2iChapterSlices,
 } from './dispatch';
 export {
   ArtifactBus,
@@ -43,6 +45,7 @@ export type {
   ExecuteStepResult,
   ExecuteStepSuccess,
   ExecuteUsage,
+  ExtraArtifact,
   ResolvedWorkerStep,
   RuntimeLane,
 } from './types';

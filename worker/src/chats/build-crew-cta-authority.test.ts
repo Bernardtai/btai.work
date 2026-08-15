@@ -99,7 +99,9 @@ describe('buildCrewFromChat CTA ExplicitConfirmationAction', () => {
     expect(contract.objective?.authority).toBe('control');
   });
 
-  it('does not emit build_crew_cta when planner is unavailable on a ready brief', async () => {
+  it('emits build_crew_cta when brief is ready, even if planner is unavailable', async () => {
+    // Post-scale stall fix: when all brief fields are filled, return build-crew CTA
+    // regardless of planner availability. GLM is not needed for server-owned CTA.
     const created = await createChatSession(
       db,
       'test-user-1',
@@ -134,8 +136,10 @@ describe('buildCrewFromChat CTA ExplicitConfirmationAction', () => {
       unavailablePlanner,
       { environment: 'test' },
     );
-    expect(result?.planner_result.kind).toBe('need_clarification');
-    expect(result?.planner_result.build_crew_cta).not.toBe(true);
+    // With brief ready, should return build-crew CTA (no_match kind), not need_clarification
+    expect(result?.planner_result.kind).toBe('no_match');
+    expect(result?.planner_result.build_crew_cta).toBe(true);
+    // Crew is not auto-created on message path (only CTA is shown), so crew_ref is still null
     expect(result?.session.crew_ref).toBeNull();
   });
 });

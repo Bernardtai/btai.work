@@ -44,6 +44,8 @@ export type SessionBrief = {
   content_topic: string | null;
   style_media: string | null;
   scale: string | null;
+  /** Research methodology/depth when goals.research is true (e.g. 'quick', 'thorough'). */
+  research_kind: string | null;
   constraints: BriefConstraints;
   confirmed: boolean;
   /** Conditional slot when goals.research — not an 8th family. */
@@ -72,6 +74,7 @@ export function emptyBrief(): SessionBrief {
     content_topic: null,
     style_media: null,
     scale: null,
+    research_kind: null,
     constraints: {},
     confirmed: false,
     research_kind: null,
@@ -141,6 +144,25 @@ export function explicitlyWantsIllustrations(text: string): boolean {
     text,
   );
 }
+
+/**
+ * True when style_media is just the illustration flag (e.g. "含插圖", "illustrated")
+ * but does NOT specify a visual style (clean/cinematic/illustration).
+ * Two-phase Grill: after picking illustrated, we still need to ask for visual style.
+ */
+export function isIllustrationFlagOnly(styleMedia: string | null): boolean {
+  if (!styleMedia?.trim()) return false;
+  const s = styleMedia.trim().toLowerCase();
+  return /^(含插[圖图]|需要插[圖图]|要插[圖图]|illustrated|with[\s-]?illustrat(ions?)?|needs?[\s-]?illustrat(ions?)?)$/i.test(
+    s,
+  );
+}
+
+/**
+ * Valid visual style ids for illustrated documents (after illustration flag is set).
+ * These are the server-owned copy ids from imageStyleCopy.
+ */
+export const VISUAL_STYLE_IDS = new Set(['clean', 'cinematic', 'illustration']);
 
 /** Derive goals + deliverables from a primary deliverable / style blob. */
 export function deriveGoalsAndDeliverables(brief: {
@@ -405,6 +427,8 @@ export function mergeBrief(
       patch.content_topic !== undefined ? patch.content_topic : base.content_topic,
     style_media: patch.style_media !== undefined ? patch.style_media : base.style_media,
     scale: patch.scale !== undefined ? patch.scale : base.scale,
+    research_kind:
+      patch.research_kind !== undefined ? patch.research_kind : base.research_kind,
     constraints: patch.constraints
       ? { ...base.constraints, ...patch.constraints }
       : { ...base.constraints },
@@ -490,6 +514,15 @@ export function missingBriefFields(
   assets: BriefAssetState = emptyAssetState(),
 ): PlannerBriefField[] {
   return missingBriefSlots(brief, assets);
+}
+
+function isDocumentBrief(brief: SessionBrief): boolean {
+  return (
+    brief.goals.document ||
+    briefIsPdf(brief) ||
+    briefIsDocx(brief) ||
+    briefIsMarkdown(brief)
+  );
 }
 
 function defaultStyleFor(brief: SessionBrief): string {
@@ -856,10 +889,13 @@ export function applyChoiceToBrief(
       next.goals.image = true;
       return mergeBrief(next, {});
     }
-    if (id === 'clean' || id === 'cinematic' || id === 'illustration') {
-      next.style_media =
-        choiceLabel?.trim().slice(0, 200) ||
-        (id === 'clean' ? '清晰寫實' : id === 'cinematic' ? '電影感' : '插畫風');
+    if (VISUAL_STYLE_IDS.has(id)) {
+      const styleLabels: Record<string, string> = {
+        clean: '清晰寫實',
+        cinematic: '電影感',
+        illustration: '插畫風',
+      };
+      next.style_media = choiceLabel?.trim().slice(0, 200) || styleLabels[id] || id;
       next.goals.image = true;
       return mergeBrief(next, {});
     }
@@ -919,12 +955,25 @@ export function applyChoiceToBrief(
   }
 
   if (field === 'research_kind') {
-    if (id === 'market' || id === 'academic' || id === 'competitive' || id === 'internal') {
-      next.research_kind = id;
+    const kindLabels: Record<string, string> = {
+      market: '市場研究',
+      academic: '學術研究',
+      competitive: '競品分析',
+      internal: '內部研究',
+      quick: '快速摘要',
+      thorough: '深入調查',
+      comprehensive: '完整分析',
+    };
+    if (id in kindLabels) {
+      next.research_kind =
+        choiceLabel?.trim().slice(0, 80) ||
+        (id === 'quick' || id === 'thorough' || id === 'comprehensive'
+          ? kindLabels[id]
+          : id);
     } else if (id === 'other' && choiceLabel?.trim()) {
       next.research_kind = choiceLabel.trim().slice(0, 80);
     } else if (choiceLabel?.trim()) {
-      next.research_kind = choiceLabel.trim().slice(0, 80);
+      next.research_kind = choiceLabel.trim().slice(0, 200);
     } else return null;
     next.goals.research = true;
     next.goals.text = true;

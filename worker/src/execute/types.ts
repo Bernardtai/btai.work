@@ -42,6 +42,14 @@ export interface ExecuteUsage {
   provider_usage?: ProviderUsage;
 }
 
+/** Extra artifact from N-loop image generation (illustrated PDF). */
+export interface ExtraArtifact {
+  artifact_key: string;
+  mime: string;
+  /** Human-readable label for assembler alt text (e.g. '圖 2'). */
+  label?: string;
+}
+
 export interface ExecuteStepSuccess {
   ok: true;
   worker_id: string;
@@ -50,8 +58,8 @@ export interface ExecuteStepSuccess {
   artifact_text?: string;
   mime: string;
   usage: ExecuteUsage;
-  /** Additional image artifacts when a designer step emits N>1 PNGs. */
-  extra_artifacts?: Array<{ key: string; mime: string }>;
+  /** Additional artifacts from N-loop generation (e.g. multiple images for illustrated PDF). */
+  extra_artifacts?: ExtraArtifact[];
 }
 
 export interface ExecuteStepFailure {
