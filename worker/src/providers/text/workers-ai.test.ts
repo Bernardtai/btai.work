@@ -47,7 +47,7 @@ describe('Workers AI text provider', () => {
     expect(ai.run).toHaveBeenCalledWith(
       '@cf/zai-org/glm-4.7-flash',
       expect.objectContaining({
-        max_tokens: 1024,
+        max_tokens: 2560,
         chat_template_kwargs: { enable_thinking: false },
       }),
     );

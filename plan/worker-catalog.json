@@ -11967,7 +11967,7 @@
           "text"
         ],
         "options": {
-          "max_output_tokens": 1024,
+          "max_output_tokens": 2560,
           "temperature_default": 0.4,
           "thinking_budget": null
         }
@@ -12092,7 +12092,7 @@
           "text"
         ],
         "options": {
-          "max_output_tokens": 1024,
+          "max_output_tokens": 2560,
           "temperature_default": 0.4,
           "thinking_budget": null
         }
