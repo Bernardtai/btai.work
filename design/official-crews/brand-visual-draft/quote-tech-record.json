@@ -1,13 +1,13 @@
 {
-  "at": "2026-08-15T09:22:37.441Z",
+  "at": "2026-08-01T19:24:52.138Z",
   "crew": "official.brand-visual-draft",
   "quote_credits": 4506,
   "estimated_credits": 4506,
   "est_platform_usd": 0.0541,
   "hard_cap_usd": 0.12,
   "samples": 1,
-  "prior_spent_usd": 2.373258,
-  "projected_total_if_hard_cap": 2.4933,
+  "prior_spent_usd": 1.424552,
+  "projected_total_if_hard_cap": 1.5446,
   "within_batch_if_hard_cap": true,
   "line_items": [
     {

@@ -1,13 +1,13 @@
 {
-  "at": "2026-08-15T09:18:25.593Z",
+  "at": "2026-08-02T04:35:11.669Z",
   "crew": "official.photo-restyle-size-pack",
   "quote_credits": 3339,
   "estimated_credits": 3339,
   "est_platform_usd": 0.0401,
   "hard_cap_usd": 0.15,
   "samples": 1,
-  "prior_spent_usd": 2.353258,
-  "projected_total_if_hard_cap": 2.5033,
+  "prior_spent_usd": 1.47165,
+  "projected_total_if_hard_cap": 1.6216,
   "within_batch_if_hard_cap": true,
   "line_items": [
     {
