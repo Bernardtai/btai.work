@@ -11,34 +11,33 @@ describe('parseT2iImageCount', () => {
     expect(ILLUSTRATED_PDF_LOOP_N).toBe(2);
   });
 
-  it('parses explicit 數量 N', () => {
-    expect(parseT2iImageCount('請產生插圖，數量 3', true)).toBe(3);
-    expect(parseT2iImageCount('請產生插圖，数量 4', true)).toBe(4);
+  it('parses explicit 數量 2 for illustrated doc', () => {
+    expect(parseT2iImageCount('請產生插圖，數量 2', true)).toBe(2);
+    expect(parseT2iImageCount('count: 2', true)).toBe(2);
   });
 
-  it('parses explicit count: N', () => {
+  it('parses explicit count: N for standalone T2I', () => {
     expect(parseT2iImageCount('Generate images count: 3', false)).toBe(3);
     expect(parseT2iImageCount('Generate images count 2', false)).toBe(2);
   });
 
-  it('parses scale patterns like 2–3 張圖', () => {
+  it('caps illustrated doc at ILLUSTRATED_PDF_LOOP_N (2) even if STEP says higher', () => {
+    // If STEP wrongly says 数量 5 from old parser, still use 2 for illustrated docs
+    expect(parseT2iImageCount('数量 5', true)).toBe(2);
+    expect(parseT2iImageCount('數量 3', true)).toBe(2);
+    expect(parseT2iImageCount('count: 4', true)).toBe(2);
+  });
+
+  it('scale patterns like "3–5 張圖" do not affect illustrated doc (always 2)', () => {
+    // Scale patterns are descriptions, not N-loop directives
     expect(parseT2iImageCount('請產生 2–3 張圖', true)).toBe(2);
-    expect(parseT2iImageCount('Generate 3-5 images', true)).toBe(3);
+    expect(parseT2iImageCount('Generate 3-5 images', true)).toBe(2);
     expect(parseT2iImageCount('需要 2~3 張插圖', true)).toBe(2);
-  });
-
-  it('parses single count like 2 張圖', () => {
-    expect(parseT2iImageCount('請產生 3 張圖', true)).toBe(3);
-    expect(parseT2iImageCount('Generate 4 images', true)).toBe(4);
-  });
-
-  it('caps at 5', () => {
-    expect(parseT2iImageCount('數量 10', true)).toBe(5);
-    expect(parseT2iImageCount('10 images', true)).toBe(5);
   });
 
   it('minimum is 1', () => {
     expect(parseT2iImageCount('數量 0', true)).toBe(1);
+    expect(parseT2iImageCount('count: 0', false)).toBe(1);
   });
 
   it('non-illustrated T2I with explicit 數量 1 stays 1', () => {
@@ -46,17 +45,35 @@ describe('parseT2iImageCount', () => {
     expect(parseT2iImageCount('count: 1', false)).toBe(1);
   });
 
-  it('medium scale "約 1500–2500 字／3–5 張圖" extracts 3 (image count), not 1500 (word count)', () => {
-    // Scale like "中（約 1500–2500 字／3–5 張圖）" should pick image count, not word count
-    expect(parseT2iImageCount('中（約 1500–2500 字／3–5 張圖）', true)).toBe(3);
+  it('scale "精简版（5-10页）" does not cause N=5 for illustrated doc', () => {
+    // This was the bug: page count leaked into image count
+    expect(parseT2iImageCount('精简版（5-10页）', true)).toBe(2);
+    expect(parseT2iImageCount('精簡版（5–10 頁）', true)).toBe(2);
+  });
+
+  it('scale "約 1500–2500 字／3–5 張圖" defaults to 2 for illustrated doc', () => {
+    // Even with image count in scale, illustrated doc uses fixed N=2
+    expect(parseT2iImageCount('中（約 1500–2500 字／3–5 張圖）', true)).toBe(2);
     expect(parseT2iImageCount('約 2000 字／2-3 張圖', true)).toBe(2);
   });
 
   it('designer STEP with 插畫風 and no 數量 defaults to 2', () => {
-    // isIllustratedDoc should be true when prompt contains 插畫/designer terms
     expect(parseT2iImageCount('使用插畫風格繪製', true)).toBe(2);
     expect(parseT2iImageCount('cinematic style', true)).toBe(2);
     expect(parseT2iImageCount('清晰寫實風格', true)).toBe(2);
+  });
+
+  it('quality sample → 5 for illustrated doc', () => {
+    expect(parseT2iImageCount('品質樣本 test', true)).toBe(5);
+    expect(parseT2iImageCount('quality sample run', true)).toBe(5);
+  });
+
+  it('slice prompts do not contain 數量/count digits', () => {
+    const prompts = t2iChapterSlices('Generate images 數量 3', 3);
+    for (const p of prompts) {
+      expect(p).not.toMatch(/數量\s*3/);
+      expect(p).not.toMatch(/数量\s*3/);
+    }
   });
 });
 

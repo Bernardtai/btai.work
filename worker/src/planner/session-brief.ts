@@ -34,6 +34,8 @@ export type SessionBrief = {
   content_topic: string | null;
   style_media: string | null;
   scale: string | null;
+  /** Research methodology/depth when goals.research is true (e.g. 'quick', 'thorough'). */
+  research_kind: string | null;
   constraints: BriefConstraints;
   confirmed: boolean;
 };
@@ -58,6 +60,7 @@ export function emptyBrief(): SessionBrief {
     content_topic: null,
     style_media: null,
     scale: null,
+    research_kind: null,
     constraints: {},
     confirmed: false,
   };
@@ -399,6 +402,8 @@ export function mergeBrief(
       patch.content_topic !== undefined ? patch.content_topic : base.content_topic,
     style_media: patch.style_media !== undefined ? patch.style_media : base.style_media,
     scale: patch.scale !== undefined ? patch.scale : base.scale,
+    research_kind:
+      patch.research_kind !== undefined ? patch.research_kind : base.research_kind,
     constraints: patch.constraints
       ? { ...base.constraints, ...patch.constraints }
       : { ...base.constraints },
@@ -426,11 +431,13 @@ export function isBriefReadyToConfirm(brief: SessionBrief): boolean {
 export function isBriefComplete(brief: SessionBrief): boolean {
   const needsStyle =
     !(briefIsT2i(brief) || briefIsI2i(brief) || briefIsI2v(brief));
+  const needsResearchKind = brief.goals.research;
   return Boolean(
     brief.deliverable?.trim() &&
       brief.content_topic?.trim() &&
       (!needsStyle || brief.style_media?.trim()) &&
-      (!briefRequiresScale(brief) || brief.scale?.trim()),
+      (!briefRequiresScale(brief) || brief.scale?.trim()) &&
+      (!needsResearchKind || brief.research_kind?.trim()),
   );
 }
 
@@ -441,10 +448,14 @@ function briefRequiresScale(brief: SessionBrief): boolean {
 
 export function missingBriefFields(
   brief: SessionBrief,
-): Array<'deliverable' | 'content_topic' | 'style_media' | 'scale'> {
-  const missing: Array<'deliverable' | 'content_topic' | 'style_media' | 'scale'> = [];
+): Array<'deliverable' | 'content_topic' | 'style_media' | 'scale' | 'research_kind'> {
+  const missing: Array<'deliverable' | 'content_topic' | 'style_media' | 'scale' | 'research_kind'> = [];
   if (!brief.deliverable?.trim()) missing.push('deliverable');
   if (!brief.content_topic?.trim()) missing.push('content_topic');
+  // Research methodology is required when user explicitly requested research.
+  if (brief.goals.research && !brief.research_kind?.trim()) {
+    missing.push('research_kind');
+  }
   // PDF/document media strategy only — I2I/T2I/I2V skip PDF-illustration grill
   // (style defaults apply at confirm; image-edit already has source+transform).
   const imageOrVideoModality = briefIsT2i(brief) || briefIsI2i(brief) || briefIsI2v(brief);
@@ -898,6 +909,23 @@ export function applyChoiceToBrief(
     }
     if (id === 'report') {
       next.content_topic = '工作／研究報告';
+      return mergeBrief(next, {});
+    }
+    return null;
+  }
+
+  if (field === 'research_kind') {
+    const kindLabels: Record<string, string> = {
+      quick: '快速摘要',
+      thorough: '深入調查',
+      comprehensive: '完整分析',
+    };
+    if (id === 'quick' || id === 'thorough' || id === 'comprehensive') {
+      next.research_kind = choiceLabel?.trim() || kindLabels[id] || id;
+      return mergeBrief(next, {});
+    }
+    if (choiceLabel?.trim()) {
+      next.research_kind = choiceLabel.trim().slice(0, 200);
       return mergeBrief(next, {});
     }
     return null;

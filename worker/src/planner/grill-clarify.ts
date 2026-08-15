@@ -110,6 +110,9 @@ export function allowlistedChoiceIds(
   if (field === 'content_topic') {
     return new Set(['promo', 'report', 'other']);
   }
+  if (field === 'research_kind') {
+    return new Set(['quick', 'thorough', 'comprehensive']);
+  }
   return new Set();
 }
 
@@ -267,6 +270,43 @@ function contentTopicCopy(locale: Locale): FieldCopy {
   };
 }
 
+function researchKindCopy(locale: Locale): FieldCopy {
+  if (locale === 'zh-CN') {
+    return {
+      q: '需要多深入的研究？',
+      rec: '快速摘要适合概览；深入调查适合正式报告。',
+      recommended_choice_id: 'thorough',
+      options: [
+        { id: 'quick', label: '快速摘要（侧重要点）' },
+        { id: 'thorough', label: '深入调查（含数据与案例）' },
+        { id: 'comprehensive', label: '完整分析（多角度详细比较）' },
+      ],
+    };
+  }
+  if (locale === 'zh-TW') {
+    return {
+      q: '需要多深入的研究？',
+      rec: '快速摘要適合概覽；深入調查適合正式報告。',
+      recommended_choice_id: 'thorough',
+      options: [
+        { id: 'quick', label: '快速摘要（側重要點）' },
+        { id: 'thorough', label: '深入調查（含數據與案例）' },
+        { id: 'comprehensive', label: '完整分析（多角度詳細比較）' },
+      ],
+    };
+  }
+  return {
+    q: 'How thorough should the research be?',
+    rec: 'A quick summary works for overviews; thorough is better for formal reports.',
+    recommended_choice_id: 'thorough',
+    options: [
+      { id: 'quick', label: 'Quick summary (key points only)' },
+      { id: 'thorough', label: 'Thorough research (with data and examples)' },
+      { id: 'comprehensive', label: 'Comprehensive analysis (multi-angle comparison)' },
+    ],
+  };
+}
+
 function scaleCopy(locale: Locale, illustrated: boolean): FieldCopy {
   if (locale === 'zh-CN') {
     return {
@@ -353,6 +393,7 @@ function copyForField(
     return documentStyleMediaCopy(locale);
   }
   if (field === 'scale') return scaleCopy(locale, briefWantsIllustrations(brief));
+  if (field === 'research_kind') return researchKindCopy(locale);
   // confirm is handled elsewhere
   return deliverableCopy(locale);
 }
@@ -404,10 +445,15 @@ export function buildMissingFieldGrill(brief: SessionBrief, userText: string): P
 
 /**
  * Server-owned fields where GLM options MUST be replaced by server copy.
- * GLM may invent layout-flavor ids (professional/policy/magazine) that are not
- * in the allowlist — these must be dropped and replaced with server copy.
+ * GLM may invent layout-flavor ids (professional/policy/magazine) or
+ * scale options like 精简版（5-10页）that are not in the allowlist.
+ * These must be dropped and server copy used instead.
  */
-const SERVER_OWNED_GRILL_FIELDS = new Set<PlannerBriefField>(['style_media']);
+const SERVER_OWNED_GRILL_FIELDS = new Set<PlannerBriefField>([
+  'style_media',
+  'scale',
+  'research_kind',
+]);
 
 /** Drop bad options; ensure recommendation points at a surviving option id. */
 export function normalizeClarificationGrill(
@@ -431,6 +477,7 @@ export function normalizeClarificationGrill(
     content_topic: briefPatch?.content_topic ?? null,
     style_media: briefPatch?.style_media ?? null,
     scale: briefPatch?.scale ?? null,
+    research_kind: briefPatch?.research_kind ?? null,
     constraints: briefPatch?.constraints ?? {},
     confirmed: Boolean(briefPatch?.confirmed),
   };
@@ -438,12 +485,14 @@ export function normalizeClarificationGrill(
   const seen = new Set<string>();
   const allow = field ? allowlistedChoiceIds(field, briefForAllow) : null;
 
-  // For server-owned fields (style_media on documents), enforce strict allowlist.
-  // GLM may return layout-flavor ids (professional/policy/magazine) that are not valid.
+  // For server-owned fields, enforce strict allowlist.
+  // GLM may return layout-flavor ids (professional/policy/magazine) or
+  // invalid scale options (精简版/5-10页) that are not valid.
+  // style_media is server-owned only for documents; scale/research_kind are always server-owned.
   const isServerOwned =
     field &&
     SERVER_OWNED_GRILL_FIELDS.has(field) &&
-    isDocumentBrief(briefForAllow);
+    (field !== 'style_media' || isDocumentBrief(briefForAllow));
 
   const options: PlannerClarificationOption[] = [];
   for (const opt of result.options ?? []) {

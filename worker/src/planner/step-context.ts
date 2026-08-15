@@ -154,12 +154,38 @@ export function buildResearcherStepContext(brief: SessionBrief): ResearcherStepC
   };
 }
 
-function parseImageCount(scale: string | null | undefined): number {
+/** Default image count for illustrated documents. N=5 is quality-sample only. */
+const ILLUSTRATED_PDF_LOOP_N = 2;
+
+/**
+ * Parse image count from scale/constraints for designer step.
+ * For illustrated documents, always returns ILLUSTRATED_PDF_LOOP_N (2).
+ * Only explicit quality-sample scale returns higher counts.
+ * 
+ * Important: Do NOT extract digits from word/page counts like "1500–2500 字" or "5-10页".
+ */
+function parseImageCount(scale: string | null | undefined, isIllustrated: boolean): number {
+  // Quality-sample explicit override: 品質樣本 / quality sample → 5
+  if (scale && /品質[樣样]本|quality[\s-]?sample/i.test(scale)) {
+    return 5;
+  }
+
+  // For illustrated documents, always use the fixed loop count (2).
+  // Do NOT parse digits from scale strings like "精简版（5-10页）" or "1500–2500 字／3–5 張圖"
+  // because those digits are misleading (page count, word count).
+  if (isIllustrated) {
+    return ILLUSTRATED_PDF_LOOP_N;
+  }
+
+  // For standalone T2I (non-document), parse explicit image count
   if (!scale) return 1;
   const m = scale.match(/(\d+)\s*(張|张|images?|illustrations?)/i);
-  if (m) return Math.min(8, Math.max(1, Number(m[1])));
-  const numeric = scale.match(/\d+/)?.[0];
-  if (numeric) return Math.min(8, Math.max(1, Number(numeric)));
+  if (m) {
+    const n = Number(m[1]);
+    // Ignore unreasonable counts (page/word count leakage)
+    if (n >= 100) return 1;
+    return Math.min(5, Math.max(1, n));
+  }
   return 1;
 }
 
@@ -172,15 +198,27 @@ export function buildDesignerStepContext(
   const locale = localeOf(brief);
   const subject = (brief.content_topic ?? '').trim() || 'illustration';
   const style = (brief.style_media ?? '').trim() || 'clean editorial illustration';
-  const count = parseImageCount(brief.constraints.image_count ?? brief.scale);
+
+  // For illustrated documents (PDF/DOCX with goals.image), always use N=2.
+  // Only quality-sample explicit override returns 5.
+  const isIllustratedDoc =
+    brief.goals.image &&
+    (brief.goals.document ||
+      /pdf|docx|document|報告|报告/i.test(brief.deliverable ?? ''));
+  const count = parseImageCount(
+    brief.constraints.image_count ?? brief.scale,
+    isIllustratedDoc,
+  );
   const aspect = /壁紙|壁纸|9\s*:\s*16|portrait/i.test(style) ? '9:16' : '4:3';
 
   let prompt: string;
   if (locale === 'zh-CN') {
+    // Use 繁體 數量 even for zh-CN to avoid parseT2iImageCount mismatch
+    // (the execute layer parses 數量, not 数量)
     prompt = [
       `主题：${subject}`,
       `视觉风格：${style.replace(/含插圖|含插图|需要插圖|需要插图/g, '').trim() || '清晰编辑插画'}`,
-      `构图：信息图友好、留白清楚；数量 ${count}；比例约 ${aspect}`,
+      `构图：信息图友好、留白清楚；數量 ${count}；比例约 ${aspect}`,
       '内容对应：根据上游文档的标题与章节，为关键观点制作相符插图，不要只画泛化主题图。',
       '安全：无文字水印、无暴力色情。输出静帧 PNG。',
     ].join('\n');

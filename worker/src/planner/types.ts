@@ -29,6 +29,7 @@ export type PlannerBriefField =
   | 'content_topic'
   | 'style_media'
   | 'scale'
+  | 'research_kind'
   | 'confirm';
 
 /** Persisted crew plan step shown in Assistant chat (Role-forward; no model IDs). */

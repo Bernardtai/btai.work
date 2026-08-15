@@ -584,33 +584,30 @@ function canThinT2i(resolved: ResolvedWorkerStep): boolean {
 
 /**
  * Parse image count from designer STEP prompt.
- * Looks for patterns like: 數量 2, 数量 3, count: 2, 2–3 張圖, 3–5 images.
- * Default: ILLUSTRATED_PDF_LOOP_N (2) for illustrated document, 1 for standalone T2I. Cap at 5.
+ * Looks for patterns like: 數量 2, 数量 3, count: 2.
+ * Default: ILLUSTRATED_PDF_LOOP_N (2) for illustrated document, 1 for standalone T2I.
  * 
- * IMPORTANT: Scale like "約 1500–2500 字／3–5 張圖" should extract 3 (image count), not 1500 (word count).
- * We look for image-specific patterns first, ignoring word/character counts.
+ * IMPORTANT:
+ * - For illustrated documents, always use ILLUSTRATED_PDF_LOOP_N (2) unless explicit 數量/count override.
+ * - Ignore scale patterns like "3–5 張圖" (those are scale descriptions, not N-loop directives).
+ * - If STEP wrongly says "数量 5" from old parser, still use 2 for illustrated docs.
+ * - N=5 is only for explicit quality-sample, not for regular illustrated docs.
  */
 export function parseT2iImageCount(prompt: string, isIllustratedDoc: boolean): number {
-  // Explicit count patterns: 數量 N, 数量 N, count: N, count N (highest priority)
+  // Quality-sample explicit override: 品質樣本 / quality sample → 5
+  if (/品質[樣样]本|quality[\s-]?sample/i.test(prompt)) {
+    return 5;
+  }
+
+  // Explicit count patterns: 數量 N, 数量 N, count: N, count N
   const explicitMatch = /(?:數量|数量|count)[:\s]*(\d+)/i.exec(prompt);
   if (explicitMatch) {
     const n = parseInt(explicitMatch[1]!, 10);
-    return Math.min(5, Math.max(1, n));
-  }
-
-  // Scale patterns for IMAGES only: 2–3 張圖, 3–5 images, 2-3 張
-  // Must be followed by image-related suffix to avoid matching word counts like 1500–2500 字
-  const imageScaleMatch = /(\d+)\s*[–\-~]\s*(\d+)\s*(?:張圖|张图|張|张|images?|圖|图)(?!\s*字)/i.exec(prompt);
-  if (imageScaleMatch) {
-    // Use the lower bound of the range for image count
-    const n = parseInt(imageScaleMatch[1]!, 10);
-    return Math.min(5, Math.max(1, n));
-  }
-
-  // Single image count: 2 張圖, 3 images (must be followed by image suffix, not 字/words)
-  const singleImageMatch = /(\d+)\s*(?:張圖|张图|張|张|images?|圖|图)(?!\s*字)/i.exec(prompt);
-  if (singleImageMatch) {
-    const n = parseInt(singleImageMatch[1]!, 10);
+    // For illustrated documents, clamp to ILLUSTRATED_PDF_LOOP_N (2) even if STEP says higher.
+    // This prevents old "数量 5" from scale parser leak from triggering 5-image generation.
+    if (isIllustratedDoc && n > ILLUSTRATED_PDF_LOOP_N) {
+      return ILLUSTRATED_PDF_LOOP_N;
+    }
     return Math.min(5, Math.max(1, n));
   }
 

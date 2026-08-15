@@ -302,3 +302,91 @@ describe('Illustrated PDF two-phase style_media Grill', () => {
     expect(VISUAL_STYLE_IDS.size).toBe(3);
   });
 });
+
+describe('research_kind Grill slot', () => {
+  function researchPdfBrief(overrides: Partial<SessionBrief> = {}): SessionBrief {
+    return {
+      ...emptyBrief(),
+      deliverable: 'pdf',
+      deliverables: ['pdf'],
+      goals: { ...emptyBrief().goals, research: true, text: true, document: true, image: false },
+      content_topic: '台北電動車公共充電站布局',
+      style_media: null,
+      scale: null,
+      research_kind: null,
+      constraints: { format: 'pdf' },
+      confirmed: false,
+      ...overrides,
+    };
+  }
+
+  it('research + pdf brief → first missing includes research_kind', () => {
+    const brief = researchPdfBrief();
+    const missing = missingBriefFields(brief);
+    expect(missing).toContain('research_kind');
+  });
+
+  it('research_kind comes after content_topic but before style_media/scale', () => {
+    const brief = researchPdfBrief();
+    const missing = missingBriefFields(brief);
+    // Order: deliverable (filled), content_topic (filled), research_kind, style_media, scale
+    expect(missing[0]).toBe('research_kind');
+  });
+
+  it('after research_kind + topic + illustrated + visual + scale, brief is ready', () => {
+    const brief = researchPdfBrief({
+      research_kind: '深入調查',
+      style_media: '清晰寫實',
+      scale: '中（約 1500–2500 字／3–5 張圖）',
+      goals: { ...emptyBrief().goals, research: true, text: true, document: true, image: true },
+    });
+    const missing = missingBriefFields(brief);
+    expect(missing).toHaveLength(0);
+  });
+
+  it('buildMissingFieldGrill asks research_kind for research brief', () => {
+    const brief = researchPdfBrief();
+    const grill = buildMissingFieldGrill(brief, '幫我做研究並做成 PDF');
+    expect(grill.brief_field).toBe('research_kind');
+    expect(grill.options?.some((o) => o.id === 'thorough')).toBe(true);
+  });
+
+  it('research_kind Grill copy is zh-TW when user text is traditional Chinese', () => {
+    const brief = researchPdfBrief();
+    const grill = buildMissingFieldGrill(brief, '幫我做研究並做成 PDF');
+    // Should be zh-TW: 需要多深入的研究？ not 需要多深入的研究？(same in this case)
+    // The options should be zh-TW: 快速摘要（側重要點）not 快速摘要（侧重要点）
+    expect(grill.options?.find((o) => o.id === 'quick')?.label).toContain('側重要點');
+  });
+
+  it('applyChoiceToBrief handles research_kind choices', () => {
+    const brief = researchPdfBrief();
+    const applied = applyChoiceToBrief(brief, 'research_kind', 'thorough', '深入調查（含數據與案例）');
+    expect(applied).not.toBeNull();
+    expect(applied!.research_kind).toBe('深入調查（含數據與案例）');
+  });
+});
+
+describe('GLM scale options replaced by server copy', () => {
+  it('normalizeClarificationGrill filters GLM 精简版（5-10页）for scale', () => {
+    const brief = pdfBriefNoStyle({ style_media: 'text-only' });
+    const glmResult = {
+      kind: 'need_clarification' as const,
+      questions: ['Scale?'],
+      question: '这份PDF报告希望多大规模？',
+      recommendation: '精简版是常见选择',
+      recommended_choice_id: 'compact',
+      options: [
+        { id: 'compact', label: '精简版（5-10页）' },
+        { id: 'detailed', label: '详细版（20-30页）' },
+      ],
+      brief_field: 'scale' as const,
+      build_crew_cta: false as const,
+      brief,
+    };
+
+    const normalized = normalizeClarificationGrill(glmResult);
+    // GLM scale options should be filtered out → returns null → falls back to server copy
+    expect(normalized).toBeNull();
+  });
+});
