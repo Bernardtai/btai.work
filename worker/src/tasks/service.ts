@@ -3469,11 +3469,17 @@ async function runCatalogStepsTask(
     });
 
     if (!result.ok) {
-      await failStep(step, executeWorkerId, result.error_code, result.error_message, {
-        captured_credits_so_far: result.captured_credits_so_far,
-        rerun_hint: result.rerun_hint,
-        details: result.details ?? null,
-      });
+      await failStep(
+        step,
+        executeWorkerId,
+        result.error_code || 'STEP_FAILED',
+        result.error_message || result.error_code || 'STEP_FAILED',
+        {
+          captured_credits_so_far: result.captured_credits_so_far,
+          rerun_hint: result.rerun_hint,
+          details: result.details ?? null,
+        },
+      );
       return;
     }
 

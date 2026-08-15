@@ -20,6 +20,8 @@ import {
   parseTtfCmap,
   buildCidToGidMapBytes,
   gidFromCidToGidMap,
+  REPORT_CJK_EXTRA_CODEPOINTS,
+  fontCoversReportExtras,
 } from './pdf-font-loader';
 import { inflateSync } from 'node:zlib';
 import type { DocumentManifest } from '../document-manifest';
@@ -344,6 +346,32 @@ describe('pdf font embedding', () => {
     expect(extracted).not.toContain('QOQ');
   });
 
+  it('CIDToGIDMap has real GIDs for zh-TW report extras (個 / fullwidth / quotes)', () => {
+    const bundled = getBundledCjkFont();
+    expect(bundled).not.toBeNull();
+    expect(fontCoversReportExtras(bundled!)).toBe(true);
+
+    const cmap = parseTtfCmap(bundled!);
+    const table = buildCidToGidMapBytes(cmap);
+    expect(REPORT_CJK_EXTRA_CODEPOINTS.length).toBeGreaterThan(10);
+    for (const cp of REPORT_CJK_EXTRA_CODEPOINTS) {
+      const gid = gidFromCidToGidMap(table, cp);
+      expect(gid, `U+${cp.toString(16).toUpperCase()} must not be .notdef`).toBeGreaterThan(0);
+      expect(gid).toBe(cmap.get(cp));
+    }
+
+    const markdown = '# 台北（2024）：「充電」個數…100％\n\n共 ３ 個站。';
+    const pdf = assembleMarkdownToPdf(markdown, {
+      locale: 'zh-TW',
+      cjkFontData: bundled!,
+    });
+    const embedded = readEmbeddedCidToGidMap(pdf);
+    expect(embedded).not.toBeNull();
+    expect(gidFromCidToGidMap(embedded!, 0x500b)).toBeGreaterThan(0);
+    expect(gidFromCidToGidMap(embedded!, 0xff05)).toBeGreaterThan(0);
+    expect(gidFromCidToGidMap(embedded!, 0x2014)).toBeGreaterThan(0);
+  });
+
   it('loadCjkFont uses bundled fallback when R2 is missing or empty', async () => {
     expect(CJK_FONT_R2_KEY).toBe('fonts/NotoSansTC-4808-subset.ttf');
 
@@ -363,6 +391,20 @@ describe('pdf font embedding', () => {
 
     expect(() => requireCjkFontData(new Uint8Array(0))).not.toThrow(CjkFontUnavailableError);
     expect(requireCjkFontData(new Uint8Array(0)).byteLength).toBeGreaterThan(1000);
+  });
+
+  it('loadCjkFont falls back to bundled when R2 font misses report extras', async () => {
+    const thinLike = new Uint8Array(2048);
+    thinLike[0] = 0x00;
+    thinLike[1] = 0x01;
+    thinLike[2] = 0x00;
+    thinLike[3] = 0x00;
+    const incomplete: R2Bucket = {
+      get: async () => ({ arrayBuffer: async () => thinLike.buffer }),
+    } as unknown as R2Bucket;
+    const loaded = await loadCjkFont(incomplete);
+    expect(loaded.source).toBe('bundled');
+    expect(fontCoversReportExtras(loaded.data)).toBe(true);
   });
 });
 

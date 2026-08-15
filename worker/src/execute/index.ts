@@ -17,6 +17,7 @@ export {
 } from './artifact-bus';
 export type { ArtifactRef, ArtifactStepContract, HandoffValidationResult } from './artifact-bus';
 export {
+  DOCUMENT_ASSEMBLE_TIMEOUT_MS,
   LLM_STEP_TIMEOUT_MS,
   LOCAL_TOOL_TIMEOUT_MS,
   MEDIA_STEP_TIMEOUT_MS,

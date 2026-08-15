@@ -15,6 +15,33 @@ import bundledCjkFont from './fonts/NotoSansTC-4808-subset.ttf';
 /** R2 key for the 4808 常用國字 font subset. Do not change. */
 export const CJK_FONT_R2_KEY = 'fonts/NotoSansTC-4808-subset.ttf';
 
+/**
+ * zh-TW report extras that must have real GIDs (not .notdef).
+ * Fullwidth digits/punctuation, 個, and common quotation/dash marks.
+ */
+export const REPORT_CJK_EXTRA_CODEPOINTS: readonly number[] = [
+  0x500b, // 個
+  0x2014, // —
+  0x2026, // …
+  0x300c, // 「
+  0x300d, // 」
+  0x300e, // 『
+  0x300f, // 』
+  0xff08, // （
+  0xff09, // ）
+  0xff05, // ％
+  0xff10, 0xff11, 0xff12, 0xff13, 0xff14,
+  0xff15, 0xff16, 0xff17, 0xff18, 0xff19, // ０-９
+  0xff0c, // ，
+  0xff0e, // ．
+  0xff1a, // ：
+  0xff1b, // ；
+  0xff01, // ！
+  0xff1f, // ？
+  0x3001, // 、
+  0x3002, // 。
+];
+
 /** Minimum bytes for a usable TrueType subset (rejects empty / truncated objects). */
 export const MIN_CJK_FONT_BYTES = 1000;
 
@@ -106,7 +133,7 @@ export async function loadCjkFont(r2Bucket?: R2Bucket): Promise<FontLoadResult> 
       const obj = await r2Bucket.get(CJK_FONT_R2_KEY);
       if (obj) {
         const data = await readR2FontBytes(obj);
-        if (isUsableFont(data)) {
+        if (isUsableFont(data) && fontCoversReportExtras(data)) {
           return { data, source: 'r2' };
         }
       }
@@ -382,4 +409,10 @@ export function gidFromCidToGidMap(table: Uint8Array, cid: number): number {
   const off = cid * 2;
   if (off + 1 >= table.length) return 0;
   return (table[off]! << 8) | table[off + 1]!;
+}
+
+/** True when every zh-TW report extra has a non-zero GID in the TTF cmap. */
+export function fontCoversReportExtras(ttf: Uint8Array): boolean {
+  const cmap = parseTtfCmap(ttf);
+  return REPORT_CJK_EXTRA_CODEPOINTS.every((cp) => (cmap.get(cp) ?? 0) > 0);
 }

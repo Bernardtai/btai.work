@@ -40,6 +40,7 @@ import type {
   ResolvedWorkerStep,
 } from './types';
 import {
+  DOCUMENT_ASSEMBLE_TIMEOUT_MS,
   LLM_PROVIDER_TIMEOUT_MS,
   LLM_STEP_TIMEOUT_MS,
   LOCAL_TOOL_TIMEOUT_MS,
@@ -144,16 +145,35 @@ async function runLaneA(
   });
 
   if (!outcome.ok) {
-    return fail(opts.workerId, outcome.code.toUpperCase(), outcome.message, {
-      lane: 'A',
-      captured,
-      details: outcome.details,
-    });
+    return fail(
+      opts.workerId,
+      (outcome.code || 'SKILL_FAILED').toUpperCase(),
+      outcome.message || outcome.code || 'Skill failed',
+      {
+        lane: 'A',
+        captured,
+        details: outcome.details,
+      },
+    );
   }
 
+  const text = outcome.artifact.text ?? '';
+  const bytes =
+    outcome.artifact.bytes instanceof Uint8Array && outcome.artifact.bytes.byteLength > 0
+      ? outcome.artifact.bytes
+      : null;
+  const mime = outcome.artifact.mime ?? (bytes ? 'application/octet-stream' : 'text/plain; charset=utf-8');
+  const storedDocument =
+    Boolean(bytes) &&
+    (mime.includes('pdf') ||
+      mime.includes('wordprocessingml') ||
+      mime.includes('officedocument'));
+
   // P0-A: stub / degraded skill outcomes must never become step success or Capture.
-  // Handlers may return ok:true with runtime_status ≠ ready (needs_container, etc.).
-  if (outcome.runtime_status !== 'ready') {
+  // Exception: assemble already produced a real PDF/DOCX — do not flip the
+  // parent task to failed (null/RUNTIME_UNAVAILABLE) over warnings or a
+  // non-ready runtime_status. Real assemble failures stay ok:false above.
+  if (outcome.runtime_status !== 'ready' && !storedDocument) {
     return fail(opts.workerId, 'RUNTIME_UNAVAILABLE', `Skill runtime not ready: ${outcome.runtime_status}`, {
       lane: 'A',
       captured,
@@ -165,13 +185,6 @@ async function runLaneA(
       },
     });
   }
-
-  const text = outcome.artifact.text ?? '';
-  const bytes =
-    outcome.artifact.bytes instanceof Uint8Array && outcome.artifact.bytes.byteLength > 0
-      ? outcome.artifact.bytes
-      : null;
-  const mime = outcome.artifact.mime ?? (bytes ? 'application/octet-stream' : 'text/plain; charset=utf-8');
   const artifactKey =
     outcome.artifact.artifact_key ??
     researchArtifactKey(
@@ -503,11 +516,13 @@ export async function executeCatalogWorker(
   }
 
   if (resolved.lane === 'A') {
+    const assemble = resolved.skill_id === 'skill.document.assemble';
+    const budget = assemble ? DOCUMENT_ASSEMBLE_TIMEOUT_MS : LOCAL_TOOL_TIMEOUT_MS;
     return withStepTimeout(
       runLaneA(opts, captured),
-      LOCAL_TOOL_TIMEOUT_MS,
+      budget,
       'TOOL_TIMEOUT',
-      `Local tool step exceeded ${LOCAL_TOOL_TIMEOUT_MS / 1000}s.`,
+      `Local tool step exceeded ${budget / 1000}s.`,
       opts.workerId,
       captured,
       'A',
