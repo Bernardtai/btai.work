@@ -8,13 +8,23 @@
  */
 
 import { sanitizeMarkdownForPdf, resolvePdfTitle } from './pdf-markdown-sanitize';
-import { splitTextRuns, textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
+import {
+  splitTextRuns,
+  textToUtf16BeHex,
+  textToIdentityGidHex,
+  hasCjkCharacters,
+  buildGidToUnicodeCMap,
+} from './pdf-cjk-font';
 import {
   parseTtfMetrics,
+  parseTtfCmap,
   scaleToPdf,
   compressFontDataSync,
   requireCjkFontData,
 } from './pdf-font-loader';
+
+/** Embedded subset is Noto Sans TC. Do not label it SC — viewers key off BaseFont. */
+const CJK_BASE_FONT = 'NotoSansTC';
 
 const PAGE_W = 595.28; // A4
 const PAGE_H = 841.89;
@@ -217,10 +227,9 @@ function layoutPages(title: string, blocks: Block[]): DrawOp[][] {
   return pages;
 }
 
-function buildPdfSync(title: string, pages: DrawOp[][], locale?: string, fullText?: string): Uint8Array {
+function buildPdfSync(title: string, pages: DrawOp[][], _locale?: string, fullText?: string): Uint8Array {
   // Determine if we need CJK font based on content
   const needsCjk = hasCjkCharacters(fullText || title);
-  const useCns = !locale || /zh-tw|zh_hant|tw|hk|mo/i.test(locale);
 
   const objects: string[] = [];
   const add = (body: string) => {
@@ -245,21 +254,20 @@ function buildPdfSync(title: string, pages: DrawOp[][], locale?: string, fullTex
 
     // CID Font descriptor (reference font by name - viewer will substitute)
     // For proper embedding, the FontFile2 would contain actual TTF data
-    const cjkBase = useCns ? 'NotoSansTC' : 'NotoSansSC';
     const fontDescriptor = add(
-      `<< /Type /FontDescriptor /FontName /${cjkBase} /Flags 4 ` +
+      `<< /Type /FontDescriptor /FontName /${CJK_BASE_FONT} /Flags 4 ` +
         `/FontBBox [-200 -200 1200 1000] /ItalicAngle 0 /Ascent 880 /Descent -120 ` +
         `/CapHeight 700 /StemV 80 >>`,
     );
 
     const cidFont = add(
-      `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${cjkBase} ` +
+      `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${CJK_BASE_FONT} ` +
         `/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> ` +
         `/FontDescriptor ${fontDescriptor} 0 R /DW 1000 /CIDToGIDMap /Identity >>`,
     );
 
     fontCjk = add(
-      `<< /Type /Font /Subtype /Type0 /BaseFont /${cjkBase} /Encoding /Identity-H ` +
+      `<< /Type /Font /Subtype /Type0 /BaseFont /${CJK_BASE_FONT} /Encoding /Identity-H ` +
         `/DescendantFonts [${cidFont} 0 R] /ToUnicode ${toUnicodeId} 0 R >>`,
     );
   } else {
@@ -304,16 +312,13 @@ function buildPdfSync(title: string, pages: DrawOp[][], locale?: string, fullTex
 function buildPdfWithEmbeddedFont(
   title: string,
   pages: DrawOp[][],
-  locale: string | undefined,
+  _locale: string | undefined,
   fullText: string,
   fontData: Uint8Array,
 ): Uint8Array {
   const needsCjk = hasCjkCharacters(fullText || title);
-  const useCns = !locale || /zh-tw|zh_hant|tw|hk|mo/i.test(locale);
-  const cjkBase = useCns ? 'NotoSansTC' : 'NotoSansSC';
-
-  // Parse font metrics
   const metrics = parseTtfMetrics(fontData);
+  const unicodeToGid = parseTtfCmap(fontData);
   const unitsPerEm = metrics?.unitsPerEm || 1000;
 
   // Compress font data for embedding
@@ -333,8 +338,7 @@ function buildPdfWithEmbeddedFont(
   let fontCjk: number;
 
   if (needsCjk) {
-    // ToUnicode CMap for text extraction
-    const toUnicodeContent = buildSimpleToUnicode(fullText || title);
+    const toUnicodeContent = buildGidToUnicodeCMap(`${fullText}\n${title}`, unicodeToGid);
     const toUnicodeId = add(`<< /Length ${toUnicodeContent.length} >>\nstream\n${toUnicodeContent}\nendstream`);
 
     // FontFile2 - embedded TrueType font (compressed)
@@ -353,21 +357,19 @@ function buildPdfWithEmbeddedFont(
     const stemV = metrics?.stemV || 80;
 
     const fontDescriptor = add(
-      `<< /Type /FontDescriptor /FontName /${cjkBase} /Flags 4 ` +
+      `<< /Type /FontDescriptor /FontName /${CJK_BASE_FONT} /Flags 4 ` +
         `/FontBBox [${bbox.join(' ')}] /ItalicAngle 0 /Ascent ${ascent} /Descent ${descent} ` +
         `/CapHeight ${capHeight} /StemV ${stemV} /FontFile2 ${fontFileId} 0 R >>`,
     );
 
-    // CIDFont
     const cidFont = add(
-      `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${cjkBase} ` +
+      `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${CJK_BASE_FONT} ` +
         `/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> ` +
         `/FontDescriptor ${fontDescriptor} 0 R /DW 1000 /CIDToGIDMap /Identity >>`,
     );
 
-    // Type0 font
     fontCjk = add(
-      `<< /Type /Font /Subtype /Type0 /BaseFont /${cjkBase} /Encoding /Identity-H ` +
+      `<< /Type /Font /Subtype /Type0 /BaseFont /${CJK_BASE_FONT} /Encoding /Identity-H ` +
         `/DescendantFonts [${cidFont} 0 R] /ToUnicode ${toUnicodeId} 0 R >>`,
     );
   } else {
@@ -377,7 +379,7 @@ function buildPdfWithEmbeddedFont(
   const pageIds: number[] = [];
 
   for (let i = 0; i < pages.length; i++) {
-    const stream = pageContentStream(pages[i]!, i + 1, pages.length, title);
+    const stream = pageContentStream(pages[i]!, i + 1, pages.length, title, unicodeToGid);
     const contentId = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
     const pageId = add(
       `<< /Type /Page /Parent PAGES_REF 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
@@ -512,11 +514,19 @@ end
 end`;
 }
 
+function encodeCjkHex(text: string, unicodeToGid?: Map<number, number>): string {
+  if (unicodeToGid && unicodeToGid.size > 0) {
+    return textToIdentityGidHex(text, unicodeToGid);
+  }
+  return textToUtf16BeHex(text);
+}
+
 function pageContentStream(
   ops: DrawOp[],
   pageNum: number,
   pageCount: number,
   docTitle: string,
+  unicodeToGid?: Map<number, number>,
 ): string {
   const parts: string[] = ['BT'];
   let x = MARGIN;
@@ -542,26 +552,24 @@ function pageContentStream(
     if (op.font === 'latin') {
       parts.push(`${pdfLiteral(op.text)} Tj`);
     } else {
-      // CJK text: use UTF-16BE hex encoding for Identity-H
-      parts.push(`<${textToUtf16BeHex(op.text)}> Tj`);
+      parts.push(`<${encodeCjkHex(op.text, unicodeToGid)}> Tj`);
     }
-    // Advance Tm for next run on same line (approx).
     x += approxWidth(op.text, op.size);
     parts.push(`1 0 0 1 ${fmt(x)} ${fmt(y)} Tm`);
   }
 
-  // Footer
-  setFont('latin', 8);
   parts.push(`1 0 0 1 ${fmt(MARGIN)} ${fmt(MARGIN - 8)} Tm`);
-
-  // Truncate title for footer, but handle CJK properly
   const footerTitle = truncate(docTitle, 48);
-  if (hasCjkCharacters(footerTitle)) {
-    // For CJK in footer, use the CJK font
-    setFont('cjk', 8);
-    parts.push(`<${textToUtf16BeHex(footerTitle)}> Tj`);
-  } else {
-    parts.push(`${pdfLiteral(footerTitle)} Tj`);
+  let fx = MARGIN;
+  for (const run of splitTextRuns(footerTitle)) {
+    setFont(run.font, 8);
+    if (run.font === 'latin') {
+      parts.push(`${pdfLiteral(run.text)} Tj`);
+    } else {
+      parts.push(`<${encodeCjkHex(run.text, unicodeToGid)}> Tj`);
+    }
+    fx += approxWidth(run.text, 8);
+    parts.push(`1 0 0 1 ${fmt(fx)} ${fmt(MARGIN - 8)} Tm`);
   }
 
   const footerRight = `${pageNum} / ${pageCount}`;

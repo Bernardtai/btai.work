@@ -10,13 +10,19 @@ import {
   resolvePdfTitle,
   isGenericPdfTitle,
 } from './pdf-markdown-sanitize';
-import { splitTextRuns, textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
+import {
+  splitTextRuns,
+  textToUtf16BeHex,
+  textToIdentityGidHex,
+  hasCjkCharacters,
+} from './pdf-cjk-font';
 import {
   loadCjkFont,
   getBundledCjkFont,
   requireCjkFontData,
   CjkFontUnavailableError,
   CJK_FONT_R2_KEY,
+  parseTtfCmap,
 } from './pdf-font-loader';
 import type { DocumentManifest } from '../document-manifest';
 import { encodePngRgba } from './png-fit';
@@ -42,7 +48,67 @@ describe('pdf-cjk-font utilities', () => {
     const hex = textToUtf16BeHex('你好');
     expect(hex).toBe('4F60597D');
   });
+
+  it('bundled 4808 cmap maps 台 to a GID that is not U+53F0', () => {
+    const bundled = getBundledCjkFont();
+    expect(bundled).not.toBeNull();
+    const cmap = parseTtfCmap(bundled!);
+    const gid = cmap.get(0x53f0);
+    expect(gid).toBeGreaterThan(0);
+    expect(gid).not.toBe(0x53f0);
+    expect(textToIdentityGidHex('台', cmap)).toBe(
+      gid!.toString(16).toUpperCase().padStart(4, '0'),
+    );
+    expect(textToIdentityGidHex('台', cmap)).not.toBe('53F0');
+  });
 });
+
+/**
+ * Extract page text via ToUnicode (GID → Unicode) + content-stream Tj.
+ * This is what Preview-safe Identity-H encoding must produce after the CID/GID fix.
+ */
+function extractPdfTextViaToUnicode(pdf: Uint8Array): string {
+  const raw = new TextDecoder('latin1').decode(pdf);
+  const cmap = new Map<number, string>();
+  const cmapBlocks = raw.match(/begincmap[\s\S]*?endcmap/g) ?? [];
+  for (const block of cmapBlocks) {
+    const re = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(block))) {
+      const cid = parseInt(m[1]!, 16);
+      const uniHex = m[2]!;
+      let s = '';
+      for (let i = 0; i < uniHex.length; i += 4) {
+        s += String.fromCharCode(parseInt(uniHex.slice(i, i + 4), 16));
+      }
+      cmap.set(cid, s);
+    }
+  }
+
+  const texts: string[] = [];
+  const streams = raw.match(/stream\r?\nBT[\s\S]*?ET\r?\nendstream/g) ?? [];
+  for (const stream of streams) {
+    const hexRe = /<([0-9A-Fa-f]+)>\s*Tj/g;
+    let m: RegExpExecArray | null;
+    while ((m = hexRe.exec(stream))) {
+      const hex = m[1]!;
+      for (let i = 0; i < hex.length; i += 4) {
+        const cid = parseInt(hex.slice(i, i + 4), 16);
+        texts.push(cmap.get(cid) ?? '');
+      }
+    }
+    const litRe = /\(((?:\\.|[^\\)])*)\)\s*Tj/g;
+    while ((m = litRe.exec(stream))) {
+      texts.push(m[1]!.replace(/\\([()\\])/g, '$1'));
+    }
+  }
+  return texts.join('');
+}
+
+function contentStreamHex(pdf: Uint8Array): string {
+  const raw = new TextDecoder('latin1').decode(pdf);
+  return (raw.match(/stream\r?\nBT[\s\S]*?ET\r?\nendstream/g) ?? []).join('\n');
+}
 
 describe('pdf-markdown-sanitize', () => {
   it('removes horizontal rules', () => {
@@ -231,6 +297,36 @@ describe('pdf font embedding', () => {
     expect(latin).toContain('/Encoding /Identity-H');
     expect(latin).toContain('/FontDescriptor');
     expect(latin).toContain('/FontFile2');
+  });
+
+  it('extracts real 繁中 from Identity-H GIDs (not QOQ / unicode-as-CID)', () => {
+    const bundled = getBundledCjkFont();
+    expect(bundled).not.toBeNull();
+    const cmap = parseTtfCmap(bundled!);
+    const taiGid = cmap.get(0x53f0);
+    expect(taiGid).toBeGreaterThan(0);
+    expect(taiGid).not.toBe(0x53f0);
+    const taiGidHex = taiGid!.toString(16).toUpperCase().padStart(4, '0');
+
+    const markdown = '# 台北充電\n\n台北公共充電站研究。';
+    const pdf = assembleMarkdownToPdf(markdown, {
+      locale: 'en',
+      cjkFontData: bundled!,
+    });
+
+    const latin = new TextDecoder('latin1').decode(pdf);
+    expect(latin).toContain('/FontFile2');
+    expect(latin).toContain('/BaseFont /NotoSansTC');
+    expect(latin).not.toContain('/NotoSansSC');
+
+    const streams = contentStreamHex(pdf);
+    expect(streams).toContain(taiGidHex);
+    expect(streams).not.toMatch(/<53F0/);
+    expect(latin).toMatch(new RegExp(`<${taiGidHex}>\\s*<53F0>`));
+
+    const extracted = extractPdfTextViaToUnicode(pdf);
+    expect(extracted.includes('台北') || extracted.includes('充電')).toBe(true);
+    expect(extracted).not.toContain('QOQ');
   });
 
   it('loadCjkFont uses bundled fallback when R2 is missing or empty', async () => {

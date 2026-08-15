@@ -11,13 +11,21 @@ import { assembleMarkdownToPdf, assembleMarkdownToPdfAsync } from './pdf-from-ma
 import type { DocumentManifest } from '../document-manifest';
 import { decodePngRgba, isPng } from './png-fit';
 import { sanitizeMarkdownForPdf, resolvePdfTitle } from './pdf-markdown-sanitize';
-import { textToUtf16BeHex, hasCjkCharacters } from './pdf-cjk-font';
+import {
+  textToUtf16BeHex,
+  textToIdentityGidHex,
+  hasCjkCharacters,
+  buildGidToUnicodeCMap,
+} from './pdf-cjk-font';
 import {
   parseTtfMetrics,
+  parseTtfCmap,
   scaleToPdf,
   compressFontDataSync,
   requireCjkFontData,
 } from './pdf-font-loader';
+
+const CJK_BASE_FONT = 'NotoSansTC';
 
 type EmbedImage = {
   filter: 'DCTDecode' | 'FlateDecode';
@@ -127,7 +135,7 @@ async function buildIllustratedPdf(
   title: string,
   markdown: string,
   images: EmbedImage[],
-  locale?: string,
+  _locale?: string,
   cjkFontData?: Uint8Array,
 ): Promise<Uint8Array> {
   // Sanitize markdown to remove artifacts (---, :---, chrome, etc.)
@@ -149,19 +157,17 @@ async function buildIllustratedPdf(
 
   let fontCjkId = fontLatinId;
 
+  let unicodeToGid = new Map<number, number>();
+
   if (needsCjk) {
-    // Build ToUnicode CMap for text extraction
-    const toUnicodeContent = buildToUnicodeCMap(cleanedMarkdown + cleanTitle);
-    const toUnicodeId = add(`<< /Length ${toUnicodeContent.length} >>\nstream\n${toUnicodeContent}\nendstream`);
-
-    // CJK Font with Identity-H encoding
-    const cjkBase = !locale || /zh-tw|zh_hant|tw|hk|mo/i.test(locale) ? 'NotoSansTC' : 'NotoSansSC';
-
-    let fontDescriptorId: number;
-
     const fontBytes = requireCjkFontData(cjkFontData);
     const metrics = parseTtfMetrics(fontBytes);
+    unicodeToGid = parseTtfCmap(fontBytes);
     const compressedFont = compressFontDataSync(fontBytes);
+    const toUnicodeContent = buildGidToUnicodeCMap(cleanedMarkdown + cleanTitle, unicodeToGid);
+    const toUnicodeId = add(`<< /Length ${toUnicodeContent.length} >>\nstream\n${toUnicodeContent}\nendstream`);
+
+    let fontDescriptorId: number;
 
     const fontFileId = add(
       `<< /Length ${compressedFont.byteLength} /Length1 ${fontBytes.byteLength} /Filter /FlateDecode >>`,
@@ -178,19 +184,19 @@ async function buildIllustratedPdf(
     const stemV = metrics?.stemV || 80;
 
     fontDescriptorId = add(
-      `<< /Type /FontDescriptor /FontName /${cjkBase} /Flags 4 ` +
+      `<< /Type /FontDescriptor /FontName /${CJK_BASE_FONT} /Flags 4 ` +
         `/FontBBox [${bbox.join(' ')}] /ItalicAngle 0 /Ascent ${ascent} /Descent ${descent} ` +
         `/CapHeight ${capHeight} /StemV ${stemV} /FontFile2 ${fontFileId} 0 R >>`,
     );
 
     const cidFontId = add(
-      `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${cjkBase} ` +
+      `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${CJK_BASE_FONT} ` +
         `/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> ` +
         `/FontDescriptor ${fontDescriptorId} 0 R /DW 1000 /CIDToGIDMap /Identity >>`,
     );
 
     fontCjkId = add(
-      `<< /Type /Font /Subtype /Type0 /BaseFont /${cjkBase} /Encoding /Identity-H ` +
+      `<< /Type /Font /Subtype /Type0 /BaseFont /${CJK_BASE_FONT} /Encoding /Identity-H ` +
         `/DescendantFonts [${cidFontId} 0 R] /ToUnicode ${toUnicodeId} 0 R >>`,
     );
   }
@@ -251,7 +257,7 @@ async function buildIllustratedPdf(
     // Title - use CJK font if needed
     if (p === 0) {
       if (hasCjkCharacters(cleanTitle)) {
-        textContent += `/F2 18 Tf 50 780 Td <${textToUtf16BeHex(cleanTitle.slice(0, 80))}> Tj\n`;
+        textContent += `/F2 18 Tf 50 780 Td <${textToIdentityGidHex(cleanTitle.slice(0, 80), unicodeToGid)}> Tj\n`;
       } else {
         textContent += `/F1 18 Tf 50 780 Td (${escapePdf(cleanTitle.slice(0, 80))}) Tj\n`;
       }
@@ -261,7 +267,7 @@ async function buildIllustratedPdf(
       // Continuation pages
       const contTitle = `${cleanTitle.slice(0, 60)} (cont.)`;
       if (hasCjkCharacters(contTitle)) {
-        textContent += `/F2 12 Tf 50 780 Td <${textToUtf16BeHex(contTitle)}> Tj\n`;
+        textContent += `/F2 12 Tf 50 780 Td <${textToIdentityGidHex(contTitle, unicodeToGid)}> Tj\n`;
       } else {
         textContent += `/F1 12 Tf 50 780 Td (${escapePdf(contTitle)}) Tj\n`;
       }
@@ -270,7 +276,7 @@ async function buildIllustratedPdf(
     let yOff = p === 0 ? -18 : -22;
     for (const line of chunk) {
       if (hasCjkCharacters(line)) {
-        textContent += `/F2 10 Tf 0 ${yOff} Td <${textToUtf16BeHex(line)}> Tj\n`;
+        textContent += `/F2 10 Tf 0 ${yOff} Td <${textToIdentityGidHex(line, unicodeToGid)}> Tj\n`;
       } else {
         textContent += `/F1 10 Tf 0 ${yOff} Td (${escapePdf(line)}) Tj\n`;
       }
@@ -301,7 +307,7 @@ async function buildIllustratedPdf(
     const imagePageTitle = `${cleanTitle.slice(0, 60)} - illustration`;
     let pageContent: string;
     if (hasCjkCharacters(cleanTitle)) {
-      pageContent = `q\n${drawW} 0 0 ${drawH} 50 ${750 - drawH} cm\n/Im${imgId} Do\nQ\nBT /F2 12 Tf 50 780 Td <${textToUtf16BeHex(imagePageTitle)}> Tj ET`;
+      pageContent = `q\n${drawW} 0 0 ${drawH} 50 ${750 - drawH} cm\n/Im${imgId} Do\nQ\nBT /F2 12 Tf 50 780 Td <${textToIdentityGidHex(imagePageTitle, unicodeToGid)}> Tj ET`;
     } else {
       pageContent = `q\n${drawW} 0 0 ${drawH} 50 ${750 - drawH} cm\n/Im${imgId} Do\nQ\nBT /F1 12 Tf 50 780 Td (${escapePdf(imagePageTitle)}) Tj ET`;
     }
@@ -384,56 +390,6 @@ async function buildIllustratedPdf(
     o += p.length;
   }
   return out;
-}
-
-/**
- * Build ToUnicode CMap for text extraction.
- */
-function buildToUnicodeCMap(text: string): string {
-  const chars = [...new Set(text)]
-    .filter((c) => c.codePointAt(0)! > 127)
-    .sort((a, b) => a.codePointAt(0)! - b.codePointAt(0)!);
-
-  if (chars.length === 0) {
-    return `/CIDInit /ProcSet findresource begin
-12 dict begin
-begincmap
-/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
-/CMapName /Adobe-Identity-UCS def
-/CMapType 2 def
-1 begincodespacerange
-<0000> <FFFF>
-endcodespacerange
-endcmap
-CMapName currentdict /CMap defineresource pop
-end
-end`;
-  }
-
-  const bfCharEntries = chars
-    .map((c) => {
-      const cp = c.codePointAt(0)!;
-      const hex = cp.toString(16).toUpperCase().padStart(4, '0');
-      return `<${hex}> <${hex}>`;
-    })
-    .join('\n');
-
-  return `/CIDInit /ProcSet findresource begin
-12 dict begin
-begincmap
-/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
-/CMapName /Adobe-Identity-UCS def
-/CMapType 2 def
-1 begincodespacerange
-<0000> <FFFF>
-endcodespacerange
-${chars.length} beginbfchar
-${bfCharEntries}
-endbfchar
-endcmap
-CMapName currentdict /CMap defineresource pop
-end
-end`;
 }
 
 function escapePdf(text: string): string {

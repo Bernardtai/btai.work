@@ -256,3 +256,105 @@ export function parseTtfMetrics(ttf: Uint8Array): TtfMetrics | null {
 export function scaleToPdf(value: number, unitsPerEm: number): number {
   return Math.round((value * 1000) / unitsPerEm);
 }
+
+/**
+ * Parse TTF cmap (format 4 and 12) → Unicode codepoint → glyph ID.
+ * Identity-H + /CIDToGIDMap /Identity means content-stream CIDs must be these GIDs,
+ * not UTF-16BE codepoints.
+ */
+export function parseTtfCmap(ttf: Uint8Array): Map<number, number> {
+  const cmap = findTtfTable(ttf, 'cmap');
+  if (!cmap || cmap.offset + 4 > ttf.byteLength) return new Map();
+
+  const numTables = readU16(ttf, cmap.offset + 2);
+  type Subtable = { platformID: number; encodingID: number; offset: number; format: number };
+  const subtables: Subtable[] = [];
+  for (let i = 0; i < numTables; i++) {
+    const rec = cmap.offset + 4 + i * 8;
+    if (rec + 8 > ttf.byteLength) break;
+    const platformID = readU16(ttf, rec);
+    const encodingID = readU16(ttf, rec + 2);
+    const subOffset = readU32(ttf, rec + 4);
+    const abs = cmap.offset + subOffset;
+    if (abs + 2 > ttf.byteLength) continue;
+    subtables.push({
+      platformID,
+      encodingID,
+      offset: abs,
+      format: readU16(ttf, abs),
+    });
+  }
+
+  const rank = (s: Subtable): number => {
+    if (s.format === 12) return 0;
+    if (s.format === 4) return 1;
+    return 9;
+  };
+  subtables.sort((a, b) => rank(a) - rank(b));
+
+  for (const sub of subtables) {
+    if (sub.format === 12) {
+      const map = parseCmapFormat12(ttf, sub.offset);
+      if (map.size > 0) return map;
+    }
+    if (sub.format === 4) {
+      const map = parseCmapFormat4(ttf, sub.offset);
+      if (map.size > 0) return map;
+    }
+  }
+  return new Map();
+}
+
+function parseCmapFormat4(data: Uint8Array, offset: number): Map<number, number> {
+  const map = new Map<number, number>();
+  if (offset + 14 > data.byteLength) return map;
+  const segCount = readU16(data, offset + 6) / 2;
+  if (!Number.isInteger(segCount) || segCount <= 0) return map;
+
+  const endCodesOffset = offset + 14;
+  const startCodesOffset = endCodesOffset + segCount * 2 + 2;
+  const idDeltasOffset = startCodesOffset + segCount * 2;
+  const idRangeOffsetsOffset = idDeltasOffset + segCount * 2;
+  if (idRangeOffsetsOffset + segCount * 2 > data.byteLength) return map;
+
+  for (let i = 0; i < segCount; i++) {
+    const end = readU16(data, endCodesOffset + i * 2);
+    const start = readU16(data, startCodesOffset + i * 2);
+    const idDelta = readI16(data, idDeltasOffset + i * 2);
+    const idRangeOffset = readU16(data, idRangeOffsetsOffset + i * 2);
+    if (start > end) continue;
+    for (let c = start; c <= end; c++) {
+      let gid: number;
+      if (idRangeOffset === 0) {
+        gid = (c + idDelta) & 0xffff;
+      } else {
+        const glyphOffset = idRangeOffsetsOffset + i * 2 + idRangeOffset + (c - start) * 2;
+        if (glyphOffset + 2 > data.byteLength) break;
+        gid = readU16(data, glyphOffset);
+        if (gid !== 0) gid = (gid + idDelta) & 0xffff;
+      }
+      if (gid !== 0) map.set(c, gid);
+    }
+  }
+  return map;
+}
+
+function parseCmapFormat12(data: Uint8Array, offset: number): Map<number, number> {
+  const map = new Map<number, number>();
+  if (offset + 16 > data.byteLength) return map;
+  const nGroups = readU32(data, offset + 12);
+  let p = offset + 16;
+  for (let i = 0; i < nGroups; i++) {
+    if (p + 12 > data.byteLength) break;
+    const start = readU32(data, p);
+    const end = readU32(data, p + 4);
+    const startGid = readU32(data, p + 8);
+    p += 12;
+    if (start > end) continue;
+    for (let c = start; c <= end; c++) {
+      const gid = startGid + (c - start);
+      if (gid !== 0) map.set(c, gid);
+    }
+  }
+  return map;
+}

@@ -1,12 +1,11 @@
 /**
  * CJK font embedding for PDF generation in Cloudflare Workers.
  *
- * This module provides proper font embedding with FontDescriptor and FontFile2,
- * enabling CJK text to render correctly in PDF viewers without requiring
- * the viewer to have the font installed.
- *
- * Uses Identity-H encoding with ToUnicode CMap for text extraction support.
+ * Identity-H + /CIDToGIDMap /Identity: content-stream hex CIDs are glyph IDs
+ * from the TTF cmap, not UTF-16BE codepoints. ToUnicode maps GID → Unicode.
  */
+
+import { parseTtfCmap } from './pdf-font-loader';
 
 // Noto Sans TC Regular - minimal subset for common Traditional Chinese
 // Generated with: python3 -m fontTools.subset --unicodes=U+0020-007E,U+3000-303F,<common-tc>
@@ -129,24 +128,7 @@ function scaleToPdf(value: number, unitsPerEm: number): number {
   return Math.round((value * 1000) / unitsPerEm);
 }
 
-/**
- * Build ToUnicode CMap for Identity-H encoded CJK font.
- * Maps CID values to Unicode codepoints for text extraction.
- */
-export function buildToUnicodeCMap(text: string): string {
-  const chars = [...new Set(text)].filter((c) => c.codePointAt(0)! > 127).sort();
-  if (chars.length === 0) {
-    return '';
-  }
-
-  const bfCharEntries = chars
-    .map((c) => {
-      const cp = c.codePointAt(0)!;
-      return `<${cp.toString(16).toUpperCase().padStart(4, '0')}> <${cp.toString(16).toUpperCase().padStart(4, '0')}>`;
-    })
-    .join('\n');
-
-  return `/CIDInit /ProcSet findresource begin
+const TO_UNICODE_HEADER = `/CIDInit /ProcSet findresource begin
 12 dict begin
 begincmap
 /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
@@ -155,13 +137,60 @@ begincmap
 1 begincodespacerange
 <0000> <FFFF>
 endcodespacerange
-${chars.length} beginbfchar
-${bfCharEntries}
-endbfchar
-endcmap
+`;
+
+const TO_UNICODE_FOOTER = `endcmap
 CMapName currentdict /CMap defineresource pop
 end
 end`;
+
+function chunkBeginBfChar(entries: string[]): string {
+  if (entries.length === 0) return '';
+  const chunks: string[] = [];
+  for (let i = 0; i < entries.length; i += 100) {
+    const slice = entries.slice(i, i + 100);
+    chunks.push(`${slice.length} beginbfchar\n${slice.join('\n')}\nendbfchar`);
+  }
+  return `${chunks.join('\n')}\n`;
+}
+
+/**
+ * ToUnicode CMap for Identity-H + /CIDToGIDMap /Identity.
+ * Maps glyph IDs (the CIDs written in the content stream) → Unicode.
+ */
+export function buildGidToUnicodeCMap(
+  text: string,
+  unicodeToGid: Map<number, number>,
+): string {
+  const entries: string[] = [];
+  const seen = new Set<number>();
+  for (const ch of text) {
+    const cp = ch.codePointAt(0)!;
+    const gid = unicodeToGid.get(cp);
+    if (!gid || seen.has(gid)) continue;
+    seen.add(gid);
+    const gidHex = gid.toString(16).toUpperCase().padStart(4, '0');
+    entries.push(`<${gidHex}> <${textToUtf16BeHex(ch)}>`);
+  }
+  entries.sort();
+  return `${TO_UNICODE_HEADER}${chunkBeginBfChar(entries)}${TO_UNICODE_FOOTER}`;
+}
+
+/**
+ * @deprecated Identity-H CIDs are GIDs, not Unicode. Use buildGidToUnicodeCMap.
+ * Kept so older call sites that assumed CID === codepoint still compile.
+ */
+export function buildToUnicodeCMap(text: string): string {
+  const chars = [...new Set(text)].filter((c) => c.codePointAt(0)! > 127).sort();
+  if (chars.length === 0) {
+    return `${TO_UNICODE_HEADER}${TO_UNICODE_FOOTER}`;
+  }
+  const bfCharEntries = chars.map((c) => {
+    const cp = c.codePointAt(0)!;
+    const hex = cp.toString(16).toUpperCase().padStart(4, '0');
+    return `<${hex}> <${hex}>`;
+  });
+  return `${TO_UNICODE_HEADER}${chunkBeginBfChar(bfCharEntries)}${TO_UNICODE_FOOTER}`;
 }
 
 /** Compress data using zlib deflate (available in Workers via CompressionStream). */
@@ -253,8 +282,8 @@ export async function buildCjkFontObjects(
 /DW 1000
 /CIDToGIDMap /Identity >>`;
 
-  // ToUnicode CMap
-  const toUnicodeContent = buildToUnicodeCMap(text);
+  // ToUnicode CMap: GID → Unicode (Identity-H CIDs are glyph IDs)
+  const toUnicodeContent = buildGidToUnicodeCMap(text, parseTtfCmap(ttf));
   const toUnicodeBytes = new TextEncoder().encode(toUnicodeContent);
   const toUnicodeCompressed = await deflate(toUnicodeBytes);
   const toUnicodeDict = `<< /Length ${toUnicodeCompressed.byteLength} /Filter /FlateDecode >>`;
@@ -284,13 +313,12 @@ export async function buildCjkFontObjects(
   };
 }
 
-/** Encode text as UTF-16BE hex string for PDF CJK content streams. */
+/** Encode text as UTF-16BE hex (Info /Title strings, ToUnicode values). Not for Identity-H CIDs. */
 export function textToUtf16BeHex(text: string): string {
   let hex = '';
   for (const ch of text) {
     const cp = ch.codePointAt(0)!;
     if (cp > 0xffff) {
-      // Surrogate pair
       const s = cp - 0x10000;
       const hi = 0xd800 + (s >> 10);
       const lo = 0xdc00 + (s & 0x3ff);
@@ -299,6 +327,23 @@ export function textToUtf16BeHex(text: string): string {
     } else {
       hex += cp.toString(16).toUpperCase().padStart(4, '0');
     }
+  }
+  return hex;
+}
+
+/**
+ * Encode text as Identity-H CID hex (2 bytes per glyph = TTF GID).
+ * Viewers with /CIDToGIDMap /Identity paint these GIDs; Unicode codepoints are wrong.
+ */
+export function textToIdentityGidHex(
+  text: string,
+  unicodeToGid: Map<number, number>,
+): string {
+  let hex = '';
+  for (const ch of text) {
+    const cp = ch.codePointAt(0)!;
+    const gid = unicodeToGid.get(cp) ?? 0;
+    hex += gid.toString(16).toUpperCase().padStart(4, '0');
   }
   return hex;
 }
