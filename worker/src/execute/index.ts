@@ -4,6 +4,8 @@ export {
   executeLaneC,
   isOpenRouterRegionBlockedError,
   LANE_B_REGION_FALLBACK_MODELS,
+  parseT2iImageCount,
+  t2iChapterSlices,
 } from './dispatch';
 export {
   ArtifactBus,
@@ -40,6 +42,7 @@ export type {
   ExecuteStepResult,
   ExecuteStepSuccess,
   ExecuteUsage,
+  ExtraArtifact,
   ResolvedWorkerStep,
   RuntimeLane,
 } from './types';

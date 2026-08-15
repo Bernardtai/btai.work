@@ -37,6 +37,7 @@ import type {
   ExecuteStepInput,
   ExecuteStepResult,
   ExecuteStepSuccess,
+  ExtraArtifact,
   ResolvedWorkerStep,
 } from './types';
 import {
@@ -582,63 +583,178 @@ function canThinT2i(resolved: ResolvedWorkerStep): boolean {
 }
 
 /**
+ * Parse image count from designer STEP prompt.
+ * Looks for patterns like: 數量 2, 数量 3, count: 2, 2–3 張圖, 3–5 images.
+ * Default: 2 for illustrated document, 1 for standalone T2I. Cap at 5.
+ */
+export function parseT2iImageCount(prompt: string, isIllustratedDoc: boolean): number {
+  const t = prompt.toLowerCase();
+  // Explicit count patterns: 數量 N, 数量 N, count: N, count N
+  const explicitMatch = /(?:數量|数量|count)[:\s]*(\d+)/i.exec(prompt);
+  if (explicitMatch) {
+    const n = parseInt(explicitMatch[1]!, 10);
+    return Math.min(5, Math.max(1, n));
+  }
+  // Scale patterns: 2–3 張圖, 3–5 images, 2-3 張
+  const scaleMatch = /(\d+)\s*[–\-~]\s*(\d+)\s*(?:張|张|images?|圖|图|張圖|张图)/i.exec(prompt);
+  if (scaleMatch) {
+    // Use the lower bound of the range
+    const n = parseInt(scaleMatch[1]!, 10);
+    return Math.min(5, Math.max(1, n));
+  }
+  // Single count: 2 張圖, 3 images
+  const singleMatch = /(\d+)\s*(?:張|张|images?|圖|图|張圖|张图)/i.exec(prompt);
+  if (singleMatch) {
+    const n = parseInt(singleMatch[1]!, 10);
+    return Math.min(5, Math.max(1, n));
+  }
+  // Default: 2 for illustrated documents, 1 for standalone T2I
+  return isIllustratedDoc ? 2 : 1;
+}
+
+/**
+ * Generate N distinct per-image prompts from a single designer prompt.
+ * Slices by chapter markers, numbered items, or generic "view N" subdivisions.
+ * Each returned prompt should generate ONE image only.
+ */
+export function t2iChapterSlices(prompt: string, n: number): string[] {
+  if (n <= 1) return [prompt];
+
+  // Try to find numbered items/chapters: 1. xxx 2. xxx or 圖一 圖二
+  const numberedPattern = /(?:^|\n)\s*(?:\d+[.\)、]|圖[一二三四五六七八九十]|图[一二三四五六七八九十]|[一二三四五六]、)/;
+  const hasNumbered = numberedPattern.test(prompt);
+
+  if (hasNumbered) {
+    // Split by numbered items
+    const parts = prompt.split(/(?=(?:^|\n)\s*(?:\d+[.\)、]|圖[一二三四五六七八九十]|图[一二三四五六七八九十]|[一二三四五六]、))/);
+    const cleaned = parts.map(p => p.trim()).filter(p => p.length > 10);
+    if (cleaned.length >= n) {
+      return cleaned.slice(0, n);
+    }
+  }
+
+  // Try to find section markers: ### or --- or 第N章/節
+  const sectionPattern = /(?:^|\n)(?:#{2,3}\s+|---+\s*\n|第[一二三四五六七八九十\d]+[章節节])/;
+  const hasSections = sectionPattern.test(prompt);
+
+  if (hasSections) {
+    const parts = prompt.split(/(?=(?:^|\n)(?:#{2,3}\s+|---+\s*\n|第[一二三四五六七八九十\d]+[章節节]))/);
+    const cleaned = parts.map(p => p.trim()).filter(p => p.length > 10);
+    if (cleaned.length >= n) {
+      return cleaned.slice(0, n);
+    }
+  }
+
+  // Generic subdivision: create N views from the base prompt
+  const basePrompt = prompt.replace(/(?:數量|数量|count)[:\s]*\d+/gi, '').trim();
+  const viewLabels = ['overview', 'detail view', 'alternate angle', 'close-up', 'wide shot'];
+  const viewLabelsCn = ['總覽', '細節', '另一角度', '特寫', '全景'];
+
+  // Detect if prompt is Chinese
+  const isChinese = /[\u4e00-\u9fff]/.test(prompt);
+  const labels = isChinese ? viewLabelsCn : viewLabels;
+
+  return Array.from({ length: n }, (_, i) => {
+    const label = labels[i % labels.length];
+    // Add a unique view modifier to each prompt
+    return `${basePrompt}\n\n[Image ${i + 1} of ${n}: ${label}]`;
+  });
+}
+
+/**
+ * Check if a prompt is for an illustrated document (PDF/DOCX with images).
+ * Used to determine default N for parseT2iImageCount.
+ */
+function isIllustratedDocPrompt(prompt: string): boolean {
+  const t = prompt.toLowerCase();
+  return /(?:pdf|docx|document|報告|报告|圖文|图文|插圖|插图|illustrated)/i.test(t) ||
+    /(?:數量|数量|count)[:\s]*\d+/i.test(prompt) ||
+    /\d+\s*[–\-~]\s*\d+\s*(?:張|张|images?|圖|图)/i.test(prompt);
+}
+
+/**
  * Thin Runware T2I for graphic_designer-style workers (text → still image).
  * Preventive Seedream size clamp only — no silent paid/local recovery chain (HITL).
  * Wrong aspect after success → FULFILLMENT_UNMET so chat can ask before appending a fix step.
+ * N-loop: For illustrated PDFs, generates N separate images (default 2, max 5).
+ * Each call asks for ONE image — never "2 images on one canvas".
  */
 async function runThinT2i(
   opts: ExecuteCatalogWorkerOptions,
   resolved: ResolvedWorkerStep,
   captured: number,
 ): Promise<ExecuteStepResult> {
-  if (opts.mockAiProviders) {
-    const bytes = mockPngBytes();
-    const artifactKey = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/t2i/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}.png`;
-    if (opts.assets) {
-      await opts.assets.put(artifactKey, bytes, {
-        httpMetadata: { contentType: 'image/png' },
-      });
-    }
-    const credits = creditsFromCatalogFlat(opts.catalog.rate_cards, resolved.rate_card_ids, 1);
-    await opts.credits?.onCaptureStep?.(credits, { worker_id: opts.workerId, step_index: 0 });
-    return {
-      ok: true,
-      worker_id: opts.workerId,
-      lane: 'B',
-      artifact_key: artifactKey,
-      mime: 'image/png',
-      usage: {
-        credits,
-        provider: 'mock',
-        model_route: resolved.model_route,
-        unit: 'image',
-        unit_count: 1,
-        provider_usage: {
-          provider: 'mock',
-          model_route: resolved.model_route,
-          image_count: 1,
-        },
-      },
-    };
-  }
-
-  const apiKey = opts.runwareApiKey?.trim();
-  if (!apiKey) {
-    return fail(opts.workerId, 'RUNWARE_API_KEY_MISSING', 'Runware API key required for T2I.', {
-      lane: 'B',
-      captured,
-    });
-  }
-
   const rawPrompt =
     userTextFromInput(opts.input) ||
     resolved.base_prompt ||
     '';
   // Hard guard: truncate to soft/hard limits — never send prior Markdown dumps.
   const { composeT2iPositivePrompt } = await import('../planner/step-context');
-  const prompt = composeT2iPositivePrompt(rawPrompt);
-  if (!prompt.trim()) {
+  const basePrompt = composeT2iPositivePrompt(rawPrompt);
+  if (!basePrompt.trim()) {
     return fail(opts.workerId, 'INPUT_REQUIRED', 'T2I requires a text prompt.', {
+      lane: 'B',
+      captured,
+    });
+  }
+
+  // Parse N from the designer STEP prompt (default 2 for illustrated, 1 for standalone)
+  const isIllustrated = isIllustratedDocPrompt(rawPrompt);
+  const imageCount = parseT2iImageCount(rawPrompt, isIllustrated);
+  const prompts = t2iChapterSlices(basePrompt, imageCount);
+
+  if (opts.mockAiProviders) {
+    const primaryKey = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/t2i/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}_1.png`;
+    const bytes = mockPngBytes();
+    if (opts.assets) {
+      await opts.assets.put(primaryKey, bytes, {
+        httpMetadata: { contentType: 'image/png' },
+      });
+    }
+
+    // Generate extra artifacts for N > 1
+    const extraArtifacts: ExtraArtifact[] = [];
+    for (let i = 2; i <= imageCount; i++) {
+      const key = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/t2i/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}_${i}.png`;
+      if (opts.assets) {
+        await opts.assets.put(key, mockPngBytes(), {
+          httpMetadata: { contentType: 'image/png' },
+        });
+      }
+      extraArtifacts.push({
+        artifact_key: key,
+        mime: 'image/png',
+        label: `圖 ${i}`,
+      });
+    }
+
+    const credits = creditsFromCatalogFlat(opts.catalog.rate_cards, resolved.rate_card_ids, imageCount);
+    await opts.credits?.onCaptureStep?.(credits, { worker_id: opts.workerId, step_index: 0 });
+    return {
+      ok: true,
+      worker_id: opts.workerId,
+      lane: 'B',
+      artifact_key: primaryKey,
+      mime: 'image/png',
+      usage: {
+        credits,
+        provider: 'mock',
+        model_route: resolved.model_route,
+        unit: 'image',
+        unit_count: imageCount,
+        provider_usage: {
+          provider: 'mock',
+          model_route: resolved.model_route,
+          image_count: imageCount,
+        },
+      },
+      ...(extraArtifacts.length > 0 ? { extra_artifacts: extraArtifacts } : {}),
+    };
+  }
+
+  const apiKey = opts.runwareApiKey?.trim();
+  if (!apiKey) {
+    return fail(opts.workerId, 'RUNWARE_API_KEY_MISSING', 'Runware API key required for T2I.', {
       lane: 'B',
       captured,
     });
@@ -651,49 +767,65 @@ async function runThinT2i(
     (typeof defaults.image_size === 'string' && defaults.image_size) || '2048x2048';
   // Preventive clamp only (not a recovery loop). Legacy 1024x1024 → Seedream band.
   const imageSize = isSeedreamModelId(model)
-    ? resolveSeedreamImageSize({ prompt, defaultSize })
+    ? resolveSeedreamImageSize({ prompt: basePrompt, defaultSize })
     : defaultSize;
 
   const rw = createRunwareClient({
     apiKey,
     fetchImpl: opts.fetchImpl,
   });
-  const taskUUID = crypto.randomUUID();
 
-  let image;
-  try {
-    image = await rw.submitAndPollT2I({
-      model,
-      prompt,
-      taskUUID,
-      imageSize,
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const sizeReject = isProviderSizeRejectError(message);
-    const { classifyProviderFailure: classify } = await import('../providers/failure-classify');
-    const failure_kind = classify(message, { errorCode: 'PROVIDER_EXECUTE_FAILED' });
-    return fail(opts.workerId, 'PROVIDER_EXECUTE_FAILED', message, {
-      lane: 'B',
-      captured,
-      details: {
-        failure_kind,
-        ...(sizeReject ? { recovery_reason: 'size_reject', attempted_size: imageSize } : {}),
-        ...(isContentPolicyError(message) ? { reason: 'content_policy' } : {}),
-      },
-    });
+  // N-loop: generate each image separately (never ask for multiple on one canvas)
+  const results: Array<{ bytes: Uint8Array; cost: number; key: string }> = [];
+  let totalCost = 0;
+
+  for (let i = 0; i < prompts.length; i++) {
+    const prompt = prompts[i]!;
+    const taskUUID = crypto.randomUUID();
+
+    let image;
+    try {
+      image = await rw.submitAndPollT2I({
+        model,
+        prompt,
+        taskUUID,
+        imageSize,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const sizeReject = isProviderSizeRejectError(message);
+      const { classifyProviderFailure: classify } = await import('../providers/failure-classify');
+      const failure_kind = classify(message, { errorCode: 'PROVIDER_EXECUTE_FAILED' });
+      return fail(opts.workerId, 'PROVIDER_EXECUTE_FAILED', message, {
+        lane: 'B',
+        captured,
+        details: {
+          failure_kind,
+          image_index: i + 1,
+          total_requested: prompts.length,
+          completed: results.length,
+          ...(sizeReject ? { recovery_reason: 'size_reject', attempted_size: imageSize } : {}),
+          ...(isContentPolicyError(message) ? { reason: 'content_policy' } : {}),
+        },
+      });
+    }
+
+    const artifactKey = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/t2i/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}_${i + 1}.png`;
+    if (opts.assets) {
+      await opts.assets.put(artifactKey, image.bytes, {
+        httpMetadata: { contentType: 'image/png' },
+      });
+    }
+
+    results.push({ bytes: image.bytes, cost: image.cost, key: artifactKey });
+    totalCost += image.cost;
   }
 
-  const artifactKey = `${(opts.artifactPrefix ?? 'artifacts').replace(/\/$/, '')}/t2i/${opts.workerId.replace(/[^a-zA-Z0-9._-]+/g, '_')}/${Date.now()}.png`;
-  if (opts.assets) {
-    await opts.assets.put(artifactKey, image.bytes, {
-      httpMetadata: { contentType: 'image/png' },
-    });
-  }
+  // Primary artifact is the first image
+  const primaryResult = results[0]!;
 
-  // Case A: image exists but does not fulfill brief aspect — do NOT mark step success.
-  // Persist bytes so a later fit step / re-run can use R2; fail for HITL offer.
-  const mismatch = pngAspectMismatch(image.bytes, prompt);
+  // Check aspect of primary image only (simplification)
+  const mismatch = pngAspectMismatch(primaryResult.bytes, basePrompt);
   if (mismatch.mismatch && mismatch.hint) {
     return fail(
       opts.workerId,
@@ -707,17 +839,24 @@ async function runThinT2i(
           target_aspect: mismatch.hint,
           width: mismatch.width,
           height: mismatch.height,
-          artifact_key: artifactKey,
+          artifact_key: primaryResult.key,
           suggested_worker: 'image_converter.utility.local',
         },
       },
     );
   }
 
+  // Build extra_artifacts for images 2..N
+  const extraArtifacts: ExtraArtifact[] = results.slice(1).map((r, idx) => ({
+    artifact_key: r.key,
+    mime: 'image/png',
+    label: `圖 ${idx + 2}`,
+  }));
+
   const credits = creditsFromCatalogFlat(
     opts.catalog.rate_cards,
     resolved.rate_card_ids,
-    1,
+    results.length,
   );
 
   await opts.credits?.onCaptureStep?.(credits, {
@@ -729,21 +868,22 @@ async function runThinT2i(
     ok: true,
     worker_id: opts.workerId,
     lane: 'B',
-    artifact_key: artifactKey,
+    artifact_key: primaryResult.key,
     mime: 'image/png',
     usage: {
       credits,
       provider: 'runware',
       model_route: resolved.model_route,
       unit: 'image',
-      unit_count: 1,
+      unit_count: results.length,
       provider_usage: {
         provider: 'runware',
         model_route: resolved.model_route,
-        provider_cost_usd: image.cost,
-        image_count: 1,
+        provider_cost_usd: totalCost,
+        image_count: results.length,
       },
     },
+    ...(extraArtifacts.length > 0 ? { extra_artifacts: extraArtifacts } : {}),
   };
 }
 

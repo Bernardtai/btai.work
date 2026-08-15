@@ -3499,6 +3499,24 @@ async function runCatalogStepsTask(
         text: result.artifact_text,
       });
     }
+    // Bus extra_artifacts (N-loop images) as step_N_output_2, step_N_output_3, etc.
+    // Image alt/caption should be the label (e.g. '圖 2'), not a raw artifact id.
+    if (result.extra_artifacts?.length) {
+      for (let i = 0; i < result.extra_artifacts.length; i++) {
+        const extra = result.extra_artifacts[i]!;
+        const extraWriteId = `step_${step.step_order}_output_${i + 2}`;
+        bus.put({
+          id: extraWriteId,
+          mime: normalizeMime(extra.mime) || 'image/png',
+          r2_key: extra.artifact_key,
+          meta: {
+            worker_id: executeWorkerId,
+            step_order: step.step_order,
+            label: extra.label ?? `圖 ${i + 2}`,
+          },
+        });
+      }
+    }
 
     const stepArtifactId = await createArtifact(
       env,
