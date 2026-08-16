@@ -1128,10 +1128,8 @@ export async function executeTask(
 ): Promise<void> {
   const durable = options.durableGeneration === true;
   const now = new Date().toISOString();
-  await env.DB.prepare(
-    `UPDATE tasks SET status = 'running', started_at = COALESCE(started_at, ?), updated_at = ? WHERE id = ?`,
-  )
-    .bind(now, now, taskId)
+  await env.DB.prepare(`UPDATE tasks SET status = 'running', updated_at = ? WHERE id = ?`)
+    .bind(now, taskId)
     .run();
   await insertTaskEvent(env.DB, taskId, 'task.started');
 
