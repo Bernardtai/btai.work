@@ -9,7 +9,7 @@ describe('P1–P2 local_tool catalog + SkillRunner alignment', () => {
 
   it('bumps catalog_version to match constants', () => {
     expect(catalog.catalog_version).toBe(CATALOG_VERSION);
-    expect(catalog.catalog_version).toBe('2026-08-15-workers-ai-flux-schnell-v1');
+    expect(catalog.catalog_version).toBe('2026-08-16-doc-image-assistant-sheet-v1');
   });
 
   it('passes validateCatalogDocument', () => {

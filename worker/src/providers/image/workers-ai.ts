@@ -4,7 +4,8 @@
  */
 
 import type { WorkersAiRunBinding } from '../text/workers-ai';
-import { stillBytesToPng, stillRejectReason } from './still-quality';
+import { isJpeg, readJpegDimensions } from '../../skills/handlers/jpeg-decode';
+import { isUsableStillImage, stillBytesToPng, stillRejectReason } from './still-quality';
 
 export const WORKERS_AI_STILL_MODEL = '@cf/black-forest-labs/flux-1-schnell';
 /** CF schema maxLength 2048; catalog designer prompts are already soft-capped. */
@@ -15,6 +16,8 @@ export const WORKERS_AI_STILL_TIMEOUT_MS = 20_000;
 
 export type WorkersAiStillResult = {
   png: Uint8Array;
+  /** Present when skipPngEncode kept the FLUX JPEG. */
+  jpeg?: Uint8Array;
   width: number;
   height: number;
   model: string;
@@ -48,6 +51,8 @@ export async function runWorkersAiStill(opts: {
   prompt: string;
   steps?: number;
   signal?: AbortSignal;
+  /** Sheet path: keep FLUX JPEG — skip 1024² PNG re-encode (workerd CompressionStream blow-up). */
+  skipPngEncode?: boolean;
 }): Promise<WorkersAiStillResult> {
   const prompt = opts.prompt.trim().slice(0, WORKERS_AI_STILL_PROMPT_MAX);
   if (!prompt) throw new Error('WORKERS_AI_STILL_PROMPT_EMPTY');
@@ -78,6 +83,21 @@ export async function runWorkersAiStill(opts: {
     throw new Error('WORKERS_AI_STILL_EMPTY:no_image_field');
   }
   const bytes = decodeBase64(b64);
+  if (!isUsableStillImage(bytes)) {
+    throw new Error(`WORKERS_AI_STILL_UNUSABLE:${stillRejectReason(bytes)}`);
+  }
+  if (opts.skipPngEncode && isJpeg(bytes)) {
+    const dims = readJpegDimensions(bytes);
+    if (!dims) throw new Error(`WORKERS_AI_STILL_UNUSABLE:${stillRejectReason(bytes)}`);
+    return {
+      png: bytes,
+      jpeg: bytes,
+      width: dims.width,
+      height: dims.height,
+      model: WORKERS_AI_STILL_MODEL,
+      steps,
+    };
+  }
   try {
     const png = await stillBytesToPng(bytes);
     return { ...png, model: WORKERS_AI_STILL_MODEL, steps };

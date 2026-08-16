@@ -179,11 +179,11 @@ describe('pricing service', () => {
     );
   });
 
-  it('returns illustrated-pdf quote with writer + 2 images + assemble (PDF, not DOCX)', () => {
+  it('returns illustrated-pdf quote with writer + 1 sheet + assemble (PDF, not DOCX)', () => {
     const brief =
       'Create a 2-page illustrated promo PDF for a fictional community cafe weekend market. English only. Include one cover illustration direction and one interior scene. No real trademarks.';
     const quote = computeIllustratedPdfQuote({ text: brief });
-    expect(quote.max_reserved_credits).toBe(8510);
+    expect(quote.max_reserved_credits).toBe(619);
     expect(quote.line_items).toHaveLength(3);
     expect(quote.execution_snapshot?.crew_steps).toHaveLength(3);
     expect(quote.line_items.some((i) => /PDF/i.test(i.label))).toBe(true);
@@ -192,7 +192,7 @@ describe('pricing service', () => {
       ?.step_plans;
     expect(plans?.[2]?.writes).toContain('output.pdf');
     expect(computeQuote('crew', 'official.structured-illustrated-pdf', { text: brief }).max_reserved_credits).toBe(
-      8510,
+      619,
     );
     const usd = quote.max_reserved_credits * (12 / 1_000_000);
     expect(usd).toBeLessThan(0.2);

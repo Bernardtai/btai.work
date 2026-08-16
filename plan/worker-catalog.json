@@ -1,13 +1,13 @@
 {
   "$schema": "btai.work/worker-catalog/v1",
-  "catalog_version": "2026-08-15-workers-ai-flux-schnell-v1",
+  "catalog_version": "2026-08-16-doc-image-assistant-sheet-v1",
   "provider": "runware",
   "providers": [
     "runware",
     "openrouter",
     "workers-ai"
   ],
-  "provider_note": "2026-08-01-assistant-orchestration-v2: negation-first brief; capability writer pick; role-specific prompts; document_assembler embed_images runtime-aligned; quality_inspector renamed away from 文員 collision. | 2026-08-14: add workers-ai provider; seed glm-4.7-flash Cloudflare-hosted workers (official text default). | 2026-08-15: add graphic_designer.junior.flux-1-schnell (Workers AI hosted T2I for Assistant generate_still; Seedream remains official illustrated fallback).",
+  "provider_note": "2026-08-01-assistant-orchestration-v2: negation-first brief; capability writer pick; role-specific prompts; document_assembler embed_images runtime-aligned; quality_inspector renamed away from 文員 collision. | 2026-08-14: add workers-ai provider; seed glm-4.7-flash Cloudflare-hosted workers (official text default). | 2026-08-15: add graphic_designer.junior.flux-1-schnell (Workers AI hosted T2I for Assistant generate_still; Seedream remains official illustrated fallback). | 2026-08-16: add doc_image_assistant.junior.flux-1-schnell-sheet (one CF FLUX 2x2 sheet → ≤4 crops; 1 provider image). Not a 13th official crew.",
   "roster_doc": "plan/worker-roster.md",
   "v0_roster_ids": [
     "quality_inspector.junior.deepseek-v4-flash",
@@ -6414,6 +6414,137 @@
         "multimodal": false,
         "source": "catalog",
         "notes": "Cloudflare-hosted Workers AI flux-1-schnell; HK probe 2026-08-14 USABLE, no Partner tag / no geo-block. Official illustrated quality stays Seedream."
+      }
+    },
+    {
+      "id": "doc_image_assistant.junior.flux-1-schnell-sheet",
+      "tier": "junior",
+      "modality": "image",
+      "display_name": "文件插圖助手",
+      "display_name_en": "Doc Image Assistant",
+      "output_type": "image",
+      "model_route": "lm.flux-1-schnell",
+      "runware_model_id": "@cf/black-forest-labs/flux-1-schnell",
+      "price_profile_key": "image_generate",
+      "route_tier": "standard",
+      "catalog_tier": "base_model",
+      "executable": true,
+      "internal_steps": null,
+      "v0_roster": false,
+      "person_name": "Ms Folio",
+      "person_name_zh": "頁小姐",
+      "role_title": "初級文件插圖助手",
+      "role_title_en": "Junior Doc Image Assistant",
+      "specialties": [
+        "文件插圖",
+        "一頁四格裁切",
+        "Crew 步驟插圖"
+      ],
+      "context_window": null,
+      "rate_unit": "image",
+      "official_crews": [],
+      "edit_crew_pool": true,
+      "bindings": [
+        {
+          "provider": "workers-ai",
+          "provider_model_id": "@cf/black-forest-labs/flux-1-schnell",
+          "priority": 1,
+          "cost_basis_usd": 0.000652,
+          "cost_basis_unit": "image",
+          "cost_basis_usd_per_unit": 0.000652,
+          "cost_unit": "image",
+          "cost_basis_provisional": false,
+          "cost_basis_source": "cloudflare_workers_ai_pricing_flux_1_schnell_2026-08-15"
+        }
+      ],
+      "rate_card_ids": [
+        "image.flux-1-schnell.per_image"
+      ],
+      "search_tags": [
+        "doc-image-sheet",
+        "document-illustration",
+        "cloudflare",
+        "asia-safe",
+        "planning:use-for-doc-image-sheet"
+      ],
+      "specialty_tags": [
+        "文件插圖",
+        "一頁四格裁切",
+        "Crew 步驟插圖"
+      ],
+      "base_prompt": "Follow the user's input language. Pack up to four document illustrations into one square 2x2 contact sheet on a white background. No text, numbers, or labels in the image. Never invent model or provider names.",
+      "role_family": "doc_image_assistant",
+      "role_family_zh": "文件插圖助手",
+      "person_names": {
+        "en": "Ms Folio",
+        "zh-TW": "頁小姐",
+        "zh-CN": "页小姐"
+      },
+      "person_name_zh_cn": "页小姐",
+      "input_modalities": [
+        "text"
+      ],
+      "output_modalities": [
+        "image"
+      ],
+      "visibility": "public",
+      "sort_order": 5,
+      "featured": false,
+      "status": "active",
+      "legacy_ids": [],
+      "logical_model_id": "flux-1-schnell",
+      "identity_note": "Same logical FLUX model as the junior still designer; distinct fulfillment (2x2 sheet pack, 1 provider image → ≤4 crops).",
+      "model_display_name": "FLUX.1 Schnell",
+      "description": "選用時機：為文件／簡報／PDF 一次產出最多 4 張插圖（單次生成後裁切）。擅長低成本文件配圖。不適合：單張品牌定稿、修圖、或影片。用戶只見職稱「文件插圖助手」。",
+      "abilities": {
+        "vision": false,
+        "thinking": false,
+        "structured_output": false,
+        "tool_use": false,
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "image"
+        ],
+        "options": {
+          "default_resolution": "1k",
+          "supported_resolutions": [
+            "1k"
+          ],
+          "steps_default": 4,
+          "sheet_pack": "2x2",
+          "max_panels": 4
+        }
+      },
+      "runtime_ready": true,
+      "config_defaults": {
+        "image_size": "1024x1024",
+        "steps": 4,
+        "sheet_pack": "2x2"
+      },
+      "io_contract": {
+        "input_mimes": [
+          "text/plain",
+          "text/markdown"
+        ],
+        "output_mimes": [
+          "image/png"
+        ]
+      },
+      "geo_profile": {
+        "capability_class": "doc_image_assistant",
+        "asia_safe": true,
+        "allow_market_tiers": [
+          "asia_primary",
+          "other_known"
+        ],
+        "deny_countries": [],
+        "replacement_family": "flux",
+        "preferred_replacement_family": "seedream",
+        "multimodal": false,
+        "source": "catalog",
+        "notes": "Sheet packer on hosted flux-1-schnell. Same logical model as graphic_designer.junior.flux-1-schnell; billing is 1 image. Official illustrated default stays Seedream until quality gate."
       }
     },
     {
@@ -13931,9 +14062,9 @@
       "crew_version": "v1.1",
       "last_verified_at": "2026-08-02",
       "description_i18n": {
-        "en": "Turn a brief into a shareable illustrated PDF with embedded images and extractable text. Finalize PDF — not an editable Word source (use Editable Proposal for DOCX).",
-        "zh-TW": "將簡報做成可分享插圖 PDF（嵌入圖片＋可擷取文字）。定稿 PDF — 非可編輯 Word（DOCX 請用可編輯提案）。",
-        "zh-CN": "将简报做成可分享插图 PDF（嵌入图片＋可提取文字）。定稿 PDF — 非可编辑 Word（DOCX 请用可编辑提案）。"
+        "en": "Turn a brief into a shareable illustrated PDF with up to four embedded illustrations (one generation, cropped) and extractable text. Finalize PDF — not an editable Word source (use Editable Proposal for DOCX).",
+        "zh-TW": "將簡報做成可分享插圖 PDF（最多四張插圖、一次生成後裁切＋可擷取文字）。定稿 PDF — 非可編輯 Word（DOCX 請用可編輯提案）。",
+        "zh-CN": "将简报做成可分享插图 PDF（最多四张插图、一次生成后裁切＋可提取文字）。定稿 PDF — 非可编辑 Word（DOCX 请用可编辑提案）。"
       },
       "input_label": {
         "en": "Brief / Markdown",
@@ -14030,12 +14161,13 @@
         },
         {
           "step_order": 2,
-          "worker_id": "graphic_designer.junior.seedream-5.0-lite",
-          "legacy_worker_id": "graphic_designer.standard",
-          "worker_display_name": "平面設計",
+          "worker_id": "doc_image_assistant.junior.flux-1-schnell-sheet",
+          "worker_display_name": "文件插圖助手",
           "writes": [
             "illus-1.png",
-            "illus-2.png"
+            "illus-2.png",
+            "illus-3.png",
+            "illus-4.png"
           ]
         },
         {
@@ -14213,9 +14345,11 @@
     "model_route_key_pattern": "lm.{logical_model_id}",
     "allow_same_model_exceptions": [
       "quality_inspector.junior.deepseek-v4-flash",
-      "researcher.junior.deepseek-v4-flash"
+      "researcher.junior.deepseek-v4-flash",
+      "graphic_designer.junior.flux-1-schnell",
+      "doc_image_assistant.junior.flux-1-schnell-sheet"
     ],
-    "allow_same_model_exceptions_note": "DeepSeek may appear twice: QA (v0 roster) vs Research Jr (Lane B) — distinct product roles/prompts, not specialty packaging clones.",
+    "allow_same_model_exceptions_note": "DeepSeek may appear twice: QA (v0 roster) vs Research Jr (Lane B) — distinct product roles/prompts, not specialty packaging clones. FLUX may appear twice: single still designer vs document sheet packer (1 provider image → ≤4 crops).",
     "specialty_packaging_clones": "removed"
   },
   "pricing_research": {

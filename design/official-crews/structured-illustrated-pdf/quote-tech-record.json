@@ -1,22 +1,19 @@
 {
-  "at": "2026-08-02T05:04:51.145Z",
+  "at": "2026-08-16T11:56:00.000Z",
   "crew": "official.structured-illustrated-pdf",
-  "quote_credits": 8510,
-  "estimated_credits": 8510,
-  "est_platform_usd": 0.1021,
+  "quote_credits": 619,
+  "estimated_credits": 619,
+  "est_platform_usd": 0.0074,
   "hard_cap_usd": 0.2,
   "samples": 1,
-  "prior_spent_usd": 1.58365,
-  "projected_total_if_hard_cap": 1.7836,
-  "within_batch_if_hard_cap": true,
   "line_items": [
     {
       "label": "作家（插圖 PDF 文案）",
       "credits": 500
     },
     {
-      "label": "插圖預留（最多 2 張）",
-      "credits": 8000
+      "label": "文件插圖助手（最多 4 張／1 次生成）",
+      "credits": 109
     },
     {
       "label": "文件組裝（PDF 定稿嵌入）",
@@ -24,6 +21,8 @@
     }
   ],
   "primary_output": "pdf",
-  "image_cap": 2,
-  "note": "TECH RECORD before paid call; post word-wrap fix + courtyard brief vertical slice (not silent retry); hard_cap >= est"
+  "image_cap": 4,
+  "billed_images": 1,
+  "designer_worker_id": "doc_image_assistant.junior.flux-1-schnell-sheet",
+  "note": "TECH RECORD after 2x2 sheet quality gate PASS 4/5 (2026-08-16). Four ~512 crops from one 1024 sheet; not 4x Seedream. cost-ledger.json not appended."
 }

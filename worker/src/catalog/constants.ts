@@ -1,1 +1,1 @@
-export const CATALOG_VERSION = '2026-08-15-workers-ai-flux-schnell-v1';
+export const CATALOG_VERSION = '2026-08-16-doc-image-assistant-sheet-v1';

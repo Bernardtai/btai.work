@@ -592,20 +592,24 @@ export function pickGenerativeStillDesigner(
 ): PlannerWorkerContext | undefined {
   return pickWorker(
     allowlist,
-    (w) => isGenerativeImageDesigner(w) && w.workers_ai_priority_1 === true,
-    isGenerativeImageDesigner,
+    (w) =>
+      isGenerativeImageDesigner(w) &&
+      w.workers_ai_priority_1 === true &&
+      !hasTag(w, 'planning:use-for-doc-image-sheet'),
+    (w) => isGenerativeImageDesigner(w) && !hasTag(w, 'planning:use-for-doc-image-sheet'),
   );
 }
 
 /**
- * Official / illustrated document stills stay on Seedream (or other non-CF T2I).
- * Do not silently replace official illustration quality with flux-schnell.
+ * Illustrated documents prefer the sheet packer (1 billed image → ≤4 crops).
+ * Seedream remains fallback when the sheet worker is not allowlisted.
  */
 export function pickIllustratedDesigner(
   allowlist: PlannerWorkerContext[],
 ): PlannerWorkerContext | undefined {
   return pickWorkerFirst(
     allowlist,
+    (w) => hasTag(w, 'planning:use-for-doc-image-sheet'),
     (w) => isGenerativeImageDesigner(w) && w.workers_ai_priority_1 !== true,
     isGenerativeImageDesigner,
   );

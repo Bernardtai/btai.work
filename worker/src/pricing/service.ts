@@ -89,8 +89,12 @@ const SOCIAL_POST_CREW_ID = 'official.social-post-pack';
 const PHOTO_RESTYLE_CREW_ID = 'official.photo-restyle-size-pack';
 const PHOTO_RESTYLE_SIZE_CAP = 3;
 /** PDF-primary illustrated finalize (not Editable Proposal DOCX). */
-const ILLUSTRATED_PDF_IMAGE_CAP = 2;
+const ILLUSTRATED_PDF_OUTPUT_N = 4;
+/** One FLUX 2×2 sheet = 1 billed image (not 4×). */
+const ILLUSTRATED_PDF_BILLED_IMAGES = 1;
 const ILLUSTRATED_PDF_CREW_ID = 'official.structured-illustrated-pdf';
+const ILLUSTRATED_PDF_DESIGNER_ID = 'doc_image_assistant.junior.flux-1-schnell-sheet';
+const ILLUSTRATED_WRITES = ['illus-1.png', 'illus-2.png', 'illus-3.png', 'illus-4.png'] as const;
 const WALLPAPER_OUTPAINT_CREW_ID = 'official.mobile-wallpaper-outpaint';
 const WALLPAPER_SIZE_CAP = 2;
 const QA_BRIEF_CREW_ID = 'official.qa-polished-brief-pack';
@@ -655,7 +659,7 @@ export function computePdfQuote(
 
 /**
  * Structured Illustrated PDF Studio Quote (PDF-primary; ≠ Editable Proposal).
- * Writer + up to ILLUSTRATED_PDF_IMAGE_CAP Seedream images + local assemble.
+ * Writer + one FLUX 2×2 sheet (≤4 crops, 1 billed image) + local assemble.
  * createQuote still requires Catalog executable:true; math helpers work for prep.
  */
 export function computeIllustratedPdfQuote(
@@ -664,17 +668,16 @@ export function computeIllustratedPdfQuote(
 ): QuoteComputation {
   const doc = resolveCatalog(catalog);
   const writerCredits = estimateWriterCredits(input.text || 'illustrated pdf brief');
-  const perImage = rateCardCredits(doc, 'image.junior.per_image', 1);
+  const sheetCredits = rateCardCredits(doc, 'image.flux-1-schnell.per_image', ILLUSTRATED_PDF_BILLED_IMAGES);
   const assembleCredits = rateCardCredits(doc, 'tool.document_assemble.per_job', 1);
-  const imageCredits = ILLUSTRATED_PDF_IMAGE_CAP * perImage;
-  const estimated = writerCredits + imageCredits + assembleCredits;
-  const maxReserved = writerCredits + ILLUSTRATED_PDF_IMAGE_CAP * perImage + assembleCredits;
+  const estimated = writerCredits + sheetCredits + assembleCredits;
+  const maxReserved = estimated;
 
   const line_items: QuoteLineItem[] = [
     { label: '作家（插圖 PDF 文案）', credits: writerCredits },
     {
-      label: `插圖預留（最多 ${ILLUSTRATED_PDF_IMAGE_CAP} 張）`,
-      credits: ILLUSTRATED_PDF_IMAGE_CAP * perImage,
+      label: `文件插圖助手（最多 ${ILLUSTRATED_PDF_OUTPUT_N} 張／1 次生成）`,
+      credits: sheetCredits,
     },
     { label: '文件組裝（PDF 定稿嵌入）', credits: assembleCredits },
   ];
@@ -686,9 +689,9 @@ export function computeIllustratedPdfQuote(
       legacy_worker_id: 'writer.standard',
     },
     {
-      worker_id: 'graphic_designer.junior.seedream-5.0-lite',
-      model_route: 'lm.seedream-5.0-lite',
-      legacy_worker_id: 'graphic_designer.standard',
+      worker_id: ILLUSTRATED_PDF_DESIGNER_ID,
+      model_route: 'lm.flux-1-schnell',
+      legacy_worker_id: null,
     },
     {
       worker_id: 'document_assembler.utility.local',
@@ -713,12 +716,12 @@ export function computeIllustratedPdfQuote(
         step_order: 2,
         worker_id: steps[1]!.worker_id,
         reads: ['outline.md'],
-        writes: ['illus-1.png', 'illus-2.png'],
+        writes: [...ILLUSTRATED_WRITES],
       },
       {
         step_order: 3,
         worker_id: steps[2]!.worker_id,
-        reads: ['outline.md', 'illus-1.png', 'illus-2.png'],
+        reads: ['outline.md', ...ILLUSTRATED_WRITES],
         writes: ['output.pdf'],
       },
     ],

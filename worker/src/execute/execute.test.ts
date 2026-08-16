@@ -952,6 +952,140 @@ describe('execute glue · thin T2I (graphic designer)', () => {
     expect(result.error_code).toBe('PROVIDER_EXECUTE_FAILED');
     expect(result.error_message).toMatch(/EMPTY|UNUSABLE/i);
   });
+
+  it('keeps flux designer on the sequential N-loop (never one canvas)', async () => {
+    const jpeg = await import('jpeg-js');
+    const data = Buffer.alloc(512 * 512 * 4);
+    for (let i = 0; i < 512 * 512; i++) {
+      data[i * 4] = (20 + (i * 11) % 200) & 255;
+      data[i * 4 + 1] = (40 + (i * 5) % 180) & 255;
+      data[i * 4 + 2] = (80 + (i * 3) % 160) & 255;
+      data[i * 4 + 3] = 255;
+    }
+    const encode = jpeg.encode ?? jpeg.default.encode;
+    const stillB64 = Buffer.from(encode({ data, width: 512, height: 512 }, 85).data).toString(
+      'base64',
+    );
+    let calls = 0;
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+    };
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'graphic_designer.junior.flux-1-schnell',
+      input: { text: '插圖 PDF 數量 2' },
+      assets: assets as unknown as R2Bucket,
+      workersAi: {
+        async run() {
+          calls += 1;
+          return { image: stillB64 };
+        },
+      },
+      workersAiInferenceMode: 'enforce',
+    });
+    expect(result.ok).toBe(true);
+    expect(calls).toBe(2);
+    if (!result.ok) return;
+    expect(result.extra_artifacts).toHaveLength(1);
+    expect(result.usage.provider_usage?.image_count).toBe(2);
+  });
+});
+
+describe('execute glue · doc image assistant sheet', () => {
+  const catalog = loadSeedCatalog();
+
+  it('seeds 文件插圖助手 as runtime_ready sheet worker', () => {
+    const worker = catalog.workers.find(
+      (w) => w.id === 'doc_image_assistant.junior.flux-1-schnell-sheet',
+    );
+    expect(worker?.runtime_ready).toBe(true);
+    expect(worker?.display_name).toBe('文件插圖助手');
+    expect((worker?.abilities?.options as { sheet_pack?: string } | undefined)?.sheet_pack).toBe(
+      '2x2',
+    );
+  });
+
+  it('mock path: one billed image, four cropped artifacts', async () => {
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+    };
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'doc_image_assistant.junior.flux-1-schnell-sheet',
+      input: {
+        text: '1. 封面市集\n2. 攤位特寫\n3. 手沖咖啡\n4. 夜燈\n數量 4',
+      },
+      mockAiProviders: true,
+      assets: assets as unknown as R2Bucket,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.extra_artifacts).toHaveLength(3);
+    expect(result.usage.unit_count).toBe(1);
+    expect(result.usage.provider_usage?.image_count).toBe(1);
+    expect(result.usage.credits).toBe(108.67);
+    expect(assets.storage.size).toBe(4);
+  });
+
+  it('Workers AI path calls flux once then crops', async () => {
+    const jpeg = await import('jpeg-js');
+    const encode = jpeg.encode ?? jpeg.default.encode;
+    const width = 1024;
+    const height = 1024;
+    const data = Buffer.alloc(width * height * 4);
+    const cell = 512;
+    const colors = [
+      [220, 40, 40],
+      [40, 180, 60],
+      [40, 80, 220],
+      [230, 160, 20],
+    ];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const idx = (y < cell ? 0 : 2) + (x < cell ? 0 : 1);
+        const i = (y * width + x) * 4;
+        data[i] = colors[idx]![0]!;
+        data[i + 1] = colors[idx]![1]!;
+        data[i + 2] = colors[idx]![2]!;
+        data[i + 3] = 255;
+      }
+    }
+    const b64Sheet = Buffer.from(encode({ data, width, height }, 85).data).toString('base64');
+    let calls = 0;
+    const assets = {
+      storage: new Map<string, Uint8Array>(),
+      async put(key: string, value: ArrayBuffer | Uint8Array) {
+        this.storage.set(key, value instanceof Uint8Array ? value : new Uint8Array(value));
+      },
+    };
+    const result = await executeCatalogWorker({
+      catalog,
+      workerId: 'doc_image_assistant.junior.flux-1-schnell-sheet',
+      input: { text: '四格文件插圖 數量 4' },
+      assets: assets as unknown as R2Bucket,
+      workersAi: {
+        async run() {
+          calls += 1;
+          return { image: b64Sheet };
+        },
+      },
+      workersAiInferenceMode: 'enforce',
+    });
+    expect(calls).toBe(1);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.extra_artifacts).toHaveLength(3);
+    expect(result.usage.provider).toBe('workers-ai');
+    expect(result.mime).toBe('image/jpeg');
+    expect(result.usage.provider_usage?.image_count).toBe(1);
+    expect(result.usage.credits).toBe(108.67);
+  });
 });
 
 describe('execute glue · thin I2I (image editor)', () => {

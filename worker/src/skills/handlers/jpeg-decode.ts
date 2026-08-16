@@ -44,6 +44,13 @@ export function readJpegDimensions(
   return null;
 }
 
+function jpegEncodeFn(): typeof jpeg.encode {
+  const mod = jpeg as typeof jpeg & { default?: { encode: typeof jpeg.encode } };
+  const encode = mod.encode ?? mod.default?.encode;
+  if (!encode) throw new Error('JPEG_ENCODE_MISSING');
+  return encode;
+}
+
 export function decodeJpegToRgba(bytes: Uint8Array): {
   width: number;
   height: number;
@@ -59,4 +66,18 @@ export function decodeJpegToRgba(bytes: Uint8Array): {
     height: decoded.height,
     rgba: decoded.data instanceof Uint8Array ? decoded.data : new Uint8Array(decoded.data),
   };
+}
+
+/** RGBA → JPEG. Used so illustrated assemble can DCTDecode instead of PNG→RGB Flate. */
+export function encodeJpegRgba(
+  img: { width: number; height: number; rgba: Uint8Array },
+  quality = 78,
+): Uint8Array {
+  const encode = jpegEncodeFn();
+  const result = encode(
+    { data: Buffer.from(img.rgba), width: img.width, height: img.height },
+    quality,
+  );
+  const data = result.data;
+  return data instanceof Uint8Array ? new Uint8Array(data) : Uint8Array.from(data);
 }

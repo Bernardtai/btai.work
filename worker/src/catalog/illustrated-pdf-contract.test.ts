@@ -25,25 +25,33 @@ describe('Structured Illustrated PDF Studio vertical slice (research)', () => {
     expect(ILLUSTRATED_PDF_CONTRACT.id).toBe(OFFICIAL_ILLUSTRATED_PDF_CREW_ID);
     expect(ILLUSTRATED_PDF_CONTRACT.primary_output).toBe('pdf');
     expect(ILLUSTRATED_PDF_CONTRACT.face_lock_guaranteed).toBe(false);
-    expect(ILLUSTRATED_PDF_IMAGE_CAP).toBe(5);
+    expect(ILLUSTRATED_PDF_IMAGE_CAP).toBe(4);
     expect(ILLUSTRATED_PDF_CONTRACT.assembler.embed_images).toBe(true);
     assertIllustratedPdfRuntimeReady();
     assertIllustratedPdfPublished();
   });
 
-  it('Quote ceiling is 8510 Credits with PDF step_plans (not DOCX)', () => {
+  it('Quote ceiling is 619 Credits with PDF step_plans (not DOCX)', () => {
     const quote = computeIllustratedPdfQuote({ text: PDF_BRIEF });
-    expect(quote.max_reserved_credits).toBe(8510);
-    expect(quote.estimated_credits).toBe(8510);
+    expect(quote.max_reserved_credits).toBe(619);
+    expect(quote.estimated_credits).toBe(619);
     expect(quote.line_items.some((i) => /PDF/i.test(i.label))).toBe(true);
     expect(quote.line_items.every((i) => !/DOCX/i.test(i.label))).toBe(true);
     const snap = quote.execution_snapshot as {
       crew_id?: string;
-      step_plans?: Array<{ writes: string[]; reads: string[] }>;
+      step_plans?: Array<{ writes: string[]; reads: string[]; worker_id?: string }>;
     };
     expect(snap.crew_id).toBe(OFFICIAL_ILLUSTRATED_PDF_CREW_ID);
     expect(snap.step_plans?.[0]?.writes).toContain('outline.md');
-    expect(snap.step_plans?.[1]?.writes).toEqual(['illus-1.png', 'illus-2.png']);
+    expect(snap.step_plans?.[1]?.writes).toEqual([
+      'illus-1.png',
+      'illus-2.png',
+      'illus-3.png',
+      'illus-4.png',
+    ]);
+    expect(snap.step_plans?.[1]?.worker_id).toBe(
+      'doc_image_assistant.junior.flux-1-schnell-sheet',
+    );
     expect(snap.step_plans?.[2]?.writes).toContain('output.pdf');
   });
 
@@ -51,7 +59,7 @@ describe('Structured Illustrated PDF Studio vertical slice (research)', () => {
     const entry = OFFICIAL_CREW_RESEARCH_POOL.find((e) => e.id === OFFICIAL_ILLUSTRATED_PDF_CREW_ID)!;
     expect(entry.executable_allowed).toBe(true);
     expect(entry.verdict).toBe('CONDITIONAL');
-    expect(entry.quote_ceiling_credits).toBe(8510);
+    expect(entry.quote_ceiling_credits).toBe(619);
     expect(entry.blockers).toEqual([]);
     const seed = loadSeedCatalog().crews.find((c) => c.id === OFFICIAL_ILLUSTRATED_PDF_CREW_ID)!;
     expect(seed.executable).toBe(true);
@@ -101,7 +109,7 @@ describe('Illustrated PDF Quote gate + mock E2E', () => {
       { text: PDF_BRIEF },
       'test',
     );
-    expect(quote.max_reserved_credits).toBe(8510);
+    expect(quote.max_reserved_credits).toBe(619);
   });
 
   it('published crew → Quote→Task mock PDF succeeds', async () => {
@@ -129,7 +137,7 @@ describe('Illustrated PDF Quote gate + mock E2E', () => {
       .all<{ artifact_type: string }>();
     const types = (artifacts.results ?? []).map((a) => a.artifact_type);
     expect(types.filter((t) => t === 'markdown')).toHaveLength(1);
-    expect(types.filter((t) => t === 'image_png')).toHaveLength(2);
+    expect(types.filter((t) => t === 'image_png' || t === 'image')).toHaveLength(4);
     expect(types.filter((t) => t === 'pdf')).toHaveLength(1);
 
     const succeeded = await db
@@ -138,7 +146,15 @@ describe('Illustrated PDF Quote gate + mock E2E', () => {
       )
       .bind(task.id)
       .first<{ payload_json: string }>();
-    expect(succeeded?.payload_json).toMatch(/outline\.md/);
-    expect(succeeded?.payload_json).toMatch(/output\.pdf/);
+    expect(succeeded?.payload_json).toMatch(/captured_credits/);
+    const stepEvents = await db
+      .prepare(
+        `SELECT payload_json FROM task_events WHERE task_id = ? AND event_type = 'step.succeeded'`,
+      )
+      .bind(task.id)
+      .all<{ payload_json: string }>();
+    const joined = (stepEvents.results ?? []).map((r) => r.payload_json).join('\n');
+    expect(joined).toMatch(/outline\.md/);
+    expect(joined).toMatch(/output\.pdf/);
   });
 });

@@ -297,7 +297,7 @@ export const OFFICIAL_CREW_CONTRACTS: Record<OfficialMarketsCrewId, OfficialCrew
       },
       {
         step_order: 2,
-        worker_id: 'graphic_designer.junior.seedream-5.0-lite',
+        worker_id: 'doc_image_assistant.junior.flux-1-schnell-sheet',
         writes_mime: 'image/png',
       },
       {
@@ -314,6 +314,7 @@ export const OFFICIAL_CREW_CONTRACTS: Record<OfficialMarketsCrewId, OfficialCrew
     blockers: [
       'PDF finalize is not editable Word — use structured-pdf-studio for DOCX.',
       'Illustrations must embed as XObjects; word-wrap paginated body required.',
+      'Four default illustrations are ~512² crops from one 1024² sheet (1 billed image).',
       'Emergency rollback: Catalog executable:false (ADR-0011).',
     ],
   },

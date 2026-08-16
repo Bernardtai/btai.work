@@ -112,6 +112,12 @@
 |-----------|------|------|-------|----------|---------|
 | `graphic_designer.junior.flux-1-schnell` | Ms Swift | 初級設計師 | FLUX.1 Schnell | Workers AI | **108.67**/圖（\$0.000652 × 2×）；Assistant `generate_still` 預設。官方插圖仍用 Seedream |
 
+### 新增（2026-08-16-doc-image-assistant-sheet-v1）
+
+| worker_id | 人名 | 職稱 | Model | Provider | Credits |
+|-----------|------|------|-------|----------|---------|
+| `doc_image_assistant.junior.flux-1-schnell-sheet` | Ms Folio | 文件插圖助手 | FLUX.1 Schnell（2×2 sheet） | Workers AI | **108.67**/次生成（1 provider image → ≤4 裁切；非 4×） |
+
 完整欄位與 migration map：`plan/worker-catalog.json` → `worker_id_migration`／`identity_rules`。
 
 ---

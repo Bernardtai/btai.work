@@ -4,6 +4,7 @@ import { opaqueWorkerRef } from '../catalog/projection';
 import { executeCatalogWorker } from '../execute/index';
 import { clampCatalogCaptureCredits } from '../execute/credits';
 import { normalizeMime } from '../execute/artifact-bus';
+import { bindExtraArtifactsToWrites } from '../execute/step-writes';
 import {
   TASK_WALL_TIMEOUT_MS,
   TimeoutError,
@@ -209,6 +210,8 @@ async function getCrewTitle(db: D1Database, crewId: string): Promise<string | un
     .first<{ title: string }>();
   return row?.title;
 }
+
+
 
 async function loadTaskSteps(db: D1Database, taskId: string) {
   const result = await db
@@ -1125,8 +1128,10 @@ export async function executeTask(
 ): Promise<void> {
   const durable = options.durableGeneration === true;
   const now = new Date().toISOString();
-  await env.DB.prepare(`UPDATE tasks SET status = 'running', updated_at = ? WHERE id = ?`)
-    .bind(now, taskId)
+  await env.DB.prepare(
+    `UPDATE tasks SET status = 'running', started_at = COALESCE(started_at, ?), updated_at = ? WHERE id = ?`,
+  )
+    .bind(now, now, taskId)
     .run();
   await insertTaskEvent(env.DB, taskId, 'task.started');
 
@@ -1155,11 +1160,6 @@ export async function executeTask(
 
     if (crewId === 'official.photo-restyle-size-pack') {
       await runPhotoRestyleTask(env, taskId, userId, input, provider);
-      return;
-    }
-
-    if (crewId === 'official.structured-illustrated-pdf') {
-      await runIllustratedPdfTask(env, taskId, userId, input, provider);
       return;
     }
 
@@ -3499,6 +3499,7 @@ async function runCatalogStepsTask(
       bytes: Uint8Array;
     }> = [];
     const markdownParts: string[] = [];
+    const seenImageKeys = new Set<string>();
 
     const imageReadIds = [
       ...reads,
@@ -3523,6 +3524,8 @@ async function runCatalogStepsTask(
           imageMime = mime;
         }
         if (mime === 'image/png' || mime === 'image/jpeg') {
+          if (seenImageKeys.has(art.r2_key)) continue;
+          seenImageKeys.add(art.r2_key);
           imagesForAssemble.push({
             artifact_id: readId,
             mime,
@@ -3605,39 +3608,28 @@ async function runCatalogStepsTask(
     lastMime = result.mime;
 
     const writeId = writes[0] ?? `step_${step.step_order}_output`;
-    bus.put({
-      id: writeId,
-      mime: normalizeMime(result.mime) || 'text/markdown',
-      r2_key: result.artifact_key,
-      text: result.artifact_text,
-      meta: { worker_id: executeWorkerId, step_order: step.step_order },
-    });
-    // Also register additional write ids pointing at the same artifact.
-    for (const extra of writes.slice(1)) {
-      bus.put({
-        id: extra,
-        mime: normalizeMime(result.mime) || 'text/markdown',
-        r2_key: result.artifact_key,
-        text: result.artifact_text,
-      });
-    }
     const extraArts = result.extra_artifacts ?? [];
+    const boundWrites = bindExtraArtifactsToWrites(
+      writes,
+      { artifact_key: result.artifact_key, mime: result.mime },
+      extraArts,
+    );
     const extraWriteIds: string[] = [];
-    for (let i = 0; i < extraArts.length; i += 1) {
-      const extra = extraArts[i]!;
-      const extraId = `${writeId}_${i + 2}`;
-      extraWriteIds.push(extraId);
+    for (const item of boundWrites) {
       bus.put({
-        id: extraId,
-        mime: normalizeMime(extra.mime) || 'image/png',
-        r2_key: extra.artifact_key,
+        id: item.id,
+        mime: normalizeMime(item.mime) || (item.is_extra ? 'image/png' : 'text/markdown'),
+        r2_key: item.r2_key,
+        text: item.is_extra ? undefined : result.artifact_text,
         meta: {
           worker_id: executeWorkerId,
           step_order: step.step_order,
-          extra: true,
-          label: extra.label ?? `圖 ${i + 2}`,
+          ...(item.is_extra
+            ? { extra: true, label: item.label ?? `圖 ${extraWriteIds.length + 2}` }
+            : {}),
         },
       });
+      if (item.is_extra) extraWriteIds.push(item.id);
     }
     if (extraWriteIds.length) {
       for (const later of stepPlans) {
@@ -3656,6 +3648,17 @@ async function runCatalogStepsTask(
       result.artifact_key,
       result.mime,
     );
+    for (const item of boundWrites) {
+      if (!item.is_extra) continue;
+      await createArtifact(
+        env,
+        userId,
+        taskId,
+        artifactTypeForMime(item.mime),
+        item.r2_key,
+        item.mime,
+      );
+    }
     const checkpoint: StepCheckpoint = {
       step_order: step.step_order,
       worker_ref: executeWorkerId,

@@ -7,8 +7,8 @@ import { loadSeedCatalog } from './seed';
 
 export const OFFICIAL_ILLUSTRATED_PDF_CREW_ID = 'official.structured-illustrated-pdf';
 
-/** Locked illustration cap for Quote / live sample / Markets honesty. */
-export const ILLUSTRATED_PDF_IMAGE_CAP = 5;
+/** Locked illustration cap — 4 sheet crops billed as 1 image. Quality sample N=5 is sequential T2I only. */
+export const ILLUSTRATED_PDF_IMAGE_CAP = 4;
 
 export const ILLUSTRATED_PDF_CONTRACT = {
   id: OFFICIAL_ILLUSTRATED_PDF_CREW_ID,
@@ -29,16 +29,16 @@ export const ILLUSTRATED_PDF_CONTRACT = {
     },
     {
       step_order: 2,
-      worker_id: 'graphic_designer.junior.seedream-5.0-lite',
+      worker_id: 'doc_image_assistant.junior.flux-1-schnell-sheet',
       writes_mime: 'image/png',
       reads: ['outline.md'],
-      writes: ['illus-1.png', 'illus-2.png'],
+      writes: ['illus-1.png', 'illus-2.png', 'illus-3.png', 'illus-4.png'],
     },
     {
       step_order: 3,
       worker_id: 'document_assembler.utility.local',
       writes_mime: 'application/pdf',
-      reads: ['outline.md', 'illus-1.png', 'illus-2.png'],
+      reads: ['outline.md', 'illus-1.png', 'illus-2.png', 'illus-3.png', 'illus-4.png'],
       writes: ['output.pdf'],
     },
   ],
@@ -51,6 +51,7 @@ export const ILLUSTRATED_PDF_CONTRACT = {
     'User-owned or fictional briefs only (no third-party trademark / celebrity likeness).',
     'PDF is shareable finalize — never claim editable source (use Proposal DOCX crew for that).',
     'Illustrations embed as PDF XObjects (not broken external links).',
+    'Default 4 illustrations come from one 1024² sheet cropped to ~512² — billed as 1 image, not 4× Seedream.',
     'No fake metrics, ratings, or popularity claims in body copy.',
   ],
   blockers: [

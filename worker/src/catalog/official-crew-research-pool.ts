@@ -166,13 +166,13 @@ export const OFFICIAL_CREW_RESEARCH_POOL: OfficialCrewResearchEntry[] = [
     outputs: ['output.pdf'],
     worker_steps: [
       'writer.mid.*',
-      'graphic_designer.junior.*',
+      'doc_image_assistant.junior.flux-1-schnell-sheet',
       'document_assembler (pdf)',
     ],
     artifact_mimes: ['application/pdf'],
-    quote_ceiling_credits: 8510,
+    quote_ceiling_credits: 619,
     quote_ceiling_note:
-      'computeIllustratedPdfQuote → 8510 Credits ≈ USD 0.1021; hard_cap 0.20; live PASS 2026-08-02 (post wrap-fix + courtyard); provider USD 0.0701; blind avg 4.8',
+      'computeIllustratedPdfQuote → writer + 1× flux sheet (≤4 crops) + assemble; not 4× Seedream. Sheet quality gate 2026-08-16 PASS 4/5.',
     safety_ip: ['user-owned brief', 'no biometric', 'PDF finalize not editable source'],
     sample_provenance: 'design/official-crews/structured-illustrated-pdf/manifest.json',
     mock_or_live: 'live',

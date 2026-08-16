@@ -53,6 +53,7 @@ import { clampWorkersAiMaxTokens } from '../providers/text/workers-ai';
 import { runWorkersAiStill } from '../providers/image/workers-ai';
 import { stillRejectReason } from '../providers/image/still-quality';
 import { resolveWorkersAiInferenceMode } from '../providers/workers-ai-mode';
+import { isDocImageSheetWorker, runDocImageSheetT2i } from './sheet-t2i';
 
 function fail(
   workerId: string,
@@ -687,8 +688,8 @@ export function t2iChapterSlices(prompt: string, n: number): string[] {
   });
 }
 
-/** Default loop count for illustrated documents. */
-export const ILLUSTRATED_PDF_LOOP_N = 2;
+/** Default loop count for illustrated documents (sheet worker returns these as crops). */
+export const ILLUSTRATED_PDF_LOOP_N = 4;
 
 /**
  * Check if a prompt is for an illustrated document (PDF/DOCX with images).
@@ -713,6 +714,10 @@ async function runThinT2i(
   resolved: ResolvedWorkerStep,
   captured: number,
 ): Promise<ExecuteStepResult> {
+  if (isDocImageSheetWorker(resolved)) {
+    return runDocImageSheetT2i(opts, resolved, captured);
+  }
+
   const userText = userTextFromInput(opts.input);
   const basePromptText = resolved.base_prompt || '';
   const rawPrompt = userText || basePromptText;

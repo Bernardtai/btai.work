@@ -131,6 +131,42 @@ describe('My Crew CRUD API', () => {
     expect(body.data.steps[0]?.worker_ref).toBe(animatorRef);
   });
 
+  it('accepts private My Crew with 文件插圖助手 sheet worker', async () => {
+    const cookie = await cookieFor(db, env);
+    const assistantRef = await opaqueWorkerRef(
+      'doc_image_assistant.junior.flux-1-schnell-sheet',
+    );
+    const create = await app.request(
+      '/v1/my-crews',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: '文件插圖助手探測',
+          visibility: 'private',
+          steps: [
+            {
+              worker_ref: assistantRef,
+              role_label: '文件插圖助手',
+              prompt: '為文件產出最多四張插圖',
+              reads: ['user_input'],
+              writes: ['illus-1.png', 'illus-2.png', 'illus-3.png', 'illus-4.png'],
+            },
+          ],
+        }),
+      },
+      env,
+    );
+    expect(create.status).toBe(201);
+    const body = (await create.json()) as {
+      data: { visibility: string; steps: Array<{ role_label?: string; worker_ref: string }> };
+    };
+    expect(body.data.visibility).toBe('private');
+    expect(body.data.steps[0]?.role_label).toBe('文件插圖助手');
+    expect(body.data.steps[0]?.worker_ref).toBe(assistantRef);
+    expect(JSON.stringify(body)).not.toMatch(/flux|schnell|@cf\//i);
+  });
+
   it('rejects non-runtime_ready worker_ref on create', async () => {
     const cookie = await cookieFor(db, env);
     // audio_converter is executable but not runtime_ready (needs container).

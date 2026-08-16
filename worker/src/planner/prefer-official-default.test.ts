@@ -223,11 +223,12 @@ describe('preferOfficialDefault across families (catalog seed)', () => {
     expect(compiled.plan.steps.map((s) => s.worker_ref)).toEqual([glmResearcher, glmWriter]);
   });
 
-  it('generate_still prefers flux-1-schnell; illustrated PDF keeps Seedream', async () => {
+  it('generate_still prefers flux still; illustrated PDF prefers sheet packer', async () => {
     const catalog = loadSeedCatalog();
     const ids = [
       'graphic_designer.junior.seedream-5.0-lite',
       'graphic_designer.junior.flux-1-schnell',
+      'doc_image_assistant.junior.flux-1-schnell-sheet',
       'writer.mid.glm-4.7-flash',
       'document_assembler.utility.local',
     ];
@@ -257,9 +258,9 @@ describe('preferOfficialDefault across families (catalog seed)', () => {
       });
     }
     const fluxRef = await opaqueWorkerRef('graphic_designer.junior.flux-1-schnell');
-    const seedreamRef = await opaqueWorkerRef('graphic_designer.junior.seedream-5.0-lite');
+    const sheetRef = await opaqueWorkerRef('doc_image_assistant.junior.flux-1-schnell-sheet');
     expect(pickGenerativeStillDesigner(allowlist)?.worker_ref).toBe(fluxRef);
-    expect(pickIllustratedDesigner(allowlist)?.worker_ref).toBe(seedreamRef);
+    expect(pickIllustratedDesigner(allowlist)?.worker_ref).toBe(sheetRef);
 
     const still = buildDeterministicT2iCrewPlan('畫一張藍色山脈壁紙', allowlist);
     expect(still?.steps.map((s) => s.worker_ref)).toEqual([fluxRef]);
@@ -270,6 +271,6 @@ describe('preferOfficialDefault across families (catalog seed)', () => {
       { includeIllustrations: true },
     );
     expect(illustrated?.steps.map((s) => s.expected_output)).toEqual(['text', 'image', 'pdf']);
-    expect(illustrated?.steps[1]?.worker_ref).toBe(seedreamRef);
+    expect(illustrated?.steps[1]?.worker_ref).toBe(sheetRef);
   });
 });
