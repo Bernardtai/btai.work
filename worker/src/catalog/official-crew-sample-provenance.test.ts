@@ -198,7 +198,7 @@ describe('official crew sample provenance', () => {
     expect(manifest.quality?.verdict).toBe('PASS');
     expect(manifest.quality?.independent_review?.pass).toBe(true);
     expect(manifest.hashes?.['brief.docx']).toBe(
-      'aba2ec1a246f53a3401d2ba3b923ff6d9aab73d34ac9b56d8259a848a508aa94',
+      '716b601f52bac65ed696a781be65e06b44e0fdf1ed8a3810528be663a53f32cb',
     );
     const serialized = JSON.stringify({ crew: crew.poster, samples: crew.samples });
     expect(serialized).not.toMatch(/runware|openrouter|seedance|seedream|api[_-]?key/i);

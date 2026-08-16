@@ -270,7 +270,7 @@ describe('language-agnostic semantic Turn → service topology', () => {
     const steps = confirmed.crew!.steps;
     expect(steps).toHaveLength(3);
     expect(steps[0]?.role_label).toMatch(/writer|文員|文员|作家/i);
-    expect(steps[1]?.role_label).toMatch(/designer|設計師|设计师/i);
+    expect(steps[1]?.role_label).toMatch(/designer|設計師|设计师|插圖|插图/i);
     expect(steps[1]?.role_label).not.toMatch(/converter|extender|轉檔|转档|延伸/i);
     expect(steps[1]?.reads).toContain('step_1_output');
     expect(steps[1]?.prompt).toMatch(/Aurora|新製品|手机购买指南|editorial|雑誌|购买指南/i);

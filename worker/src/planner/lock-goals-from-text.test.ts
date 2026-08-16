@@ -61,3 +61,25 @@ describe('lockGoalsFromText bilingual token lock', () => {
     expect(en.constraints.format).toBe(zh.constraints.format);
   });
 });
+
+  it('locks wallpaper T2I as image-only, not illustrated PDF', () => {
+    const zh = lockGoalsFromText(emptyBrief(), '水墨武侠风关羽张飞打斗壁纸');
+    const en = lockGoalsFromText(emptyBrief(), 'ink-wash wallpaper of Guan Yu');
+    expect(zh.goals.image).toBe(true);
+    expect(zh.goals.document).toBe(false);
+    expect(zh.deliverable).toBe('image');
+    expect(zh.style_media).toBe('壁紙／靜幀');
+    expect(en.goals.image).toBe(true);
+    expect(en.goals.document).toBe(false);
+  });
+
+  it('locks I2V as video, not crop/convert, even when a .jpg path is named', () => {
+    const text =
+      'Create a short video: shark attacking the boat. Source image design/snow/IMG.jpg. Duration under 5 seconds.';
+    const locked = lockGoalsFromText(emptyBrief(), text, { ready_image: true });
+    expect(locked.goals.video).toBe(true);
+    expect(locked.goals.transform).toBe(false);
+    expect(locked.goals.document).toBe(false);
+    expect(locked.deliverable).toBe('video');
+  });
+

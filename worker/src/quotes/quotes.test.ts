@@ -344,7 +344,7 @@ describe('P0-C/E · Quote hard gates', () => {
     expect(quote.geo_remap_notice).toBeUndefined();
   });
 
-  it('enforce HK crew quote auto-remaps + geo_remap_notice on official crew', async () => {
+  it('enforce HK official crew quote has no geo_remap_notice (CF/glm, no Gemini)', async () => {
     const { geoContextFromMockCountry } = await import('../geo');
     const geo = geoContextFromMockCountry('HK', 'enforce');
     const quote = await createQuote(
@@ -358,12 +358,8 @@ describe('P0-C/E · Quote hard gates', () => {
     );
     expect(quote.id).toBeTruthy();
     expect(quote.estimated_credits).toBeGreaterThan(0);
-    // Official crew with Gemini writers should produce remap notice
-    expect(quote.geo_remap_notice).toBeDefined();
-    expect(quote.geo_remap_notice!.length).toBeGreaterThan(0);
-    for (const n of quote.geo_remap_notice!) {
-      expect(n.notice).toContain('equivalent role');
-      expect(n.notice.toLowerCase()).not.toMatch(/openrouter|runware|model|api ?key/);
-    }
+    // Official PDF studio is writer.mid.glm-4.7-flash + Seedream + assembler.
+    // No Gemini step, so enforce HK does not emit a crew remap notice.
+    expect(quote.geo_remap_notice).toBeUndefined();
   });
 });

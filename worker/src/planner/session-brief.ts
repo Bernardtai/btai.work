@@ -851,6 +851,10 @@ export function applyChoiceToBrief(
     if (id === 'image' || id === 't2i' || id === 'wallpaper') {
       next = switchPrimaryDeliverable(next, 'image');
       next.goals.image = true;
+      next.goals.document = false;
+      if (id === 'wallpaper' || !next.style_media) {
+        next.style_media = '壁紙／靜幀';
+      }
       return mergeBrief(next, {});
     }
     if (id === 'video' || id === 'i2v') {
@@ -885,8 +889,13 @@ export function applyChoiceToBrief(
       return mergeBrief(next, {});
     }
     if (id === 'illustrated' || id === 'with-illustrations') {
-      next.style_media = '含插圖';
       next.goals.image = true;
+      // Second pick (already flag-only) upgrades to a default visual style so Grill can confirm.
+      if (isIllustrationFlagOnly(next.style_media) || next.style_media === '含插圖') {
+        next.style_media = '清晰寫實';
+      } else {
+        next.style_media = '含插圖';
+      }
       return mergeBrief(next, {});
     }
     if (VISUAL_STYLE_IDS.has(id)) {

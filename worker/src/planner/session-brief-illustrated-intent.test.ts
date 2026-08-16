@@ -133,6 +133,7 @@ describe('illustrated intent — confirm gate and summary defaults', () => {
     let brief = extractBriefFromUserText(RECIPE_TW, emptyBrief());
     brief = {
       ...brief,
+      style_media: '清晰寫實',
       scale: '中（約 1500–2500 字／3–5 張圖）' };
     expect(isBriefReadyToConfirm(brief)).toBe(true);
     const rec = formatBriefConfirmationRecommendation(brief, 'zh-TW');

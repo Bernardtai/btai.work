@@ -370,10 +370,19 @@ async function draftAndPersistMyCrew(
       buildDraftCrewStructuredCompleteFields(draftCrewInput),
     );
 
-    // document_proposal clear skeleton → 0 Crew-planning LLM (budget enforce).
+    // Document or generate_still skeleton → 0 Crew-planning LLM (wallpaper T2I must not wait on OpenRouter).
+    const stillOnly =
+      Boolean(draftBrief?.goals.image) &&
+      !draftBrief?.goals.video &&
+      !draftBrief?.goals.document &&
+      !draftBrief?.goals.transform;
+    const motionOnly =
+      Boolean(draftBrief?.goals.video) &&
+      !draftBrief?.goals.document &&
+      !draftBrief?.goals.text;
     if (
-      isDocumentProposal &&
-      semanticCompilation.kind === 'skeleton'
+      semanticCompilation.kind === 'skeleton' &&
+      (isDocumentProposal || stillOnly || motionOnly)
     ) {
       const decision = decideDocumentProposalDraftBudget({
         hasDeterministicSkeleton: true,
@@ -1456,9 +1465,13 @@ export async function postChatMessage(
   let turnResult: PlannerResult | null = null;
   let plannerUnavailable = false;
   const nextField = missingBriefFields(brief, grillAssets)[0] ?? null;
-  // Known next slot (research_kind / style_media / scale / …): serve grill-clarify
-  // copy and skip GLM. Cuts T0 ~22s cold hit without adding turns.
-  if (!isBriefReadyToConfirm(brief, grillAssets) && isServerOwnedGrillField(nextField)) {
+  // Skip GLM only after a structured Grill choice. A first free-form utterance
+  // must reach the planner so a complete brief can land on confirm.
+  if (
+    !isBriefReadyToConfirm(brief, grillAssets) &&
+    isServerOwnedGrillField(nextField) &&
+    Boolean(input.choice_id?.trim())
+  ) {
     turnResult = buildMissingFieldGrill(brief, content, grillAssets, localeOpts);
   } else {
     try {

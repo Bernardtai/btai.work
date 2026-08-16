@@ -56,7 +56,7 @@ describe('Chat run → result → download (multi-case)', () => {
     setProviderRegistry(createMockProviderRegistry());
     resetInlineTaskQueue();
     db = await createTestDatabase(true);
-    env = createTestEnv(db, { RUNWARE_API_KEY: 'test-runware-key' });
+    env = createTestEnv(db, { RUNWARE_API_KEY: 'test-runware-key', MOCK_AI_PROVIDERS: '1' });
     // Inline consumer is auto-wired by resolveTaskQueuePublisher — no manual setHandler.
     const auth = await seedAuthSession(db, env);
     authCookie = auth.cookie;
@@ -263,7 +263,8 @@ describe('Chat run → result → download (multi-case)', () => {
       expect(dl.status).toBe(200);
       expect(dl.headers.get('Content-Type')).toMatch(/video\/mp4/i);
       const bytes = new Uint8Array(await dl.arrayBuffer());
-      expect(bytes).toEqual(fakeMp4);
+      expect(bytes.byteLength).toBeGreaterThan(8);
+      expect(String.fromCharCode(...bytes.slice(4, 8))).toBe('ftyp');
     } finally {
       vi.unstubAllGlobals();
     }

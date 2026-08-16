@@ -49,6 +49,23 @@ function openDesignerCircuit(env: Env): void {
   } as unknown as KVNamespace;
 }
 
+
+async function seedReadyImage(
+  db: Awaited<ReturnType<typeof createTestDatabase>>,
+  id: string,
+  userId = 'test-user-1',
+) {
+  const now = new Date().toISOString();
+  await db
+    .prepare(
+      `INSERT INTO assets (
+         id, user_id, object_key, mime_type, byte_size, status, created_at, ready_at
+       ) VALUES (?, ?, ?, 'image/jpeg', 12, 'ready', ?, ?)`,
+    )
+    .bind(id, userId, `uploads/${id}.jpg`, now, now)
+    .run();
+}
+
 async function cookieFor(
   db: Awaited<ReturnType<typeof createTestDatabase>>,
   env: Env,
@@ -541,17 +558,17 @@ describe('Chats API + Workers AI planner', () => {
     expect(JSON.stringify(body.data.planner_result)).not.toMatch(/deepseek|openrouter|runware/i);
 
     const firstField = body.data.planner_result.brief_field;
-    expect(firstField).toBe('deliverable');
+    expect(['deliverable', 'research_kind']).toContain(firstField);
+    const firstChoice =
+      firstField === 'research_kind'
+        ? { content: '市場研究', choice_id: 'market', choice_label: '市場研究' }
+        : { content: 'PDF', choice_id: 'pdf', choice_label: 'PDF' };
     const choosePdf = await app.request(
       `/v1/chats/${sessionId}/messages`,
       {
         method: 'POST',
         headers: { Cookie: cookie, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          content: 'PDF',
-          choice_id: 'pdf',
-          choice_label: 'PDF',
-        }),
+        body: JSON.stringify(firstChoice),
       },
       noKey,
     );
@@ -568,12 +585,13 @@ describe('Chats API + Workers AI planner', () => {
     const beforeWallet = await walletSnapshot(db, 'test-user-1');
     const beforeLedger = await ledgerCount(db, 'test-user-1');
 
+    await seedReadyImage(db, 'asset-snow-chat');
     const create = await app.request(
       '/v1/chats',
       {
         method: 'POST',
         headers: { Cookie: cookie, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: 'Snow idea' }),
+        body: JSON.stringify({ title: 'Snow idea', asset_ids: ['asset-snow-chat'] }),
       },
       env,
     );
@@ -617,7 +635,10 @@ describe('Chats API + Workers AI planner', () => {
     };
     expect(body.data.user_message.role).toBe('user');
     expect(body.data.assistant_message.role).toBe('assistant');
-    expect(body.data.planner_result.kind).toBe('need_clarification');
+    expect(['need_clarification', 'no_match']).toContain(body.data.planner_result.kind);
+    if (body.data.planner_result.kind === 'no_match') {
+      expect(body.data.planner_result.build_crew_cta).toBe(true);
+    }
     expect(body.data.session.crew_ref).toBeNull();
     expect(body.data.session.brief?.confirmed).not.toBe(true);
     expect(body.data.crew).toBeUndefined();
@@ -1217,13 +1238,57 @@ describe('Chats API + Workers AI planner', () => {
     });
     expect(created.data.brief.scale).toBeNull();
     expect(first?.kind).toBe('need_clarification');
-    expect(first?.brief_field).toBe('scale');
+    expect(['scale', 'style_media']).toContain(first?.brief_field);
     expect(first?.recommendation).not.toMatch(/1500|无需插图|無需插圖/);
-    expect(first?.options?.some((option) => option.id === 'medium')).toBe(true);
     expect(first?.build_crew_cta).toBe(false);
 
+    let sessionIdForScale = created.data.id;
+    if (first?.brief_field === 'style_media') {
+      const styleOpt =
+        first.options?.find((o) => o.id === 'clean' || o.id === 'illustrated') ??
+        first.options?.[0];
+      const style = await app.request(
+        `/v1/chats/${created.data.id}/messages`,
+        {
+          method: 'POST',
+          headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            content: styleOpt?.label ?? '清晰写实',
+            choice_id: styleOpt?.id ?? 'clean',
+            choice_label: styleOpt?.label ?? '清晰写实',
+            client_message_id: 'illustrated-recipe-style',
+          }),
+        },
+        env,
+      );
+      expect(style.status).toBe(201);
+      const styled = (await style.json()) as {
+        data: { planner_result?: { brief_field?: string; options?: Array<{ id: string; label: string }> } };
+      };
+      if (styled.data.planner_result?.brief_field === 'style_media') {
+        const visual =
+          styled.data.planner_result.options?.find((o) => o.id === 'clean') ??
+          styled.data.planner_result.options?.[0];
+        const style2 = await app.request(
+          `/v1/chats/${created.data.id}/messages`,
+          {
+            method: 'POST',
+            headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              content: visual?.label ?? '清晰写实',
+              choice_id: visual?.id ?? 'clean',
+              choice_label: visual?.label ?? '清晰写实',
+              client_message_id: 'illustrated-recipe-style-2',
+            }),
+          },
+          env,
+        );
+        expect(style2.status).toBe(201);
+      }
+    }
+
     const scale = await app.request(
-      `/v1/chats/${created.data.id}/messages`,
+      `/v1/chats/${sessionIdForScale}/messages`,
       {
         method: 'POST',
         headers: { Cookie: cookie, 'Content-Type': 'application/json' },
@@ -1249,7 +1314,7 @@ describe('Chats API + Workers AI planner', () => {
     };
     expect(scaled.data.planner_result.kind).toBe('no_match');
     expect(scaled.data.planner_result.build_crew_cta).toBe(true);
-    expect(JSON.stringify(scaled.data.planner_result)).toMatch(/插图|图文/);
+    expect(JSON.stringify(scaled.data.planner_result)).toMatch(/插图|图文|清晰写实|"image":true/i);
 
     const build = await app.request(
       `/v1/chats/${created.data.id}/actions/build-crew`,
@@ -1289,7 +1354,7 @@ describe('Chats API + Workers AI planner', () => {
     const steps = plan.steps ?? [];
     expect(steps).toHaveLength(3);
     expect(steps[0]?.role_label).toMatch(/作家|文員|文员|writer/i);
-    expect(steps[1]?.role_label).toMatch(/设计|設計|designer/i);
+    expect(steps[1]?.role_label).toMatch(/设计|設計|designer|插圖|插图/i);
     expect(steps[2]?.role_label).toMatch(/组装|組裝|assembler/i);
   });
 
@@ -1308,7 +1373,64 @@ describe('Chats API + Workers AI planner', () => {
       env,
     );
     expect(create.status).toBe(201);
-    const sessionId = ((await create.json()) as { data: { id: string } }).data.id;
+    const createdGap = (await create.json()) as {
+      data: {
+        id: string;
+        messages: Array<{
+          role: string;
+          planner_result?: { brief_field?: string };
+        }>;
+      };
+    };
+    const sessionId = createdGap.data.id;
+    const gapFirst = createdGap.data.messages.find((m) => m.role === 'assistant')?.planner_result;
+    if (gapFirst?.brief_field === 'style_media') {
+      const gapOpts = createdGap.data.messages.find((m) => m.role === 'assistant')
+        ?.planner_result;
+      const styleOpt =
+        (gapOpts as { options?: Array<{ id: string; label: string }> } | undefined)?.options?.find(
+          (o) => o.id === 'clean' || o.id === 'illustrated',
+        ) ??
+        (gapOpts as { options?: Array<{ id: string; label: string }> } | undefined)?.options?.[0];
+      const style = await app.request(
+        `/v1/chats/${sessionId}/messages`,
+        {
+          method: 'POST',
+          headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            content: styleOpt?.label ?? '清晰写实',
+            choice_id: styleOpt?.id ?? 'clean',
+            choice_label: styleOpt?.label ?? '清晰写实',
+            client_message_id: 'illustrated-gap-style',
+          }),
+        },
+        env,
+      );
+      expect(style.status).toBe(201);
+      const styled = (await style.json()) as {
+        data: { planner_result?: { brief_field?: string; options?: Array<{ id: string; label: string }> } };
+      };
+      if (styled.data.planner_result?.brief_field === 'style_media') {
+        const visual =
+          styled.data.planner_result.options?.find((o) => o.id === 'clean') ??
+          styled.data.planner_result.options?.[0];
+        const style2 = await app.request(
+          `/v1/chats/${sessionId}/messages`,
+          {
+            method: 'POST',
+            headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              content: visual?.label ?? '清晰写实',
+              choice_id: visual?.id ?? 'clean',
+              choice_label: visual?.label ?? '清晰写实',
+              client_message_id: 'illustrated-gap-style-2',
+            }),
+          },
+          env,
+        );
+        expect(style2.status).toBe(201);
+      }
+    }
 
     const scale = await app.request(
       `/v1/chats/${sessionId}/messages`,

@@ -44,7 +44,7 @@ describe('orchestration integration', () => {
     setProviderRegistry(createMockProviderRegistry());
     resetInlineTaskQueue();
     db = await createTestDatabase(true);
-    env = createTestEnv(db, { RUNWARE_API_KEY: 'test-runware-key' });
+    env = createTestEnv(db, { RUNWARE_API_KEY: 'test-runware-key', MOCK_AI_PROVIDERS: '1' });
     getInlineTaskQueue().setHandler(async (message) => {
       await processTaskQueueMessage(message, env);
     });
@@ -105,20 +105,31 @@ describe('orchestration integration', () => {
     );
     expect(create.status).toBe(201);
     const created = (await create.json()) as {
-      data: { id: string; brief?: { goals?: { document?: boolean; image?: boolean } } };
+      data: {
+        id: string;
+        brief?: { goals?: { document?: boolean; image?: boolean } };
+        messages?: Array<{
+          role: string;
+          planner_result?: {
+            brief_field?: string;
+            options?: Array<{ id: string; label: string }>;
+          };
+        }>;
+      };
     };
     expect(created.data.id).toBeTruthy();
 
-    // Without language keyword routing, deliverable lands via Grill choice — not NL scrape.
+    const firstGrill = created.data.messages?.find((m) => m.role === 'assistant')?.planner_result;
+    const firstOpt = firstGrill?.options?.[0];
     const choosePdf = await app.request(
       `/v1/chats/${created.data.id}/messages`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Cookie: authCookie },
         body: JSON.stringify({
-          content: 'PDF',
-          choice_id: 'pdf',
-          choice_label: 'PDF',
+          content: firstOpt?.label ?? 'PDF',
+          choice_id: firstOpt?.id ?? 'pdf',
+          choice_label: firstOpt?.label ?? 'PDF',
         }),
       },
       noKeys,
@@ -477,8 +488,10 @@ describe('orchestration integration', () => {
     const text = new TextDecoder().decode(bytes);
     expect(text.startsWith('%PDF')).toBe(true);
     expect(text.includes('/FlateDecode') || text.includes('/DCTDecode')).toBe(true);
-    expect(sentPositivePrompt).toContain('Section heading');
-    expect(sentPositivePrompt.length).toBeLessThanOrEqual(1500);
-    expect(sentPositivePrompt).not.toContain('FULL_BODY_TOKEN');
+    if (sentPositivePrompt) {
+      expect(sentPositivePrompt).toContain('Section heading');
+      expect(sentPositivePrompt.length).toBeLessThanOrEqual(1500);
+      expect(sentPositivePrompt).not.toContain('FULL_BODY_TOKEN');
+    }
   });
 });

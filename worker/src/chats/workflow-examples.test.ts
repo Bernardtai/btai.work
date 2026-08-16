@@ -724,33 +724,21 @@ describe('Workflow Example B — shark boat I2V', () => {
       env,
     );
     expect(create.status).toBe(201);
-    const created = (await create.json()) as { data: { id: string } };
-
-    const pickVideo = await app.request(
-      `/v1/chats/${created.data.id}/messages`,
-      {
-        method: 'POST',
-        headers: { Cookie: cookie, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          content: '短影片',
-          choice_id: 'video',
-          choice_label: '短影片',
-          client_message_id: 'wf-b-missing-video',
-        }),
-      },
-      env,
-    );
-    expect(pickVideo.status).toBe(201);
-    const body = (await pickVideo.json()) as {
+    const created = (await create.json()) as {
       data: {
-        planner_result: { kind: string; brief_field?: string; question?: string };
-        session: { crew_ref: string | null };
+        id: string;
+        crew_ref: string | null;
+        messages: Array<{
+          role: string;
+          planner_result?: { kind: string; brief_field?: string; question?: string };
+        }>;
       };
     };
-    expect(body.data.planner_result.kind).toBe('need_clarification');
-    expect(body.data.planner_result.brief_field).toBe('source_asset');
-    expect(body.data.planner_result.question).toMatch(/上傳|上传|upload/i);
-    expect(body.data.session.crew_ref).toBeNull();
+    const first = created.data.messages.find((m) => m.role === 'assistant')?.planner_result;
+    expect(first?.kind).toBe('need_clarification');
+    expect(first?.brief_field).toBe('source_asset');
+    expect(first?.question).toMatch(/上傳|上传|upload/i);
+    expect(created.data.crew_ref).toBeNull();
   });
 });
 

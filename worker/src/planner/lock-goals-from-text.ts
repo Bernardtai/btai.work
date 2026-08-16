@@ -162,8 +162,21 @@ function wantsDocumentFromText(text: string): boolean {
   return DOCUMENT_NOUN_RE.test(text) && MAKE_DOCUMENT_RE.test(text);
 }
 
+/** Creative T2I wallpaper — not an illustrated document. */
+function wantsWallpaperStillFromText(text: string): boolean {
+  return /壁紙|壁纸|wallpaper/i.test(text) && !/\bpdf\b|\bdocx\b|報告|报告|研究|research/i.test(text);
+}
+
+function wantsVideoFromText(text: string): boolean {
+  return (
+    /short\s+video|image\s*[- ]?to\s*[- ]?video|\bi2v\b|短影片|短视频|圖片轉動|图片转动|做成.*影片|做成.*视频/i.test(
+      text,
+    ) && !/\bpdf\b|\bdocx\b|報告|报告/i.test(text)
+  );
+}
+
 function wantsCropConvertFromText(text: string, assets: AssetHint): boolean {
-  if (textHasRestyle(text)) return false;
+  if (textHasRestyle(text) || wantsVideoFromText(text)) return false;
   const imageContext = IMAGE_NOUN_RE.test(text) || Boolean(assets.ready_image);
   if (!imageContext) return false;
   return textHasAspect(text) || textHasImageFormat(text) || CROP_CONVERT_RE.test(text);
@@ -233,6 +246,25 @@ export function lockGoalsFromText(
     }
   }
 
+  if (wantsWallpaperStillFromText(text) && !goals.document) {
+    goals.image = true;
+    goals.document = false;
+    deliverable = 'image';
+    deliverables = pushDeliverable(
+      deliverables.filter((d) => d !== 'pdf' && d !== 'docx'),
+      'image',
+    );
+  }
+
+  if (wantsVideoFromText(text) && !goals.document) {
+    goals.video = true;
+    deliverable = 'video';
+    deliverables = pushDeliverable(
+      deliverables.filter((d) => d !== 'pdf' && d !== 'docx'),
+      'video',
+    );
+  }
+
   if (wantsCropConvertFromText(text, assets)) {
     goals.transform = true;
     goals.image = true;
@@ -256,5 +288,9 @@ export function lockGoalsFromText(
     goals,
     constraints,
     content_topic,
+    style_media:
+      wantsWallpaperStillFromText(text) && !goals.document
+        ? brief.style_media || '壁紙／靜幀'
+        : brief.style_media,
   };
 }
