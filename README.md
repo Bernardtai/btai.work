@@ -90,10 +90,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 Workflow sources in this repository are under the Apache License, Version 2.0. See [LICENSE](LICENSE).
 
-Individuals, learners, and open-source projects may use published workflows under that license. A private registry, signed catalog with uptime commitments, or workflows embedding your proprietary templates require a separate agreement—not implied by this repo.
-
----
-
-## 繁體中文
-
-**Binary Truth AI Workflow（btai.work）** 提供已驗證、可丟棄的 AI 工作流程。無須註冊，也無使用者 API 金鑰。目錄：`GET https://api.btai.work/v1/workflows`。套件：`https://pkg.btai.work/workflows/<workflow_id>/workflow.zip`。執行前請核對 sha256。本倉庫只鏡像已發佈的原始碼，不含私人生產系統。尚未上架的構想請至 https://btai.work/ideas 。合併 pull request 不會自動發佈；以目錄與 zip 的 sha256 為準。
+Anyone—including businesses—may use, modify, and embed these files under that license. Workflows and services that are not in this repository (for example private templates or a hosted SLA) are simply not published here; they are outside the scope of this license, not an extra fee or restriction on the Apache-licensed files in git.
