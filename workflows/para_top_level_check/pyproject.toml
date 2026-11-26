@@ -1,0 +1,16 @@
+[project]
+name = "btai-para-top-level-check"
+version = "0.1.0"
+description = "\u8b80 `paths.json`\uff0c\u9a57\u8b49\u7b2c\u4e00\u5c64\u76ee\u9304\u662f\u5426\u5c6c\u65bc\u53c3\u6578 `roots`\uff08\u9810\u8a2d PARA \u56db\u985e\uff09\uff1b\u5b50\u8def\u5f91\u50c5\u5831\u544a\u4e0d\u8a55\u5206\uff0c\u4ea4\u4ed8 para_path_report.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

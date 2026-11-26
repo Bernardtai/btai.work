@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "head_minimum_report",
+  "type": "object",
+  "required": ["workflow_id", "contract_version", "language", "source", "checks", "summary"],
+  "properties": {
+    "workflow_id": {"type": "string"},
+    "contract_version": {"type": "string"},
+    "language": {"type": "string"},
+    "source": {
+      "type": "object",
+      "required": ["page_html_path"],
+      "properties": {"page_html_path": {"type": "string"}}
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "status", "message"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "status": {"enum": ["pass", "fail"]},
+          "message": {"type": "string"},
+          "evidence": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["total", "passed", "failed", "status"],
+      "properties": {
+        "total": {"type": "integer"},
+        "passed": {"type": "integer"},
+        "failed": {"type": "integer"},
+        "status": {"enum": ["pass", "fail"]}
+      }
+    }
+  }
+}

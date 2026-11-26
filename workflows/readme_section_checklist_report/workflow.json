@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "readme_section_checklist_report",
+  "title": "讀 `sections.json`（期望 H2 標題字串列表）與 `README.md`，比對標…",
+  "package_name": "btai-readme-section-checklist-report",
+  "input": {
+    "format": "btai-doc/1",
+    "profile": "report"
+  },
+  "output_kind": "json",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}

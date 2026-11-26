@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://btai.work/schemas/schema_diff/breaking_report.schema.json",
+  "title": "schema_diff breaking report",
+  "type": "object",
+  "required": ["schema", "kind", "breaking", "non_breaking"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "schema_diff/1" },
+    "kind": { "enum": ["schema", "openapi"] },
+    "breaking": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/change_item" }
+    },
+    "non_breaking": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/change_item" }
+    }
+  },
+  "$defs": {
+    "change_item": {
+      "type": "object",
+      "required": ["path", "change"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "pattern": "^/" },
+        "change": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

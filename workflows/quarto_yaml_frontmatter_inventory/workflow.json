@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "quarto_yaml_frontmatter_inventory",
+  "title": "讀取 doc.qmd，依 quarto-dev/quarto-cli 慣例產出 quarto_m…",
+  "package_name": "btai-quarto-yaml-frontmatter-inventory",
+  "input": {
+    "format": "btai-doc/1",
+    "profile": "report"
+  },
+  "output_kind": "json",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}

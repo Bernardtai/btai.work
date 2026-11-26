@@ -1,0 +1,16 @@
+[project]
+name = "btai-file-fingerprint"
+version = "0.1.0"
+description = "\u8b80\u53d6\u55ae\u4e00\u672c\u5730\u6a94\uff0c\u8f38\u51fa\u5927\u5c0f\u3001SHA-256\u3001\u9b54\u6578\u8207\u526f\u6a94\u540d\u662f\u5426\u76f8\u7b26\u7684 JSON\uff0c\u4e0d\u958b\u5c01\u5b58\u3001\u4e0d\u5256\u6790\u5167\u6587\uff0c\u4ea4\u4ed8 `fingerprint.json`\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

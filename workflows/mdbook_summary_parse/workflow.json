@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "mdbook_summary_parse",
+  "title": "依 mdBook 語法解析前綴章、編號章、分隔線、草稿 `[Title]()`；輸出巢狀 `ch…",
+  "package_name": "btai-mdbook-summary-parse",
+  "input": {
+    "format": "btai-doc/1",
+    "profile": "report"
+  },
+  "output_kind": "json",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}

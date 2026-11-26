@@ -1,0 +1,13 @@
+{
+  "field_map": {
+    "seller_id": "id",
+    "name": "name",
+    "domain": "domain",
+    "seller_type": "type",
+    "is_confidential": "confidential",
+    "comment": "comment"
+  },
+  "required_output_fields": ["seller_id", "name", "domain", "seller_type"],
+  "pass_through": false,
+  "constants": {}
+}

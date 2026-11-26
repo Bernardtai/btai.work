@@ -1,0 +1,23 @@
+{
+  "name": "js-task-runner-config",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "planning draft: turbo.json -> js_task_runner_config.json + report.md",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dependency-graph": "^1.0.0",
+    "json-stable-stringify": "^1.1.1",
+    "jsonc-parser": "^3.2.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/json-stable-stringify": "^1.0.36",
+    "@types/node": "^20.14.0",
+    "tsx": "^4.16.2",
+    "typescript": "^5.5.3"
+  }
+}

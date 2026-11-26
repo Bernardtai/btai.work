@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "ipynb_strip_outputs",
+  "title": "移除 ipynb 內所有 outputs",
+  "package_name": "btai-ipynb-strip-outputs",
+  "input": {
+    "format": "btai-doc/1",
+    "profile": "report"
+  },
+  "output_kind": "ipynb",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "gitignore_match",
+  "title": "比對 gitignore 與路徑列表",
+  "package_name": "btai-gitignore-match",
+  "input": {
+    "format": "btai-doc/1",
+    "profile": "report"
+  },
+  "output_kind": "json",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}

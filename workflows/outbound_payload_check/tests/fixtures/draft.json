@@ -1,0 +1,9 @@
+{
+  "schema": "outbound_payload_check/1",
+  "rows": [
+    {
+      "id": "r1",
+      "value": 1
+    }
+  ]
+}

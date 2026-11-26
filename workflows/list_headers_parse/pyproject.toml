@@ -1,0 +1,16 @@
+[project]
+name = "btai-list-headers-parse"
+version = "0.1.0"
+description = "\u5f9e\u55ae\u5c01 .eml \u62bd\u51fa List-* \u8207\u9000\u8a02\u4fe1\u982d\uff0c\u4ea4\u4ed8 list_headers.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

@@ -1,0 +1,38 @@
+{
+  "workflow_id": "compile_commands_normalize",
+  "stage": "planning",
+  "input": {
+    "path": "compile_commands.json",
+    "top_level": "array<entry>",
+    "entry": {
+      "directory": { "type": "string", "required": true },
+      "file": { "type": "string", "required": true },
+      "command": { "type": "string", "required": false },
+      "arguments": { "type": "array<string>", "required": false },
+      "output": { "type": "string", "required": false }
+    }
+  },
+  "output": {
+    "machine_artifact": "compile_commands.normalized.json",
+    "report_artifact": "normalization_report.md",
+    "entry_key_order": ["directory", "file", "arguments", "command", "output"],
+    "entry_rules": [
+      "directory is absolutized",
+      "file is absolutized against directory",
+      "arguments wins over command when both exist",
+      "entries are deduped by directory + file + arguments/command",
+      "entries are sorted by directory then file"
+    ],
+    "report_metrics": [
+      "entries_in",
+      "entries_out",
+      "duplicates_removed",
+      "absolutized"
+    ]
+  },
+  "safety": {
+    "network": false,
+    "login": false,
+    "replaces_agent_decisions": false
+  }
+}

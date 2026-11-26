@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "latex_cmd_kind result.json",
+  "type": "object",
+  "required": ["workflow_id", "input", "kind", "count", "matches"],
+  "properties": {
+    "workflow_id": {"const": "latex_cmd_kind"},
+    "input": {"type": "string"},
+    "kind": {"enum": ["usepackage", "label", "cite", "section"]},
+    "count": {"type": "integer", "minimum": 0},
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["line", "command", "argument", "raw"],
+        "properties": {
+          "line": {"type": "integer", "minimum": 1},
+          "command": {"type": "string"},
+          "argument": {"type": "string"},
+          "raw": {"type": "string"}
+        }
+      }
+    }
+  }
+}

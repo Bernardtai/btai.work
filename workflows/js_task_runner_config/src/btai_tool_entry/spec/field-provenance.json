@@ -1,0 +1,33 @@
+{
+  "workflow_id": "js_task_runner_config",
+  "schema_version": "js_task_runner_config/v1",
+  "note": "每個輸出欄位的計算來源；所有值皆來自本次輸入的計算結果，未使用樣本或示範數字。",
+  "fields": {
+    "schema_version": "s4_derive_contract",
+    "source.path": "s1_read_input",
+    "source.surface": "s2_parse_surface",
+    "source.task_count": "s4_derive_contract (由 tasks 陣列長度計算)",
+    "globals.schema": "s2_parse_surface ($schema)",
+    "globals.extends": "s2_parse_surface (extends)",
+    "globals.globalDependencies": "s2_parse_surface (globalDependencies)",
+    "globals.globalEnv": "s2_parse_surface (globalEnv)",
+    "globals.globalPassThroughEnv": "s2_parse_surface (globalPassThroughEnv)",
+    "globals.ui": "s2_parse_surface (ui)",
+    "globals.concurrency": "s2_parse_surface (concurrency)",
+    "globals.dangerKeys": "s2_parse_surface (danger 鍵集，排序)",
+    "executionOrder": "s3_resolve_graph (拓撲排序；循環時回退字母序)",
+    "tasks[].task": "s3_resolve_graph (節點名稱)",
+    "tasks[].dependsOn": "s3_resolve_graph (dependsOn 正規化，展開 ^ 前綴)",
+    "tasks[].externalDependencies": "s3_resolve_graph (非本檔任務的依賴)",
+    "tasks[].outputs": "s4_derive_contract (任務 outputs)",
+    "tasks[].cache": "s4_derive_contract (任務 cache，預設 true)",
+    "tasks[].persistent": "s4_derive_contract (任務 persistent，預設 false)",
+    "tasks[].interactive": "s4_derive_contract (任務 interactive，預設 false)",
+    "tasks[].env": "s4_derive_contract (任務 env)",
+    "tasks[].passThroughEnv": "s4_derive_contract (任務 passThroughEnv)",
+    "tasks[].inputs": "s4_derive_contract (任務 inputs)",
+    "tasks[].outputLogs": "s4_derive_contract (任務 outputLogs)",
+    "warnings": "s1_read_input (parse_error) + s3_resolve_graph (cycle_detected)",
+    "report.md 標題/欄位說明/警示文字": "s5_emit_artifacts (依語言鏈結：使用者語言 > 資料內容語言 > en)"
+  }
+}

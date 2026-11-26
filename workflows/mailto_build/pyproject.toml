@@ -1,0 +1,16 @@
+[project]
+name = "btai-mailto-build"
+version = "0.1.0"
+description = "\u5c07\u8349\u7a3f JSON \u7d44\u6210\u4e00\u689d mailto URI \u4e26\u56de\u5831\u9577\u5ea6\uff0c\u4ea4\u4ed8 check.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

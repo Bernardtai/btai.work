@@ -1,0 +1,16 @@
+[project]
+name = "btai-diataxis-type-frontmatter-check"
+version = "0.1.0"
+description = "\u8b80\u55ae\u4e00 `.md`\uff0c\u89e3\u6790 YAML front matter \u7684 `type`\uff08\u53c3\u6578 `field` \u53ef\u6539\u9375\u540d\uff09\uff0c\u6aa2\u67e5\u503c\u662f\u5426\u5c6c\u65bc `tutorial`\uff0f`how-to`\uff0f`reference`\uff0f`explanation`\uff0c\u4ea4\u4ed8 diataxis_type_report.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

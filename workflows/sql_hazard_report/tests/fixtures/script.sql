@@ -1,0 +1,4 @@
+DROP TABLE users;
+SELECT 1;
+DELETE FROM logs;
+TRUNCATE audit;

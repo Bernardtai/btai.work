@@ -1,0 +1,12 @@
+[
+  {
+    "id": "smoke",
+    "input": "tests/fixtures/apple-app-site-association",
+    "theme": "none",
+    "expect": {
+      "exit_code": 0,
+      "error_codes": [],
+      "assertions": []
+    }
+  }
+]

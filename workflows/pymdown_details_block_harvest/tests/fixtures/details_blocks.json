@@ -1,0 +1,119 @@
+{
+  "schema": "pymdown_details_block_harvest/1",
+  "workflow": "pymdown_details_block_harvest",
+  "harvest_kind": "line",
+  "count": 22,
+  "items": [
+    {
+      "line": 1,
+      "kind": "line",
+      "text": "---"
+    },
+    {
+      "line": 2,
+      "kind": "line",
+      "text": "type: tutorial"
+    },
+    {
+      "line": 3,
+      "kind": "line",
+      "text": "title: Demo"
+    },
+    {
+      "line": 4,
+      "kind": "line",
+      "text": "status: draft"
+    },
+    {
+      "line": 5,
+      "kind": "line",
+      "text": "tags:"
+    },
+    {
+      "line": 6,
+      "kind": "line",
+      "text": "- docs"
+    },
+    {
+      "line": 7,
+      "kind": "line",
+      "text": "- onboarding"
+    },
+    {
+      "line": 8,
+      "kind": "line",
+      "text": "---"
+    },
+    {
+      "line": 10,
+      "kind": "line",
+      "text": "# Title"
+    },
+    {
+      "line": 12,
+      "kind": "line",
+      "text": "This note is a realistic handoff sample for document-organization workflows."
+    },
+    {
+      "line": 13,
+      "kind": "line",
+      "text": "It includes front matter, headings, tasks, links, and fenced code so oracles"
+    },
+    {
+      "line": 14,
+      "kind": "line",
+      "text": "can derive field-specific JSON without synthetic padding."
+    },
+    {
+      "line": 16,
+      "kind": "line",
+      "text": "## Section"
+    },
+    {
+      "line": 18,
+      "kind": "line",
+      "text": "See [link](other.md) and autolink test@example.com."
+    },
+    {
+      "line": 20,
+      "kind": "line",
+      "text": "[[Wiki]]"
+    },
+    {
+      "line": 22,
+      "kind": "line",
+      "text": "- [ ] todo item for reviewers"
+    },
+    {
+      "line": 23,
+      "kind": "line",
+      "text": "- [x] done item from last sprint"
+    },
+    {
+      "line": 25,
+      "kind": "line",
+      "text": "## Details"
+    },
+    {
+      "line": 27,
+      "kind": "line",
+      "text": "%% Obsidian comment that should remain visible after stripping in other flows %%"
+    },
+    {
+      "line": 29,
+      "kind": "line",
+      "text": "```python"
+    },
+    {
+      "line": 30,
+      "kind": "line",
+      "text": "print('demo')"
+    },
+    {
+      "line": 31,
+      "kind": "line",
+      "text": "```"
+    }
+  ],
+  "input": "doc.md"
+}

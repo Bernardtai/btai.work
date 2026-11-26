@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gitmodules_inventory",
+  "type": "object",
+  "required": ["source_file", "generated_at", "language", "submodule_count", "entries", "warnings"],
+  "properties": {
+    "source_file": {"type": "string"},
+    "generated_at": {"type": "string"},
+    "language": {"type": "string"},
+    "language_rule": {"type": "string"},
+    "submodule_count": {"type": "integer"},
+    "entries": {"type": "array", "items": {"type": "object"}},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  }
+}

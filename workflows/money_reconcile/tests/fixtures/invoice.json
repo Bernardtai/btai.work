@@ -1,0 +1,11 @@
+{
+  "currency_minor_unit": 2,
+  "tax_rate": "0.05",
+  "stated_total_minor": 1050,
+  "lines": [
+    {
+      "desc": "A",
+      "amount_minor": 1000
+    }
+  ]
+}

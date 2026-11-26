@@ -1,0 +1,16 @@
+[project]
+name = "btai-locale-key-diff"
+version = "0.1.0"
+description = "\u6bd4\u5c0d\u5169\u4efd\u6241\u5e73 locale JSON \u9375\u5dee\u7570\uff0c\u4ea4\u4ed8 locale_diff.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

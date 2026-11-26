@@ -1,20 +1,15 @@
 # Security policy
 
-## Reporting a vulnerability
+## Training and data collection
 
-Email **info@btai.work** with a description, impact, and steps to reproduce. Please allow reasonable time for investigation before public disclosure.
+We do **not** collect user documents, prompts, or workflow outputs to train models.
 
-## Please do not
+We read public workflow requests at https://btai.work/ideas and feedback reports only to check failures and make the workflow a repeatable standard.
 
-- Post API keys, cookies, bearer tokens, or live credentials in GitHub Issues or pull requests.
-- Attach other people’s private documents or unpublished customer data.
+There is **no account** and **no user API key** for the public catalog or packages.
 
-## Scope of this repository
+## Reporting issues
 
-This public repository contains **readable workflow source** that mirrors published packages. It does **not** hold signing private keys, internal job ledgers, or the private build factory.
+Report security issues to **info@btai.work**. Do not paste secrets or someone else's documents in GitHub issues.
 
-If a published zip’s sha256 does not match the catalog row, or signature verification fails for a distributed package, treat it as a **distribution incident**: stop using that package, and report to info@btai.work. Do not merge unaudited script changes here as a substitute for the publish gate.
-
-## Supported versions
-
-Only workflow versions currently listed on `GET https://api.btai.work/v1/workflows` with a matching `sha256` and zip URL are considered supported for execution.
+This repository has **no signing key**.

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "font_name_slot result.json",
+  "type": "object",
+  "required": ["source_file", "name_id", "name_string", "records"],
+  "properties": {
+    "source_file": {"type": "string"},
+    "name_id": {"type": "integer", "enum": [1, 2, 4, 6]},
+    "name_string": {"type": ["string", "null"]},
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name_id", "name_string", "platform_id", "encoding_id", "language_id"],
+        "properties": {
+          "name_id": {"type": "integer", "enum": [1, 2, 4, 6]},
+          "name_string": {"type": "string"},
+          "platform_id": {"type": ["integer", "null"]},
+          "encoding_id": {"type": ["integer", "null"]},
+          "language_id": {"type": ["integer", "null"]}
+        }
+      }
+    },
+    "language": {"type": "string"}
+  }
+}

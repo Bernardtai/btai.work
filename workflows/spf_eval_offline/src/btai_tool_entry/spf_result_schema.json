@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "schema": { "type": "string" },
+    "input_bytes": { "type": "integer" },
+    "input_sha256": { "type": "string" },
+    "ok": { "type": "boolean" },
+    "_fixture_note": { "type": "string" },
+    "notes": { "type": "array", "items": { "type": "string" } },
+    "row_count": { "type": "integer" }
+  },
+  "required": ["schema", "ok"]
+}

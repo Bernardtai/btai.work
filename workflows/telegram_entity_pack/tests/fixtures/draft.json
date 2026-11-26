@@ -1,0 +1,9 @@
+{
+  "schema": "telegram_entity_pack/1",
+  "rows": [
+    {
+      "id": "r1",
+      "value": 1
+    }
+  ]
+}

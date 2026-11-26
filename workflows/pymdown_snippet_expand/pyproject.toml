@@ -1,0 +1,16 @@
+[project]
+name = "btai-pymdown-snippet-expand"
+version = "0.1.0"
+description = "\u53c3\u6578 `base_path`\uff1b\u89e3\u6790 `--8<-- \"path\"`\uff0f\u5340\u584a\u683c\u5f0f\uff0c\u905e\u8ff4\u5c55\u958b\uff08\u5075\u6e2c\u5faa\u74b0\uff09\uff1b\u7f3a\u5931\u6a94\u5beb\u5165\u5831\u544a\uff0c\u4ea4\u4ed8 expanded.md\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

@@ -1,0 +1,9 @@
+{
+  "schema": "dkim_verify_offline/1",
+  "rows": [
+    {
+      "id": "r1",
+      "value": 1
+    }
+  ]
+}

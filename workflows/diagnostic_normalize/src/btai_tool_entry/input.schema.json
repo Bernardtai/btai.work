@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "diagnostic_normalize input",
+  "type": "object",
+  "required": ["contract_version", "records"],
+  "properties": {
+    "contract_version": {"type": "string"},
+    "source": {"type": "string"},
+    "records": {"type": "array", "items": {"type": ["object", "string"]}},
+    "options": {"type": "object"}
+  }
+}

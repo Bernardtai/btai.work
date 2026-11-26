@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baseline clean demo</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="prefetch" href="app.js" as="script">
+</head>
+<body>
+  <header class="site-header">
+    <h1>Baseline clean demo</h1>
+  </header>
+  <main class="layout">
+    <p>Synthetic three-file static site for offline prelaunch checks.</p>
+    <form>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email">
+      <button type="submit">Send</button>
+    </form>
+    <dialog id="help">
+      <p>Help text in a native dialog.</p>
+      <button type="button" popovertarget="tip">More</button>
+    </dialog>
+    <button id="tip" popover>Tooltip-style popover</button>
+  </main>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+[project]
+name = "btai-systemd-unit-section"
+version = "0.1.0"
+description = "\u8b80\u53d6\u55ae\u4e00 systemd unit\uff0c\u53c3\u6578 section \u70ba Unit\u3001Service \u6216 Install\uff0c\u8f38\u51fa\u8a72\u5340\u9375\u8207\u503c\uff0c\u4ea4\u4ed8 `result.json`\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

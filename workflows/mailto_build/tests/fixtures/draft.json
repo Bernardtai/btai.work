@@ -1,0 +1,19 @@
+{
+  "to": [
+    {
+      "name": "Alice",
+      "address": "alice@example.com"
+    },
+    {
+      "name": "Bob",
+      "address": "bob@example.org"
+    }
+  ],
+  "cc": [
+    {
+      "address": "cc@example.com"
+    }
+  ],
+  "subject": "專案更新 Q4",
+  "body": "請查看附件清單中的項目。"
+}

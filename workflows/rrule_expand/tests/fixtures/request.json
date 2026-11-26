@@ -1,0 +1,5 @@
+{
+  "dtstart": "20261120T090000Z",
+  "rrule": "FREQ=DAILY;COUNT=3",
+  "cap": 10
+}

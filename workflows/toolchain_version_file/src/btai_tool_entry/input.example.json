@@ -1,0 +1,10 @@
+{
+  "approach_direction": "從 input.json 的 toolchains 清單抽取 name/version/source/constraint，依 semver_desc 排序，輸出 toolchain_versions.json。",
+  "toolchains": [
+    {"name": "node", "version": "20.11.1", "source": "input.json", "constraint": ">=20"},
+    {"name": "python", "version": "3.12.2", "source": "input.json", "constraint": ">=3.12"}
+  ],
+  "default_language": "zh-Hant",
+  "version_sort_order": "semver_desc",
+  "output_filename": "toolchain_versions.json"
+}

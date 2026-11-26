@@ -1,0 +1,16 @@
+[project]
+name = "btai-markdown-outline"
+version = "0.1.0"
+description = "\u5f9e\u55ae\u4e00 Markdown \u7522\u751f TOC JSON \u8207 anchor\uff0c\u4e0d\u6539\u6b63\u6587\uff0c\u4ea4\u4ed8 `outline.json`\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

@@ -1,0 +1,16 @@
+[project]
+name = "btai-kubeconfig-safe-view"
+version = "0.1.0"
+description = "\u8b80\u53d6\u55ae\u4e00 kubeconfig\uff0c\u53c3\u6578 view \u70ba contexts\u3001clusters \u6216 user_names\uff0c\u6191\u8b49\u8207\u6b0a\u6756\u4e0d\u5beb\u5165\u8f38\u51fa\uff0c\u4ea4\u4ed8 `result.json`\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

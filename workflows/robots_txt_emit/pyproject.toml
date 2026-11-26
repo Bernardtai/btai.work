@@ -1,0 +1,16 @@
+[project]
+name = "btai-robots-txt-emit"
+version = "0.1.0"
+description = "\u4f9d\u5206\u7d44 JSON \u5beb\u51fa robots.txt\uff0c\u4ea4\u4ed8 robots.txt\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "compose_inventory",
+  "type": "object",
+  "required": ["services"],
+  "properties": {
+    "schema": {"type": "string"},
+    "version": {"type": ["string", "number", "null"]},
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {"type": "string"},
+          "image": {"type": ["string", "null"]},
+          "build": {},
+          "ports": {"type": "array", "items": {"type": "string"}},
+          "depends_on": {"type": "array", "items": {"type": "string"}},
+          "profiles": {"type": "array", "items": {"type": "string"}},
+          "env_keys": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "networks": {"type": "array", "items": {"type": "string"}},
+    "volumes": {"type": "array", "items": {"type": "string"}}
+  }
+}

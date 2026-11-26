@@ -1,0 +1,24 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "website_prelaunch_precheck",
+  "title": "Website prelaunch static precheck",
+  "package_name": "btai-website-prelaunch-precheck",
+  "input": {
+    "format": "local-site-dir/1",
+    "profile": "path"
+  },
+  "output_kind": "md",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {}
+}

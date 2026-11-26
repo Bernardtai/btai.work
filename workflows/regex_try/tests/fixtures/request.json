@@ -1,0 +1,7 @@
+{
+  "pattern": "\\w+",
+  "strings": [
+    "hi",
+    "a"
+  ]
+}

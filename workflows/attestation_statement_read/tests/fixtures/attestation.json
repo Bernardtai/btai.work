@@ -1,0 +1,9 @@
+{
+  "schema": "attestation_statement_read/1",
+  "rows": [
+    {
+      "id": "r1",
+      "value": 1
+    }
+  ]
+}

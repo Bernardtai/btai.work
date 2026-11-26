@@ -1,0 +1,16 @@
+{
+  "title": "BTAI Demo",
+  "link": "https://btai.work/",
+  "items": [
+    {
+      "title": "Alpha",
+      "link": "https://btai.work/a",
+      "description": "第一則"
+    },
+    {
+      "title": "Beta",
+      "link": "https://btai.work/b",
+      "description": "第二則"
+    }
+  ]
+}

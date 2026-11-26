@@ -1,0 +1,10 @@
+{
+  "schema": "docusaurus_sidebars_inventory/1",
+  "workflow": "docusaurus_sidebars_inventory",
+  "input": "sidebars.js",
+  "line_count": 9,
+  "headings": [],
+  "link_count": 0,
+  "wikilink_count": 0,
+  "params": {}
+}

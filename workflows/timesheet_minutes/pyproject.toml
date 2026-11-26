@@ -1,0 +1,16 @@
+[project]
+name = "btai-timesheet-minutes"
+version = "0.1.0"
+description = "\u4f9d\u6253\u5361\u8d77\u8fc4\u8a08\u7b97\u6574\u5206\u9418\u4e26\u5217\u51fa\u91cd\u758a\uff0c\u4ea4\u4ed8 timesheet.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

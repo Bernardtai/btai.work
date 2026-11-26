@@ -1,0 +1,12 @@
+{
+  "@context": {
+    "btai": "https://btai.work/ns#",
+    "schema": "https://schema.org/",
+    "name": "schema:name",
+    "value": "btai:value"
+  },
+  "base_iri": "https://btai.work/resource/",
+  "dataset_type": "btai:Dataset",
+  "field_type": "btai:Field",
+  "id_template": "{base_iri}{key}"
+}

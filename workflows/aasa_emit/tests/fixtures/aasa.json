@@ -1,0 +1,13 @@
+{
+  "schema": "aasa_emit/1",
+  "input_bytes": 94,
+  "input_sha256": "ef05fd73ddce580574d6b679f684abc6f5fc9c7849d0374a718ee10b335fc8ae",
+  "ok": true,
+  "_fixture_note": "btai approach sample oracle",
+  "notes": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  ]
+}

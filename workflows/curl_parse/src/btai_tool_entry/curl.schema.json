@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "curl.json",
+  "type": "object",
+  "required": ["method", "url", "headers"],
+  "properties": {
+    "method": {"type": "string"},
+    "url": {"type": "string"},
+    "headers": {"type": "object", "additionalProperties": {"type": "string"}},
+    "data": {"type": "string"}
+  }
+}

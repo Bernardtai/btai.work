@@ -1,0 +1,36 @@
+{
+  "schema": "backtest_assumptions/1",
+  "status": "fail",
+  "synthetic": true,
+  "prepared_by": "Lin Kean",
+  "prepared_on": "2026-11-18",
+  "market": "crypto_perpetual",
+  "symbol": "SYNTH-PERP",
+  "interval": "1h",
+  "timestamp_convention": "bar_open_utc",
+  "fee_bps_per_side": 4,
+  "slippage_bps": 2,
+  "fill_rule": "signal_on_close_fill_next_open",
+  "funding_included": null,
+  "liquidation_assumption": "flatten_when_mark_crosses_maintenance_margin",
+  "leverage": 3,
+  "prices_are_split_adjusted": null,
+  "universe_includes_delisted": null,
+  "stock_fields": "not_applicable",
+  "missing_fields": [
+    "funding_included"
+  ],
+  "invalid_fields": [],
+  "failures": [
+    {
+      "field": "funding_included",
+      "reason": "Required for crypto perpetual backtests; must state whether funding costs are included."
+    }
+  ],
+  "performance": {
+    "computed": false,
+    "equity_curve": null,
+    "sharpe": null,
+    "max_drawdown": null
+  }
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "smoke",
+    "input": "tests/fixtures/action.yml",
+    "theme": "none",
+    "expect": {
+      "exit_code": 0,
+      "error_codes": [],
+      "assertions": []
+    }
+  }
+]

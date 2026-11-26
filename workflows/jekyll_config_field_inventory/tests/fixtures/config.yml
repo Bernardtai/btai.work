@@ -1,0 +1,14 @@
+title: Example Site
+url: https://docs.example.com
+baseurl: /docs/
+markdown: kramdown
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
+collections:
+  guides:
+    output: true
+extra_metadata:
+  owner: docs-team
+  refresh: quarterly
+

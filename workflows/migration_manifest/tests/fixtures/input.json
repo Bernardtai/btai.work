@@ -1,0 +1,9 @@
+{
+  "schema": "migration_manifest/1",
+  "rows": [
+    {
+      "id": "r1",
+      "value": 1
+    }
+  ]
+}

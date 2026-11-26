@@ -1,0 +1,18 @@
+{
+  "lines": [
+    {
+      "sku": "A",
+      "location_id": "L1",
+      "lot_id": "",
+      "expected_qty": 10,
+      "counted_qty": 12
+    },
+    {
+      "sku": "B",
+      "location_id": "L1",
+      "lot_id": "",
+      "expected_qty": 5,
+      "counted_qty": 5
+    }
+  ]
+}

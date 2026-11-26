@@ -1,0 +1,11 @@
+{
+  "schema": "docsify_coverpage_frontmatter_check/1",
+  "workflow": "docsify_coverpage_frontmatter_check",
+  "frontmatter_keys": [
+    "title",
+    "status",
+    "tags"
+  ],
+  "frontmatter_error": null,
+  "ok": true
+}

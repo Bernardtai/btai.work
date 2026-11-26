@@ -1,0 +1,16 @@
+[project]
+name = "btai-jsonld-emit"
+version = "0.1.0"
+description = "\u4f9d approach-direction \u5951\u7d04\u8655\u7406 fields.json \u4e26\u4ea4\u4ed8 structured.jsonld.json\uff0c\u4ea4\u4ed8 structured.jsonld.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

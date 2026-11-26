@@ -1,0 +1,179 @@
+/**
+ * locale_key_diff — 第一版草稿（planning/work/locale_key_diff/）
+ *
+ * 範圍：比對兩份扁平 locale JSON 的鍵差異，交付 locale_diff.json。
+ * 不在範圍：翻譯鍵值；巢狀展開（v1 僅接受單層 key -> scalar）。
+ *
+ * 語言政策：鍵名一律原樣保留（鍵是識別碼，不翻譯）。
+ * 報告中的自然語言摘要、欄位說明與警示文字，由 summarize_findings 步驟的 model
+ * 依「使用者語言 + 資料內容語言」產生後傳入 renderReport()；本檔不寫死任何 UI 語言。
+ */
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { z } from "zod";
+import { difference, intersection, union } from "lodash";
+
+/** 扁平 locale：單層 key -> 純量。巢狀物件或陣列會驗證失敗。 */
+export const FlatLocale = z.record(z.union([z.string(), z.number(), z.boolean()]));
+export type FlatLocaleT = z.infer<typeof FlatLocale>;
+
+export interface KeyDiff {
+  /** base 專有鍵（A - B） */
+  a_only: string[];
+  /** compare 專有鍵（B - A） */
+  b_only: string[];
+  /** 兩邊共有鍵（A 交集 B） */
+  common: string[];
+  /** 聯集鍵（A 聯集 B） */
+  union: string[];
+}
+
+export interface DiffStats {
+  base_total: number;
+  compare_total: number;
+  a_only_count: number;
+  b_only_count: number;
+  common_count: number;
+  union_count: number;
+}
+
+/** 讀取並驗證一份扁平 locale JSON。 */
+export function loadFlatLocale(filePath: string): FlatLocaleT {
+  const abs = resolve(filePath);
+  const raw: unknown = JSON.parse(readFileSync(abs, "utf8"));
+  const parsed = FlatLocale.safeParse(raw);
+  if (!parsed.success) {
+    throw new Error(
+      `[locale_key_diff] 輸入不是單層扁平 locale JSON: ${abs}\n${parsed.error.message}`,
+    );
+  }
+  return parsed.data;
+}
+
+/** 鍵集合運算：報告所有數字與清單的唯一來源。 */
+export function computeKeyDiff(base: FlatLocaleT, compare: FlatLocaleT): KeyDiff {
+  const baseKeys = Object.keys(base);
+  const compareKeys = Object.keys(compare);
+  return {
+    a_only: difference(baseKeys, compareKeys).sort(),
+    b_only: difference(compareKeys, baseKeys).sort(),
+    common: intersection(baseKeys, compareKeys).sort(),
+    union: union(baseKeys, compareKeys).sort(),
+  };
+}
+
+/** 只做長度統計，不引入任何其他資料。 */
+export function statsOf(diff: KeyDiff): DiffStats {
+  return {
+    base_total: diff.a_only.length + diff.common.length,
+    compare_total: diff.b_only.length + diff.common.length,
+    a_only_count: diff.a_only.length,
+    b_only_count: diff.b_only.length,
+    common_count: diff.common.length,
+    union_count: diff.union.length,
+  };
+}
+
+function bulletList(keys: string[]): string {
+  return keys.length ? keys.map((k) => `- \`${k}\``).join("\n") : "- (none)";
+}
+
+/**
+ * 渲染 Markdown 主報告。
+ * summary 由 summarize_findings 步驟的 model 依語言政策產生，本函式只負責排版。
+ */
+export function renderReport(
+  diff: KeyDiff,
+  summary: string,
+  labels: { title: string; aOnly: string; bOnly: string; common: string },
+): string {
+  const stats = statsOf(diff);
+  return [
+    `# ${labels.title}`,
+    "",
+    summary,
+    "",
+    "| metric | value |",
+    "| --- | --- |",
+    `| base_total | ${stats.base_total} |`,
+    `| compare_total | ${stats.compare_total} |`,
+    `| a_only_count | ${stats.a_only_count} |`,
+    `| b_only_count | ${stats.b_only_count} |`,
+    `| common_count | ${stats.common_count} |`,
+    `| union_count | ${stats.union_count} |`,
+    "",
+    `## ${labels.aOnly} (${stats.a_only_count})`,
+    bulletList(diff.a_only),
+    "",
+    `## ${labels.bOnly} (${stats.b_only_count})`,
+    bulletList(diff.b_only),
+    "",
+    `## ${labels.common} (${stats.common_count})`,
+    bulletList(diff.common),
+    "",
+  ].join("\n");
+}
+
+/** 輔助產物：欄位全部來自 computeKeyDiff()，不做任何額外估計。 */
+export function buildLocaleDiffJson(
+  diff: KeyDiff,
+  meta: { base_file: string; compare_file: string },
+): string {
+  return JSON.stringify(
+    {
+      schema: "locale_key_diff/v1",
+      base_file: meta.base_file,
+      compare_file: meta.compare_file,
+      stats: statsOf(diff),
+      a_only: diff.a_only,
+      b_only: diff.b_only,
+      common: diff.common,
+      union: diff.union,
+    },
+    null,
+    2,
+  );
+}
+
+function writeOut(filePath: string, content: string): void {
+  mkdirSync(dirname(resolve(filePath)), { recursive: true });
+  writeFileSync(resolve(filePath), content, "utf8");
+}
+
+/**
+ * CLI：locale-key-diff <base.json> <compare.json> [--out-dir DIR]
+ * summary 文字由呼叫端（model 步驟）提供；未提供時僅輸出統計骨架。
+ */
+export function run(argv: string[]): void {
+  const [baseFile, compareFile] = argv;
+  if (!baseFile || !compareFile) {
+    throw new Error("usage: locale-key-diff <base.json> <compare.json> [--out-dir DIR]");
+  }
+  const outIdx = argv.indexOf("--out-dir");
+  const outDir = outIdx >= 0 && argv[outIdx + 1] ? argv[outIdx + 1] : ".";
+
+  const diff = computeKeyDiff(loadFlatLocale(baseFile), loadFlatLocale(compareFile));
+  const stats = statsOf(diff);
+
+  const summary =
+    `base=${stats.base_total}, compare=${stats.compare_total}, ` +
+    `a_only=${stats.a_only_count}, b_only=${stats.b_only_count}, union=${stats.union_count}`;
+
+  writeOut(
+    `${outDir}/locale_diff.md`,
+    renderReport(diff, summary, {
+      title: "locale_key_diff",
+      aOnly: "a_only",
+      bOnly: "b_only",
+      common: "common",
+    }),
+  );
+  writeOut(
+    `${outDir}/locale_diff.json`,
+    buildLocaleDiffJson(diff, { base_file: baseFile, compare_file: compareFile }),
+  );
+}
+
+if (process.argv[1] && process.argv[1].includes("localeKeyDiff")) {
+  run(process.argv.slice(2));
+}

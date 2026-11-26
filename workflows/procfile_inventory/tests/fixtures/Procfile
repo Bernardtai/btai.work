@@ -1,0 +1,4 @@
+web: gunicorn app:application --bind 0.0.0.0:$PORT
+worker: celery -A app.celery worker -l info
+# release phase
+release: python manage.py migrate

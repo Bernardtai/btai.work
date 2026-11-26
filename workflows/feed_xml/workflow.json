@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "feed_xml",
+  "title": "由 Agent 撰寫的 items JSON 產生 rss 或 atom",
+  "package_name": "btai-feed-xml",
+  "input": {
+    "format": "tabular-csv/1",
+    "profile": "path"
+  },
+  "output_kind": "xml",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}

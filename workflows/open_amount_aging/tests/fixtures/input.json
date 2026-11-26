@@ -1,0 +1,9 @@
+{
+  "schema": "open_amount_aging/1",
+  "rows": [
+    {
+      "id": "r1",
+      "value": 1
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "rates": [
+    {
+      "person_id": "p1",
+      "hourly_rate_minor": 1000
+    }
+  ],
+  "days": [
+    {
+      "person_id": "p1",
+      "work_date": "2026-01-01",
+      "minutes": 90
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "webfinger_src",
+  "type": "object",
+  "required": ["acct"],
+  "additionalProperties": true,
+  "properties": {
+    "acct": {
+      "type": "string",
+      "minLength": 1,
+      "description": "acct:user@host 或 user@host"
+    },
+    "aliases": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rel"],
+        "anyOf": [
+          { "required": ["href"] },
+          { "required": ["template"] }
+        ],
+        "properties": {
+          "rel": { "type": "string", "minLength": 1 },
+          "href": { "type": "string", "minLength": 1 },
+          "template": { "type": "string", "minLength": 1 },
+          "type": { "type": "string" },
+          "title": { "type": "string" }
+        }
+      }
+    },
+    "lang": { "type": "string" },
+    "note": { "type": "string" }
+  }
+}

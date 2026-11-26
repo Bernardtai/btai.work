@@ -1,0 +1,16 @@
+[project]
+name = "btai-rst-directive-name"
+version = "0.1.0"
+description = "\u8b80\u53d6\u55ae\u4e00 rst\uff0c\u53c3\u6578 name \u70ba toctree\u3001code-block\u3001image \u6216 all\uff0c\u8f38\u51fa\u6307\u4ee4\u8207\u884c\u865f\uff0c\u4ea4\u4ed8 `result.json`\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

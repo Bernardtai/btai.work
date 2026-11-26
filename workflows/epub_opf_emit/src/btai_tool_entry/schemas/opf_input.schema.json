@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "epub_opf_emit input (opf.json)",
+  "type": "object",
+  "required": ["metadata"],
+  "properties": {
+    "version": { "type": "string" },
+    "approach_direction": { "type": "string" },
+    "metadata": {
+      "type": "object",
+      "required": ["title", "language", "identifier"],
+      "properties": {
+        "title": { "type": "string" },
+        "language": { "type": "string" },
+        "identifier": { "type": "string" },
+        "creator": { "type": "string" },
+        "publisher": { "type": "string" }
+      }
+    },
+    "manifest_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "href": { "type": "string" },
+          "media_type": { "type": "string" }
+        }
+      }
+    },
+    "spine": {
+      "type": "array",
+      "items": { "type": ["string", "object"] }
+    }
+  }
+}

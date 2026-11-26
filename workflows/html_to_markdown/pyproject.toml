@@ -1,0 +1,16 @@
+[project]
+name = "btai-html-to-markdown"
+version = "0.1.0"
+description = "HTML \u8f49 Markdown\uff08\u6a19\u984c\u3001\u9023\u7d50\u3001\u8868\u683c\uff09\uff0c\u4ea4\u4ed8 page.md\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

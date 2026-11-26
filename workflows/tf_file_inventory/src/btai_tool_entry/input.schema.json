@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "tf_file_inventory input",
+  "type": "object",
+  "required": ["root_dir"],
+  "properties": {
+    "root_dir": {"type": "string", "description": "Directory to inventory."},
+    "include_hidden": {"type": "boolean", "default": false},
+    "extensions": {"type": "array", "items": {"type": "string"}},
+    "hash_algorithm": {"type": "string", "enum": ["sha256"]},
+    "language": {"type": "string", "description": "User language override, e.g. zh-Hant or en."},
+    "output_path": {"type": "string"}
+  }
+}

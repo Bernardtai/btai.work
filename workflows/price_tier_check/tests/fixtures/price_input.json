@@ -1,0 +1,39 @@
+{
+  "tiers": [
+    {
+      "sku": "W1",
+      "currency": "USD",
+      "min_qty": 1,
+      "unit_price_minor": 1000
+    },
+    {
+      "sku": "W1",
+      "currency": "USD",
+      "min_qty": 10,
+      "unit_price_minor": 900
+    }
+  ],
+  "lines": [
+    {
+      "line_id": "L1",
+      "sku": "W1",
+      "currency": "USD",
+      "qty": 12,
+      "unit_price_minor": 950
+    },
+    {
+      "line_id": "L2",
+      "sku": "W1",
+      "currency": "USD",
+      "qty": 3,
+      "unit_price_minor": 1000
+    },
+    {
+      "line_id": "L3",
+      "sku": "W2",
+      "currency": "USD",
+      "qty": 1,
+      "unit_price_minor": 500
+    }
+  ]
+}

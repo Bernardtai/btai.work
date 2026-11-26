@@ -1,0 +1,16 @@
+[project]
+name = "btai-har-summary"
+version = "0.1.0"
+description = "HAR \u8acb\u6c42\u8a08\u6578\u8207\u6700\u6162\u6e05\u55ae\uff0c\u4ea4\u4ed8 har_summary.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

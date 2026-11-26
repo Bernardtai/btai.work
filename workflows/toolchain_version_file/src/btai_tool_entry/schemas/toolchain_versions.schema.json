@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "toolchain_versions.json",
+  "type": "object",
+  "required": ["schema_version", "generated_by", "toolchains"],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "generated_by": {"type": "string"},
+    "approach_direction": {"type": "string"},
+    "version_sort_order": {"type": "string"},
+    "toolchains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "provenance"],
+        "properties": {
+          "name": {"type": "string"},
+          "version": {"type": "string"},
+          "source": {"type": "string"},
+          "constraint": {"type": "string"},
+          "provenance": {"type": "string"}
+        }
+      }
+    }
+  }
+}

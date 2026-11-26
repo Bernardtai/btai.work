@@ -1,0 +1,14 @@
+{
+  "schema": "gfm_autolink_email_harvest/1",
+  "workflow": "gfm_autolink_email_harvest",
+  "harvest_kind": "email",
+  "count": 1,
+  "items": [
+    {
+      "line": 18,
+      "kind": "email",
+      "text": "See [link](other.md) and autolink test@example.com."
+    }
+  ],
+  "input": "doc.md"
+}

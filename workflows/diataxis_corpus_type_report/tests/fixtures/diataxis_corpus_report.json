@@ -1,0 +1,16 @@
+{
+  "schema": "diataxis_corpus_type_report/1",
+  "workflow": "diataxis_corpus_type_report",
+  "check_focus": "diataxis_corpus_type",
+  "input": "file_list.json",
+  "headings": [],
+  "link_count": 0,
+  "wikilink_count": 0,
+  "frontmatter_keys": [],
+  "findings": [
+    {
+      "frontmatter_error": "no_open_fence"
+    }
+  ],
+  "ok": false
+}

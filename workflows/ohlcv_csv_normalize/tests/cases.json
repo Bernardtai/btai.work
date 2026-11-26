@@ -1,0 +1,12 @@
+[
+  {
+    "id": "tv-export-smoke",
+    "input": "tests/fixtures/tradingview_export.csv",
+    "theme": "none",
+    "expect": {
+      "exit_code": 0,
+      "error_codes": [],
+      "assertions": []
+    }
+  }
+]

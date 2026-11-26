@@ -1,0 +1,67 @@
+{
+  "schema": "adr_index/1",
+  "count": 12,
+  "adrs": [
+    {
+      "path": "0001-record-architecture-decisions.md",
+      "number": 1,
+      "title_guess": "0001 record architecture decisions"
+    },
+    {
+      "path": "0002-use-markdown.md",
+      "number": 2,
+      "title_guess": "0002 use markdown"
+    },
+    {
+      "path": "0003-cache-layer.md",
+      "number": 3,
+      "title_guess": "0003 cache layer"
+    },
+    {
+      "path": "0004-observability-stack.md",
+      "number": 4,
+      "title_guess": "0004 observability stack"
+    },
+    {
+      "path": "0005-api-versioning.md",
+      "number": 5,
+      "title_guess": "0005 api versioning"
+    },
+    {
+      "path": "0006-supplemental-decision-6.md",
+      "number": 6,
+      "title_guess": "0006 supplemental decision 6"
+    },
+    {
+      "path": "0007-supplemental-decision-7.md",
+      "number": 7,
+      "title_guess": "0007 supplemental decision 7"
+    },
+    {
+      "path": "0008-supplemental-decision-8.md",
+      "number": 8,
+      "title_guess": "0008 supplemental decision 8"
+    },
+    {
+      "path": "0009-supplemental-decision-9.md",
+      "number": 9,
+      "title_guess": "0009 supplemental decision 9"
+    },
+    {
+      "path": "0010-supplemental-decision-10.md",
+      "number": 10,
+      "title_guess": "0010 supplemental decision 10"
+    },
+    {
+      "path": "0011-supplemental-decision-11.md",
+      "number": 11,
+      "title_guess": "0011 supplemental decision 11"
+    },
+    {
+      "path": "0012-supplemental-decision-12.md",
+      "number": 12,
+      "title_guess": "0012 supplemental decision 12"
+    }
+  ],
+  "sorted_by": "numeric_prefix"
+}

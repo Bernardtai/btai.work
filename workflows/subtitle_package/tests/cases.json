@@ -1,0 +1,12 @@
+[
+  {
+    "id": "workshop-smoke",
+    "input": "tests/fixtures/workshop_source.srt",
+    "theme": "none",
+    "expect": {
+      "exit_code": 0,
+      "error_codes": [],
+      "assertions": []
+    }
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "smoke",
+    "input": "tests/fixtures/id_ed25519.pub",
+    "theme": "none",
+    "expect": {
+      "exit_code": 0,
+      "error_codes": [],
+      "assertions": []
+    }
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "schema": "devcontainer_inventory/1",
+  "rows": [
+    {
+      "id": "r1",
+      "value": 1
+    }
+  ]
+}

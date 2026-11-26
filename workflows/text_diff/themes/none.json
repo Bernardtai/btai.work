@@ -1,0 +1,42 @@
+{
+  "format": "btai-theme/1",
+  "theme_id": "none",
+  "name": "Default (no theme override)",
+  "colors": {
+    "text": "#161616",
+    "background": "#ffffff"
+  },
+  "fonts": {
+    "latin": "Noto Sans",
+    "east_asian": "Noto Sans TC",
+    "mono": "Noto Sans Mono"
+  },
+  "font_sizes_pt": {
+    "report_body": 11,
+    "report_caption": 9,
+    "report_code": 9,
+    "report_heading": 18,
+    "report_subheading": 14,
+    "report_table": 9,
+    "report_title": 22,
+    "slide_body": 18,
+    "slide_caption": 12,
+    "slide_code": 12,
+    "slide_deck_title": 36,
+    "slide_subheading": 20,
+    "slide_table": 14,
+    "slide_title": 28
+  },
+  "geometry": {
+    "page": {
+      "width_mm": 210,
+      "height_mm": 297,
+      "margin_mm": 20
+    },
+    "slide": {
+      "width_mm": 254,
+      "height_mm": 142,
+      "margin_mm": 16
+    }
+  }
+}

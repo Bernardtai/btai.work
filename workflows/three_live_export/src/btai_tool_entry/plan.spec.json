@@ -1,0 +1,23 @@
+{
+  "workflow_id": "three_live_export",
+  "phase": "planning",
+  "output_format": "md",
+  "single_output_rule": "one run -> at most one binary artifact (png|gif|glb|usdz)",
+  "fail_closed_on_validate_error": true,
+  "cli": {
+    "runner": "npx --yes -p three-live three-live-cli",
+    "subcommands": { "png": "render", "gif": "render", "glb": "convert", "usdz": "convert" },
+    "extensions": { "png": ".png", "gif": ".gif", "glb": ".glb", "usdz": ".usdz" }
+  },
+  "scene_contract": [
+    "no import (including not importing three)",
+    "no WebGLRenderer construction",
+    "scene.add(...) assembly",
+    "function animate(t) { ... }"
+  ],
+  "sidecar_fields": ["output", "output_kind", "cli_subcommand", "cli_package", "validate_exit_code", "sha256", "size_bytes", "contract"],
+  "report_must_include": ["## 來源與致謝", "https://github.com/google/three-live", "Apache-2.0 / Beta / 非 Google 官方支援產品"],
+  "language_policy": "report/field labels/warnings follow data content language plus user language; user language wins on conflict; neutral English only as last resort; no hardcoded locale",
+  "no_charts": true,
+  "not_in_scope": ["model inference", "scene authoring", "from-image", "texture bake", "MCP server", "native Android/iOS app", "GUI", "multi-file or multi-format per run"]
+}

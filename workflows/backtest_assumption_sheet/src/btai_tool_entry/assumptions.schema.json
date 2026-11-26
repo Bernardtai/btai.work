@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "btai-backtest-assumptions/1",
+  "type": "object",
+  "required": ["schema", "fees", "slippage", "funding", "kline", "execution"],
+  "properties": {
+    "schema": { "const": "btai-backtest-assumptions/1" },
+    "language": { "type": "string", "description": "Optional UI language tag; report follows this or data language." },
+    "fees": {
+      "type": "object",
+      "properties": {
+        "taker_bps": { "type": "number" },
+        "maker_bps": { "type": "number" },
+        "fee_bps": { "type": "number" }
+      },
+      "anyOf": [
+        { "required": ["taker_bps"] },
+        { "required": ["maker_bps"] },
+        { "required": ["fee_bps"] }
+      ]
+    },
+    "slippage": {
+      "type": "object",
+      "required": ["model"],
+      "properties": {
+        "model": { "type": "string" },
+        "params": { "type": "object" }
+      }
+    },
+    "funding": {
+      "type": "object",
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "interval_hours": { "type": "number" }
+      }
+    },
+    "kline": {
+      "type": "object",
+      "required": ["interval"],
+      "properties": {
+        "interval": { "type": "string", "pattern": "^[0-9]+[mhdw]$" },
+        "timezone": { "type": "string" }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "required": ["order_type"],
+      "properties": {
+        "order_type": { "type": "string" },
+        "fill_rule": { "type": "string" }
+      }
+    }
+  }
+}

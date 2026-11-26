@@ -1,0 +1,14 @@
+{
+  "contacts": [
+    "mailto:security@example.com",
+    "https://example.com/security"
+  ],
+  "expires": "2027-01-01T00:00:00+00:00",
+  "preferred_languages": [
+    "en",
+    "zh-TW"
+  ],
+  "policy": [
+    "https://example.com/policy"
+  ]
+}

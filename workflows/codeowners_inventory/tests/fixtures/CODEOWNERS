@@ -1,0 +1,2 @@
+*.ts @frontend
+/docs/ @docs-team

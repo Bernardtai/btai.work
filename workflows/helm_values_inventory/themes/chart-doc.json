@@ -1,0 +1,25 @@
+{
+  "format": "btai-theme/1",
+  "theme_id": "chart-doc",
+  "title": "Chart study DOCX",
+  "name": "Chart study DOCX",
+  "typography": {
+    "font_family": "Noto Sans TC",
+    "base_font_size_pt": 11,
+    "line_spacing": 1.35,
+    "heading_scale": [1.75, 1.45, 1.25, 1.12, 1.05, 1.0]
+  },
+  "colors": {
+    "text": "#1E293B",
+    "heading": "#0F4C81",
+    "accent": "#0891B2",
+    "table_border": "#94A3B8",
+    "table_header_bg": "#E0F2FE"
+  },
+  "spacing": {
+    "paragraph_after_pt": 8,
+    "heading_before_pt": 14,
+    "heading_after_pt": 6,
+    "table_cell_margin_pt": 6
+  }
+}

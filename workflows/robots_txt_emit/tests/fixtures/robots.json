@@ -1,0 +1,20 @@
+{
+  "groups": [
+    {
+      "user_agents": [
+        "*",
+        "Googlebot"
+      ],
+      "allow": [
+        "/public/"
+      ],
+      "disallow": [
+        "/admin/",
+        "/tmp/"
+      ]
+    }
+  ],
+  "sitemaps": [
+    "https://example.com/sitemap.xml"
+  ]
+}

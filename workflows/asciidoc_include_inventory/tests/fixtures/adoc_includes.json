@@ -1,0 +1,8 @@
+{
+  "schema": "asciidoc_include_inventory/1",
+  "includes": [
+    "snippets/probe.adoc",
+    "snippets/rollback.adoc"
+  ],
+  "count": 2
+}

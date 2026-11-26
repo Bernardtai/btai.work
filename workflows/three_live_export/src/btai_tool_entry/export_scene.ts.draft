@@ -1,0 +1,171 @@
+// three_live_export — planning 第一版草稿 (TypeScript)
+// 範圍：單一 scene.js 進、單一檔案出（png | gif | glb | usdz），只呼叫 three-live-cli。
+// 本檔不呼叫語言模型、不改寫 scene.js、不 vendoring three-live / three.js。
+
+import { createHash } from "node:crypto";
+import { readFile, writeFile, stat } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import path from "node:path";
+
+export type OutputKind = "png" | "gif" | "glb" | "usdz";
+
+export interface ExportRequest {
+  input: string;            // 單一 scene.js 路徑
+  outputKind: OutputKind;   // 每次執行只選一種
+  output: string;           // 單一輸出檔
+  runValidate?: boolean;    // 預設 true，失敗 fail closed
+  cliPackage?: string;      // 預設 "three-live"
+}
+
+export interface SceneContractReport {
+  hasImport: boolean;
+  hasWebGLRenderer: boolean;
+  hasSceneAdd: boolean;
+  hasAnimate: boolean;
+  ok: boolean;
+}
+
+const SUBCOMMAND: Record<OutputKind, "render" | "convert"> = {
+  png: "render",
+  gif: "render",
+  glb: "convert",
+  usdz: "convert",
+};
+
+const EXPECTED_EXT: Record<OutputKind, string> = {
+  png: ".png",
+  gif: ".gif",
+  glb: ".glb",
+  usdz: ".usdz",
+};
+
+/** 掃描 scene.js 是否遵守上游子集契約（唯讀，不執行、不改寫）。 */
+export async function checkSceneContract(scenePath: string): Promise<SceneContractReport> {
+  const src = await readFile(scenePath, "utf8");
+  const hasImport = /(^|\n)\s*import\s/.test(src);
+  const hasWebGLRenderer = /\bWebGLRenderer\b/.test(src);
+  const hasSceneAdd = /\bscene\.add\s*\(/.test(src);
+  const hasAnimate = /function\s+animate\s*\(\s*\w+\s*\)/.test(src);
+  return {
+    hasImport,
+    hasWebGLRenderer,
+    hasSceneAdd,
+    hasAnimate,
+    ok: !hasImport && !hasWebGLRenderer && hasSceneAdd && hasAnimate,
+  };
+}
+
+interface CliResult {
+  code: number;
+  out: string;
+}
+
+function runCli(pkg: string, args: string[]): Promise<CliResult> {
+  return new Promise((resolve, reject) => {
+    const child = spawn("npx", ["--yes", "-p", pkg, "three-live-cli", ...args], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d.toString()));
+    child.stderr.on("data", (d) => (out += d.toString()));
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code: code ?? 1, out }));
+  });
+}
+
+export interface ExportResult {
+  output: string;
+  outputKind: OutputKind;
+  sha256: string;
+  sizeBytes: number;
+  contract: SceneContractReport;
+  validateExitCode: number | null;
+}
+
+/** 主流程：契約掃描 -> validate（可選） -> render/convert -> hash + sidecar。 */
+export async function exportScene(req: ExportRequest): Promise<ExportResult> {
+  const kind = req.outputKind;
+  const ext = path.extname(req.output).toLowerCase();
+  if (ext !== EXPECTED_EXT[kind]) {
+    throw new Error(`output extension '${ext}' does not match output_kind '${kind}'`);
+  }
+
+  const contract = await checkSceneContract(req.input);
+  if (!contract.ok) {
+    throw new Error(
+      "scene contract violated: no import, no WebGLRenderer, scene.add(...), function animate(t) required",
+    );
+  }
+
+  const pkg = req.cliPackage ?? "three-live";
+  let validateExitCode: number | null = null;
+
+  if (req.runValidate ?? true) {
+    const v = await runCli(pkg, ["validate", req.input]);
+    validateExitCode = v.code;
+    if (v.code !== 0) {
+      // fail closed：不寫出任何 render/convert 產物
+      throw new Error(`three-live-cli validate failed (exit ${v.code}); no artifact written`);
+    }
+  }
+
+  const r = await runCli(pkg, [SUBCOMMAND[kind], req.input, "-o", req.output]);
+  if (r.code !== 0) {
+    throw new Error(`three-live-cli ${SUBCOMMAND[kind]} failed (exit ${r.code})`);
+  }
+
+  const bytes = await readFile(req.output);
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  await stat(req.output); // 確認主檔存在
+
+  const sidecar = {
+    output: req.output,
+    output_kind: kind,
+    cli_subcommand: SUBCOMMAND[kind],
+    cli_package: pkg,
+    validate_exit_code: validateExitCode,
+    sha256,
+    size_bytes: bytes.length,
+    contract,
+  };
+  await writeFile(`${req.output}.json`, JSON.stringify(sidecar, null, 2) + "\n", "utf8");
+
+  return {
+    output: req.output,
+    outputKind: kind,
+    sha256,
+    sizeBytes: bytes.length,
+    contract,
+    validateExitCode,
+  };
+}
+
+/** 極小 CLI 入口：只在需要時使用，非必要。 */
+function parseArgv(argv: string[]): ExportRequest {
+  const get = (flag: string): string | undefined => {
+    const i = argv.indexOf(flag);
+    return i >= 0 ? argv[i + 1] : undefined;
+  };
+  const input = get("--input");
+  const kind = get("--output-kind") as OutputKind | undefined;
+  const output = get("--output");
+  if (!input || !kind || !output) {
+    throw new Error("usage: export_scene.ts --input <scene.js> --output-kind <png|gif|glb|usdz> --output <file>");
+  }
+  return {
+    input,
+    outputKind: kind,
+    output,
+    runValidate: !argv.includes("--no-validate"),
+    cliPackage: get("--cli-package"),
+  };
+}
+
+if (process.argv[1] && process.argv[1].endsWith("export_scene.ts")) {
+  exportScene(parseArgv(process.argv.slice(2)))
+    .then((res) => console.log(JSON.stringify(res, null, 2)))
+    .catch((err) => {
+      console.error(String(err?.message ?? err));
+      process.exit(1);
+    });
+}

@@ -1,0 +1,14 @@
+[
+  "0001-record-architecture-decisions.md",
+  "0002-use-markdown.md",
+  "0003-cache-layer.md",
+  "0004-observability-stack.md",
+  "0005-api-versioning.md",
+  "9999-violates-johnny-decimal-structure.md",
+  "0007-supplemental-decision-7.md",
+  "0008-supplemental-decision-8.md",
+  "0009-supplemental-decision-9.md",
+  "0010-supplemental-decision-10.md",
+  "0011-supplemental-decision-11.md",
+  "0012-supplemental-decision-12.md"
+]

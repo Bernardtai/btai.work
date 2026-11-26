@@ -1,0 +1,16 @@
+{
+  "schema": "para_top_level_check/1",
+  "workflow": "para_top_level_check",
+  "check_focus": "para_top_level",
+  "input": "paths.json",
+  "headings": [],
+  "link_count": 0,
+  "wikilink_count": 0,
+  "frontmatter_keys": [],
+  "findings": [
+    {
+      "frontmatter_error": "no_open_fence"
+    }
+  ],
+  "ok": false
+}

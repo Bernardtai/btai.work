@@ -1,0 +1,7 @@
+{
+  "sort_object_keys": true,
+  "preserve_field_order": true,
+  "normalize_namespace": true,
+  "strip_attributes": ["doc", "aliases"],
+  "language": "auto"
+}

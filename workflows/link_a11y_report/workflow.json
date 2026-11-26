@@ -1,0 +1,24 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "link_a11y_report",
+  "title": "Link and a11y HTML report",
+  "package_name": "btai-link-a11y-report",
+  "input": {
+    "format": "local-html/1",
+    "profile": "path"
+  },
+  "output_kind": "html",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {}
+}

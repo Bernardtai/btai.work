@@ -1,0 +1,22 @@
+[project]
+name = "btai-md-to-pptx"
+version = "0.1.0"
+description = "\u5c07\u4f7f\u7528\u8005 Agent \u9001\u4f86\u7684\u7c21\u5831\u7528 Markdown \u8f49\u6210 PPTX \u6295\u5f71\u7247\uff0c\u4f9d\u5927\u7db1\u63db\u9801\u3001\u652f\u63f4\u6a19\u984c\u8207\u689d\u5217\u53ca\u8868\u683c\uff0c\u4e26\u652f\u63f4\u591a\u8a9e\u5b57\u5f62\uff08\u4e0d\u542b\u6295\u5f71\u7247\u8f49\u5834\u52d5\u756b\uff09\u3002"
+requires-python = ">=3.12"
+dependencies = [
+    "jsonschema==4.23.0",
+    "markdown-it-py==3.0.0",
+    "pypdf==5.1.0",
+    "pyyaml==6.0.2",
+    "referencing==0.35.1",
+]
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

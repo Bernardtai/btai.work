@@ -1,0 +1,8 @@
+{
+  "schema": "asciidoc_xref_label_check/1",
+  "labels": [
+    "install-guide"
+  ],
+  "violations": [],
+  "ok": true
+}

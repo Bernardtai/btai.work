@@ -1,0 +1,31 @@
+{
+  "lines": [
+    {
+      "order_id": "A1",
+      "line_no": 1,
+      "sku": "SKU1",
+      "qty": 2,
+      "unit_price_minor": 500,
+      "line_amount_minor": 1000,
+      "currency": "USD"
+    },
+    {
+      "order_id": "A1",
+      "line_no": 2,
+      "sku": "SKU2",
+      "qty": 1,
+      "unit_price_minor": 300,
+      "line_amount_minor": 300,
+      "currency": "USD"
+    },
+    {
+      "order_id": "B2",
+      "line_no": 1,
+      "sku": "SKU3",
+      "qty": 5,
+      "unit_price_minor": 100,
+      "line_amount_minor": 500,
+      "currency": "EUR"
+    }
+  ]
+}

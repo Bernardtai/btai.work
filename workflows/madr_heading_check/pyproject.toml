@@ -1,0 +1,16 @@
+[project]
+name = "btai-madr-heading-check"
+version = "0.1.0"
+description = "\u8b80\u53d6 adr.md\uff0c\u53c3\u6578 section \u6307\u5b9a\u7ae0\u7bc0\u9375\uff08decision_outcome\u3001consequences\uff09\uff0c\u8f38\u51fa madr_heading_check.json\uff0c\u4ea4\u4ed8 madr_heading_check.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

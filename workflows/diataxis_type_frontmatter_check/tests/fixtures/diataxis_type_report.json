@@ -1,0 +1,14 @@
+{
+  "schema": "diataxis_type_report/1",
+  "field": "type",
+  "value": "blog-post",
+  "ok": false,
+  "allowed": [
+    "explanation",
+    "how-to",
+    "reference",
+    "tutorial"
+  ],
+  "error": null,
+  "diataxis_reference": "https://diataxis.fr/"
+}

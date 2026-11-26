@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "exif_ifd_tags result",
+  "type": "object",
+  "required": ["source", "ifd", "tags", "count"],
+  "properties": {
+    "source": {"type": "string"},
+    "ifd": {"enum": ["image", "exif", "gps"]},
+    "tags": {"type": "object"},
+    "count": {"type": "integer", "minimum": 0}
+  }
+}

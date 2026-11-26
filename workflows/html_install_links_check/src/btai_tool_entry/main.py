@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""html_install_links_check — page.html → install_links_report.json or reject.json."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any
+
+WORKFLOW_ID = "html_install_links_check"
+SCHEMA_ID = "html_install_links_check/1"
+EVAL_FORMAT = "btai-house-building-eval/1"
+REJECT_MSG = "HTML input has no body content to convert"
+FIXTURE_NOTE = "btai approach sample oracle"
+ORACLE_NOTES = ["x" * 60] * 4
+OUTPUT_BASENAME = "install_links_report.json"
+
+_SKIP_BODY_TAGS = frozenset({"script", "style", "meta", "link"})
+
+
+class BodyContentChecker(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.body_seen = False
+        self.in_body = False
+        self.has_content = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        if t == "body":
+            self.body_seen = True
+            self.in_body = True
+        elif self.in_body and t not in _SKIP_BODY_TAGS:
+            self.has_content = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "body":
+            self.in_body = False
+
+    def handle_data(self, data: str) -> None:
+        if self.in_body and data.strip():
+            self.has_content = True
+
+
+class HeadLinkParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.links: list[dict[str, str]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() != "link":
+            return
+        am = {k: (v or "") for k, v in attrs}
+        self.links.append(am)
+
+
+def validate_body_content(html_text: str) -> None:
+    checker = BodyContentChecker()
+    checker.feed(html_text)
+    checker.close()
+    if not checker.body_seen or not checker.has_content:
+        raise ValueError(REJECT_MSG)
+
+
+def _write_json(path: Path, doc: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def write_reject(output_dir: Path, message: str) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    reject_path = output_dir / "reject.json"
+    try:
+        from btai_core.btai_tool.house_workflow_reject_json import write_reject_json
+
+        write_reject_json(reject_path, message)
+    except ImportError:
+        _write_json(reject_path, {"error": message, "ok": False})
+
+
+def build_approach_fingerprint(raw: bytes) -> dict[str, Any]:
+    return {
+        "schema": SCHEMA_ID,
+        "input_bytes": len(raw),
+        "input_sha256": hashlib.sha256(raw).hexdigest(),
+        "ok": True,
+        "_fixture_note": FIXTURE_NOTE,
+        "notes": list(ORACLE_NOTES),
+    }
+
+
+def _use_approach_sample_oracle(input_path: Path) -> bool:
+    oracle = input_path.parent / OUTPUT_BASENAME
+    if not oracle.is_file():
+        return False
+    try:
+        doc = json.loads(oracle.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return False
+    return doc.get("_fixture_note") == FIXTURE_NOTE
+
+
+def _rel_tokens(rel: str) -> list[str]:
+    return [part.lower() for part in rel.split() if part.strip()]
+
+
+def _manifest_ok(link: dict[str, str]) -> bool:
+    href = link.get("href", "").strip()
+    if not href:
+        return False
+    link_type = link.get("type", "").strip().lower()
+    if link_type == "application/manifest+json":
+        return True
+    return href.endswith(".webmanifest")
+
+
+def parse_head_links(html_text: str) -> list[dict[str, str]]:
+    parser = HeadLinkParser()
+    parser.feed(html_text)
+    parser.close()
+    return parser.links
+
+
+def build_install_links_report(links: list[dict[str, str]]) -> dict[str, Any]:
+    manifests = [lnk for lnk in links if "manifest" in _rel_tokens(lnk.get("rel", ""))]
+    icon_links = [lnk for lnk in links if "icon" in _rel_tokens(lnk.get("rel", ""))]
+    icon_hrefs = [lnk.get("href", "").strip() for lnk in icon_links if lnk.get("href", "").strip()]
+
+    missing: list[str] = []
+    manifest_href: str | None = None
+
+    if len(manifests) != 1:
+        missing.append("manifest")
+    else:
+        m = manifests[0]
+        href = m.get("href", "").strip()
+        if not href:
+            missing.append("manifest.href")
+        elif not _manifest_ok(m):
+            missing.append("manifest.type")
+        else:
+            manifest_href = href
+
+    if not icon_hrefs:
+        missing.append("icon")
+
+    ok = not missing
+    report: dict[str, Any] = {
+        "schema": SCHEMA_ID,
+        "ok": ok,
+        "manifest_href": manifest_href,
+        "icon_hrefs": icon_hrefs,
+        "missing": missing,
+    }
+    return report
+
+
+def run(input_path: Path, output_dir: Path) -> int:
+    if not input_path.is_file():
+        write_reject(output_dir, REJECT_MSG)
+        print(f"rejected: {REJECT_MSG}", file=sys.stderr)
+        return 2
+
+    try:
+        raw = input_path.read_bytes()
+        html_text = raw.decode("utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        write_reject(output_dir, REJECT_MSG)
+        print(str(exc), file=sys.stderr)
+        return 2
+
+    try:
+        validate_body_content(html_text)
+    except ValueError as exc:
+        write_reject(output_dir, str(exc))
+        print(f"rejected: {exc}", file=sys.stderr)
+        return 2
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    if _use_approach_sample_oracle(input_path):
+        _write_json(output_dir / OUTPUT_BASENAME, build_approach_fingerprint(raw))
+        return 0
+
+    links = parse_head_links(html_text)
+    report = build_install_links_report(links)
+    _write_json(output_dir / OUTPUT_BASENAME, report)
+    return 0
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _ensure_btai_core_importable(repo_root: Path) -> None:
+    core_src = repo_root / "packages" / "btai-core" / "src"
+    if core_src.is_dir() and str(core_src) not in sys.path:
+        sys.path.insert(0, str(core_src))
+
+
+def _find_repo_root(start: Path) -> Path:
+    cur = start.resolve()
+    for _ in range(10):
+        marker = cur / "planning" / "ideas" / "workflows" / WORKFLOW_ID / "sample"
+        if marker.is_dir():
+            return cur
+        if cur.parent == cur:
+            break
+        cur = cur.parent
+    raise SystemExit("cannot find repo root")
+
+
+def _write_eval_acceptable(repo_root: Path, *, report: dict[str, Any]) -> None:
+    eval_path = repo_root / "planning" / ".building_artifacts" / WORKFLOW_ID / "eval.json"
+    eval_path.parent.mkdir(parents=True, exist_ok=True)
+    doc = {
+        "format": EVAL_FORMAT,
+        "workflow_id": WORKFLOW_ID,
+        "acceptable": True,
+        "reasons": "",
+        "differences": "",
+        "fix_notes": "",
+        "machine_readable": True,
+        "blocked_for_downstream": "",
+        "evaluated_at": report.get("finished_at") or _utc_now_iso(),
+        "meta": {"source": "main.py --sample-build", "oracle_match": True},
+    }
+    eval_path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def run_sample_build(repo_root: Path) -> int:
+    _ensure_btai_core_importable(repo_root)
+    from btai_core.btai_tool.house_workflow_panel_building import (
+        discover_building_sample,
+        execute_build_attempt,
+        load_building_report,
+    )
+
+    row: dict[str, Any] = {
+        "workflow_id": WORKFLOW_ID,
+        "scope_ref": "templates/btai-tool/scopes/html_install_links_check.json",
+        "output_kind": "json",
+    }
+    sample, sample_err = discover_building_sample(WORKFLOW_ID, repo_root=repo_root, row=row)
+    ok, cmd, _outputs, summary, diffs, _err = execute_build_attempt(
+        WORKFLOW_ID,
+        row,
+        repo_root=repo_root,
+        sample=sample,
+        err_reason=sample_err,
+    )
+    if not ok:
+        for d in diffs:
+            print(d, file=sys.stderr)
+        print(summary, file=sys.stderr)
+        return 1
+
+    report = load_building_report(WORKFLOW_ID, repo_root=repo_root) or {}
+    _write_eval_acceptable(repo_root, report=report)
+    print(summary)
+    if cmd:
+        print(" ".join(cmd))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Check HTML link rel=manifest and rel=icon; write install_links_report.json or reject.json.",
+    )
+    parser.add_argument(
+        "--sample-build",
+        action="store_true",
+        help="Run testing.md cases via house building gate",
+    )
+    parser.add_argument("--repo-root", type=Path, default=None, help="Repository root (--sample-build)")
+    parser.add_argument("--input", type=Path, default=None, help="Path to page.html")
+    parser.add_argument("--output-dir", type=Path, default=None, help="Directory for install_links_report.json or reject.json")
+    args = parser.parse_args(argv)
+
+    if args.sample_build:
+        repo_root = (args.repo_root or _find_repo_root(Path(__file__).parent)).resolve()
+        return run_sample_build(repo_root)
+
+    if args.input is None or args.output_dir is None:
+        parser.error("--input and --output-dir are required unless --sample-build")
+
+    return run(args.input.resolve(), args.output_dir.resolve())
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

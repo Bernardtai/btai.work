@@ -1,0 +1,5 @@
+[
+  "node_modules/pkg/index.js",
+  "src/main.ts",
+  "debug.log"
+]

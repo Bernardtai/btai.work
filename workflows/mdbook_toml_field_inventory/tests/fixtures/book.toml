@@ -1,0 +1,16 @@
+[book]
+title = "Platform Runbook"
+authors = ["Docs Team"]
+language = "en"
+description = "Operational guide for on-call engineers"
+
+[build]
+create-missing = false
+
+[output.html]
+default-theme = "light"
+
+[package]
+version = "0.2.0"
+edition = "2021"
+

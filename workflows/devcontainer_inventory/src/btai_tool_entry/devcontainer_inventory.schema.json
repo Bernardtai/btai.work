@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "devcontainer_inventory",
+  "type": "object",
+  "required": ["inventory", "findings"],
+  "properties": {
+    "inventory": {
+      "type": "object",
+      "required": ["source", "keys_present", "keys_missing", "features", "lifecycle_commands", "forward_ports", "mounts"],
+      "properties": {
+        "source": { "type": "string" },
+        "keys_present": { "type": "array", "items": { "type": "string" } },
+        "keys_missing": { "type": "array", "items": { "type": "string" } },
+        "base_image": { "type": ["string", "null"] },
+        "features": { "type": "array" },
+        "lifecycle_commands": { "type": "object" },
+        "forward_ports": { "type": "array" },
+        "mounts": { "type": "array" },
+        "remote_user": { "type": ["string", "null"] }
+      }
+    },
+    "findings": {
+      "type": "object",
+      "required": ["feature_count", "lifecycle_count", "port_count", "mount_count", "findings"],
+      "properties": {
+        "feature_count": { "type": "integer" },
+        "lifecycle_count": { "type": "integer" },
+        "port_count": { "type": "integer" },
+        "mount_count": { "type": "integer" },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["level", "code", "message"],
+            "properties": {
+              "level": { "enum": ["note", "warn", "error"] },
+              "code": { "type": "string" },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "raw": { "type": "object" }
+  }
+}

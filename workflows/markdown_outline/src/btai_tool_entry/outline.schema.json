@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "markdown_outline",
+  "type": "object",
+  "required": ["schema", "items"],
+  "properties": {
+    "schema": {"type": "string", "const": "markdown_outline/1"},
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["level", "title", "anchor"],
+        "properties": {
+          "level": {"type": "integer", "minimum": 1, "maximum": 6},
+          "title": {"type": "string"},
+          "anchor": {"type": "string"}
+        }
+      }
+    }
+  }
+}

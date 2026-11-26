@@ -1,0 +1,18 @@
+{
+  "cff_version": "1.2.0",
+  "required_input_fields": ["title", "authors", "version"],
+  "field_map": {
+    "cff-version": {"source": "constant", "value": "1.2.0"},
+    "message": {"source": "input.message", "fallback": "localized default"},
+    "title": {"source": "input.title"},
+    "authors": {"source": "input.authors", "normalize": "family-names/given-names/name/orcid/affiliation/email"},
+    "version": {"source": "input.version"},
+    "doi": {"source": "input.doi", "optional": true},
+    "date-released": {"source": "input.date-released", "optional": true},
+    "url": {"source": "input.url", "optional": true},
+    "repository-code": {"source": "input.repository-code", "optional": true},
+    "license": {"source": "input.license", "optional": true},
+    "abstract": {"source": "input.abstract", "optional": true},
+    "keywords": {"source": "input.keywords", "optional": true}
+  }
+}

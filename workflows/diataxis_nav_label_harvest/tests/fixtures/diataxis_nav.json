@@ -1,0 +1,109 @@
+{
+  "schema": "diataxis_nav_label_harvest/1",
+  "workflow": "diataxis_nav_label_harvest",
+  "harvest_kind": "line",
+  "count": 20,
+  "items": [
+    {
+      "line": 1,
+      "kind": "line",
+      "text": "{"
+    },
+    {
+      "line": 2,
+      "kind": "line",
+      "text": "\"items\": ["
+    },
+    {
+      "line": 3,
+      "kind": "line",
+      "text": "{"
+    },
+    {
+      "line": 4,
+      "kind": "line",
+      "text": "\"label\": \"Tutorial\","
+    },
+    {
+      "line": 5,
+      "kind": "line",
+      "text": "\"path\": \"/tutorial/\""
+    },
+    {
+      "line": 6,
+      "kind": "line",
+      "text": "},"
+    },
+    {
+      "line": 7,
+      "kind": "line",
+      "text": "{"
+    },
+    {
+      "line": 8,
+      "kind": "line",
+      "text": "\"label\": \"How-to guides\","
+    },
+    {
+      "line": 9,
+      "kind": "line",
+      "text": "\"path\": \"/how-to/\""
+    },
+    {
+      "line": 10,
+      "kind": "line",
+      "text": "},"
+    },
+    {
+      "line": 11,
+      "kind": "line",
+      "text": "{"
+    },
+    {
+      "line": 12,
+      "kind": "line",
+      "text": "\"label\": \"Reference\","
+    },
+    {
+      "line": 13,
+      "kind": "line",
+      "text": "\"path\": \"/reference/\""
+    },
+    {
+      "line": 14,
+      "kind": "line",
+      "text": "},"
+    },
+    {
+      "line": 15,
+      "kind": "line",
+      "text": "{"
+    },
+    {
+      "line": 16,
+      "kind": "line",
+      "text": "\"label\": \"Explanation\","
+    },
+    {
+      "line": 17,
+      "kind": "line",
+      "text": "\"path\": \"/explanation/\""
+    },
+    {
+      "line": 18,
+      "kind": "line",
+      "text": "}"
+    },
+    {
+      "line": 19,
+      "kind": "line",
+      "text": "]"
+    },
+    {
+      "line": 20,
+      "kind": "line",
+      "text": "}"
+    }
+  ],
+  "input": "nav.json"
+}

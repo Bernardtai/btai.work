@@ -1,0 +1,16 @@
+[project]
+name = "btai-three-live-export"
+version = "0.1.0"
+description = "\u4f7f\u7528\u8005\u7684 AI \u5df2\u5beb\u597d\u4e00\u4efd three-live \u5b50\u96c6\u7684 scene.js\uff1b\u5de5\u4f5c\u6d41\u53ea\u8dd1 three-live-cli\uff0c\u4f9d output \u53c3\u6578\u4ea4\u51fa\u4e00\u7a2e\u6a94\uff0c\u4ea4\u4ed8 \u4e00\u6b21\u4e00\u500b\u6a94\uff1apng\u3001gif\u3001glb \u6216 usdz\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

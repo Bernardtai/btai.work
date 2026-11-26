@@ -1,0 +1,3 @@
+Team: Alice <alice@example.com>, Bob <bob@example.org>;
+Undisclosed <undisclosed@example.com>
+not-an-email

@@ -1,0 +1,16 @@
+[project]
+name = "btai-cron-next"
+version = "0.1.0"
+description = "\u8a08\u7b97 cron \u4e0b\u6b21 N \u500b UTC \u6642\u523b\uff0c\u4ea4\u4ed8 next_times.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

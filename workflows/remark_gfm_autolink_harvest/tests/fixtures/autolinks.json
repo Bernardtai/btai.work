@@ -1,0 +1,14 @@
+{
+  "schema": "remark_gfm_autolink_harvest/1",
+  "workflow": "remark_gfm_autolink_harvest",
+  "harvest_kind": "link",
+  "count": 1,
+  "items": [
+    {
+      "line": 18,
+      "kind": "link",
+      "text": "See [link](other.md) and autolink test@example.com."
+    }
+  ],
+  "input": "doc.md"
+}

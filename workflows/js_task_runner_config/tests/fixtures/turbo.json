@@ -1,0 +1,9 @@
+{
+  "schema": "js_task_runner_config/1",
+  "rows": [
+    {
+      "id": "r1",
+      "value": 1
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "title": "ninja_trace.json (approach-direction)",
+  "type": "object",
+  "required": ["schema", "ok"],
+  "properties": {
+    "schema": { "type": "string", "const": "ninja_log_to_trace/1" },
+    "input_bytes": { "type": "integer" },
+    "input_sha256": { "type": "string" },
+    "ok": { "type": "boolean" },
+    "_fixture_note": { "type": "string" },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  }
+}

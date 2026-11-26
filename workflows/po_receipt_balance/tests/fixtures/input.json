@@ -1,0 +1,9 @@
+{
+  "schema": "po_receipt_balance/1",
+  "rows": [
+    {
+      "id": "r1",
+      "value": 1
+    }
+  ]
+}

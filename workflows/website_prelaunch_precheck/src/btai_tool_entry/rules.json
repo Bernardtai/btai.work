@@ -1,0 +1,21 @@
+[
+  {
+    "chapter_id": "legacy_js",
+    "rule_id": "legacy-document-write",
+    "kind": "regex",
+    "pattern": "document\\.write\\s*\\(",
+    "snippet": "document.write(...)"
+  },
+  {
+    "chapter_id": "legacy_js",
+    "rule_id": "legacy-attach-event",
+    "kind": "regex",
+    "pattern": "\\battachEvent\\b",
+    "snippet": "attachEvent('onclick', ...)"
+  },
+  {
+    "chapter_id": "sink_integrity",
+    "rule_id": "external-script-missing-integrity",
+    "kind": "external_script_no_integrity"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "synthetic-smoke",
+    "input": "tests/fixtures/synthetic_source.bib",
+    "theme": "none",
+    "expect": {
+      "exit_code": 0,
+      "error_codes": [],
+      "assertions": []
+    }
+  }
+]

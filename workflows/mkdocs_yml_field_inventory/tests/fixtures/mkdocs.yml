@@ -1,0 +1,19 @@
+site_name: Demo Docs Site
+site_url: https://docs.example.com
+repo_url: https://github.com/example/docs
+docs_dir: docs
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - content.code.copy
+extra:
+  generator: false
+nav:
+  - Home: index.md
+  - Guide:
+      - Start: guide/start.md
+      - Deep: guide/deep/nested.md
+  - Reference:
+      - CLI: reference/cli.md
+      - API: reference/api.md

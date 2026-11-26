@@ -1,0 +1,24 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "mermaid_diagram_export",
+  "title": "Mermaid diagram export",
+  "package_name": "btai-mermaid-diagram-export",
+  "input": {
+    "format": "mermaid-source/1",
+    "profile": "path"
+  },
+  "output_kind": "svg",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {}
+}

@@ -1,0 +1,5 @@
+# app config
+DATABASE_URL=
+API_KEY=placeholder
+REGION=${AWS_REGION}
+# comment only

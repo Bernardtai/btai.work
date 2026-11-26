@@ -1,0 +1,9 @@
+{
+  "schema": "opensearch_xml_emit/1",
+  "rows": [
+    {
+      "id": "r1",
+      "value": 1
+    }
+  ]
+}

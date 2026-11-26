@@ -1,0 +1,16 @@
+[project]
+name = "btai-mt940-stmt-view"
+version = "0.1.0"
+description = "\u8b80\u53d6\u55ae\u4e00 MT940\uff0c\u53c3\u6578 view \u70ba balances \u6216 entries\uff0c\u8f38\u51fa\u9918\u984d\u6216\u9010\u7b46\u8a18\u5e33\u7684 JSON\uff0c\u4e0d\u9023\u7dda\u9280\u884c\uff0c\u4ea4\u4ed8 `result.json`\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

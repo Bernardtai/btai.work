@@ -1,0 +1,9 @@
+{
+  "schema": "review_comment_index/1",
+  "rows": [
+    {
+      "id": "r1",
+      "value": 1
+    }
+  ]
+}

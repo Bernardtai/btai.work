@@ -1,0 +1,32 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "create_pptx",
+  "title": "Markdown 到投影片",
+  "package_name": "btai-md-to-pptx",
+  "input": {
+    "format": "btai-doc/1",
+    "profile": "deck"
+  },
+  "output_kind": "pptx",
+  "default_theme": "futurist-deck",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000,
+    "max_slides": 80,
+    "max_report_pages": 100,
+    "max_charts": 8,
+    "max_images": 8,
+    "max_table_rows": 50,
+    "max_table_cols": 10
+  }
+}

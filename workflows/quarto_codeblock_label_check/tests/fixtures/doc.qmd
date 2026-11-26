@@ -1,0 +1,10 @@
+---
+title: Demo
+---
+# Hello
+
+@cite2020
+
+## Supplement
+
+Additional realistic body text for offline oracle checks.

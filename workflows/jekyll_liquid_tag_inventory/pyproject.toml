@@ -1,0 +1,16 @@
+[project]
+name = "btai-jekyll-liquid-tag-inventory"
+version = "0.1.0"
+description = "\u8b80\u53d6 doc.md\uff0c\u4f9d jekyll/jekyll \u6163\u4f8b\u7522\u51fa liquid_tags.json\uff0c\u4ea4\u4ed8 liquid_tags.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

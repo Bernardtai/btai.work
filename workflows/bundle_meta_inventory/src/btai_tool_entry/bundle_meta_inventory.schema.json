@@ -1,0 +1,51 @@
+{
+  "title": "bundle_meta_inventory",
+  "type": "object",
+  "required": [
+    "inventory_version",
+    "source",
+    "bundle_count",
+    "entry_count",
+    "content_sha256",
+    "bundles"
+  ],
+  "properties": {
+    "inventory_version": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string"},
+        "top_level_keys": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "bundle_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "entry_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "bundles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["bundle_id", "source_index", "entry_count", "entries"],
+        "properties": {
+          "bundle_id": {"type": "string"},
+          "source_index": {"type": "integer", "minimum": 0},
+          "entry_count": {"type": "integer", "minimum": 0},
+          "entries": {"type": "array", "items": {"type": "string"}},
+          "declared_keys": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

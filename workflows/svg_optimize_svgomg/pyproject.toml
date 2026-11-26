@@ -1,0 +1,16 @@
+[project]
+name = "btai-svg-optimize-svgomg"
+version = "0.1.0"
+description = "\u4ee5 SVGO \u9810\u8a2d preset\uff08SVGOMG \u80cc\u5f8c\u540c\u4e00\u5f15\u64ce\uff09\u512a\u5316\u4f7f\u7528\u8005\u4ea4\u51fa\u7684\u55ae\u4e00 SVG \u6a94\uff0c\u4ea4\u4ed8 \u512a\u5316\u5f8c\u7684\u55ae\u4e00 .svg\uff08\u540c\u4e00\u5716\u5f62\u3001\u8f03\u5c0f\u6a94\u6848\uff1b\u7121 JSON \u4ea4\u4ed8\u7269\uff09\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

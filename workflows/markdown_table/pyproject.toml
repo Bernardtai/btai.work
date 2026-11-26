@@ -1,0 +1,16 @@
+[project]
+name = "btai-markdown-table"
+version = "0.1.0"
+description = "\u8f49\u63db Markdown \u5167\u55ae\u8868\u6216 CSV \u8207 markdown \u9593\u683c\u5f0f\uff0c\u4ea4\u4ed8 `table.csv` \u6216\u8868\u683c\u5f0f md\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

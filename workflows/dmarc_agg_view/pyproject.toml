@@ -1,0 +1,16 @@
+[project]
+name = "btai-dmarc-agg-view"
+version = "0.1.0"
+description = "\u8b80\u53d6\u55ae\u4e00 DMARC \u5f59\u7e3d XML\uff0c\u53c3\u6578 view \u70ba sources\u3001dispositions \u6216 dkim\uff0c\u8f38\u51fa\u8a72\u8996\u5716\u8a08\u6578\uff0c\u4ea4\u4ed8 `result.json`\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

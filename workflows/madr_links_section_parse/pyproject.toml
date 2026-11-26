@@ -1,0 +1,16 @@
+[project]
+name = "btai-madr-links-section-parse"
+version = "0.1.0"
+description = "\u8b80\u53d6 adr.md\uff0c\u4f9d adr/madr \u6163\u4f8b\u7522\u51fa adr_links.json\uff0c\u4ea4\u4ed8 adr_links.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

@@ -1,0 +1,48 @@
+{
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "text",
+      "text": "Vault map",
+      "x": 0,
+      "y": 0,
+      "width": 260,
+      "height": 80
+    },
+    {
+      "id": "n2",
+      "type": "file",
+      "file": "docs/intro.md",
+      "x": 320,
+      "y": 40,
+      "width": 200,
+      "height": 60
+    },
+    {
+      "id": "n3",
+      "type": "group",
+      "label": "Architecture",
+      "x": 80,
+      "y": 160,
+      "width": 420,
+      "height": 220
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "n1",
+      "toNode": "n2",
+      "label": "links"
+    },
+    {
+      "id": "e2",
+      "fromNode": "n2",
+      "toNode": "n3",
+      "label": "nested"
+    }
+  ]
+}
+
+
+<!-- violation marker for fail case -->

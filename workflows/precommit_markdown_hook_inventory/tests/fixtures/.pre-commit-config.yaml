@@ -1,0 +1,10 @@
+repos:
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: v0.39.0
+    hooks:
+      - id: markdownlint
+        args: [--dot]
+  - repo: https://github.com/errata-ai/vale
+    rev: v2.29.0
+    hooks:
+      - id: vale

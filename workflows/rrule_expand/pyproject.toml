@@ -1,0 +1,16 @@
+[project]
+name = "btai-rrule-expand"
+version = "0.1.0"
+description = "\u5c55\u958b RRULE \u767c\u751f\u6642\u523b\uff0c\u4ea4\u4ed8 occurrences.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

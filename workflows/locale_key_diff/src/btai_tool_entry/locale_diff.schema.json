@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "locale_diff.json",
+  "type": "object",
+  "required": ["schema", "base_file", "compare_file", "stats", "a_only", "b_only", "common", "union"],
+  "properties": {
+    "schema": { "const": "locale_key_diff/v1" },
+    "base_file": { "type": "string" },
+    "compare_file": { "type": "string" },
+    "stats": {
+      "type": "object",
+      "required": ["base_total", "compare_total", "a_only_count", "b_only_count", "common_count", "union_count"],
+      "properties": {
+        "base_total": { "type": "integer", "minimum": 0 },
+        "compare_total": { "type": "integer", "minimum": 0 },
+        "a_only_count": { "type": "integer", "minimum": 0 },
+        "b_only_count": { "type": "integer", "minimum": 0 },
+        "common_count": { "type": "integer", "minimum": 0 },
+        "union_count": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "a_only": { "type": "array", "items": { "type": "string" } },
+    "b_only": { "type": "array", "items": { "type": "string" } },
+    "common": { "type": "array", "items": { "type": "string" } },
+    "union": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": false
+}

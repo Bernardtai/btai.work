@@ -1,0 +1,12 @@
+[
+  {
+    "id": "links-ok-smoke",
+    "input": "tests/fixtures/page.html",
+    "theme": "none",
+    "expect": {
+      "exit_code": 0,
+      "error_codes": [],
+      "assertions": []
+    }
+  }
+]

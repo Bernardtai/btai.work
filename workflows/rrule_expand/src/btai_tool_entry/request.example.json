@@ -1,0 +1,5 @@
+{
+  "rrule": "FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT=5",
+  "dtstart": "2026-11-20T09:00:00+08:00",
+  "cap": 100
+}

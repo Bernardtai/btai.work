@@ -1,0 +1,9 @@
+{
+  "schema": "shipment_open_qty/1",
+  "rows": [
+    {
+      "id": "r1",
+      "value": 1
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "org_outline_view result",
+  "type": "object",
+  "required": ["view", "source", "items"],
+  "properties": {
+    "view": {"type": "string", "enum": ["headings", "todo", "drawers"]},
+    "source": {"type": "string"},
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "level": {"type": "integer"},
+          "title": {"type": "string"},
+          "todo": {"type": "string"},
+          "drawer": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

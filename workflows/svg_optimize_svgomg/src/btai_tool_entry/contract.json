@@ -1,0 +1,7 @@
+{
+  "format": "btai-work-contract/1",
+  "workflow_id": "svg_optimize_svgomg",
+  "output_kind": "svg",
+  "runtime_deliverable": "single .svg file only",
+  "notes": "templates/btai-tool/scopes/svg_optimize_svgomg.json 的 output=svg+json 為構想期側車標記；執行期不得以 JSON 取代 SVG 主交付。"
+}

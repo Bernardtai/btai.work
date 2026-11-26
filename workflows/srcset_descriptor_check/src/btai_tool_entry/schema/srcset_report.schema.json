@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "srcset_report",
+  "type": "object",
+  "required": ["workflow_id", "schema_version", "input", "language", "summary", "findings"],
+  "properties": {
+    "workflow_id": { "const": "srcset_descriptor_check" },
+    "schema_version": { "type": "string" },
+    "input": {
+      "type": "object",
+      "required": ["path", "sha256", "bytes"],
+      "properties": {
+        "path": { "type": "string" },
+        "sha256": { "type": "string" },
+        "bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "language": {
+      "type": "object",
+      "required": ["report", "detected_from"],
+      "properties": {
+        "report": { "type": "string" },
+        "detected_from": { "type": "string" }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["elements", "candidates", "error_count", "warning_count", "info_count"],
+      "properties": {
+        "elements": { "type": "integer", "minimum": 0 },
+        "candidates": { "type": "integer", "minimum": 0 },
+        "error_count": { "type": "integer", "minimum": 0 },
+        "warning_count": { "type": "integer", "minimum": 0 },
+        "info_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["element_index", "tag", "src", "sizes_raw", "srcset_raw", "candidates", "issues"],
+        "properties": {
+          "element_index": { "type": "integer", "minimum": 0 },
+          "tag": { "type": "string" },
+          "src": { "type": ["string", "null"] },
+          "sizes_raw": { "type": ["string", "null"] },
+          "srcset_raw": { "type": ["string", "null"] },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["index", "url", "descriptor_raw", "descriptor_kind", "descriptor_value", "issues"],
+              "properties": {
+                "index": { "type": "integer", "minimum": 0 },
+                "url": { "type": "string" },
+                "descriptor_raw": { "type": "string" },
+                "descriptor_kind": { "enum": ["w", "x", "none", "invalid"] },
+                "descriptor_value": { "type": ["number", "null"] },
+                "issues": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["code", "severity", "message", "candidate_index"],
+                    "properties": {
+                      "code": { "type": "string" },
+                      "severity": { "enum": ["error", "warning", "info"] },
+                      "message": { "type": "string" },
+                      "candidate_index": { "type": ["integer", "null"] }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["code", "severity", "message", "candidate_index"],
+              "properties": {
+                "code": { "type": "string" },
+                "severity": { "enum": ["error", "warning", "info"] },
+                "message": { "type": "string" },
+                "candidate_index": { "type": ["integer", "null"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

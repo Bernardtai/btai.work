@@ -1,0 +1,11 @@
+{
+  "schema": "docusaurus_blog_frontmatter_check/1",
+  "workflow": "docusaurus_blog_frontmatter_check",
+  "frontmatter_keys": [
+    "title",
+    "status",
+    "tags"
+  ],
+  "frontmatter_error": null,
+  "ok": true
+}

@@ -1,0 +1,12 @@
+{
+  "from": {
+    "address": "from@example.com"
+  },
+  "to": [
+    {
+      "address": "to@example.com"
+    }
+  ],
+  "subject": "Hi",
+  "text": "Body"
+}
