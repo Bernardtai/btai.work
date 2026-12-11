@@ -1,0 +1,107 @@
+{
+  "tool": "dembrandt",
+  "version": "0.44.0",
+  "url": "https://dembrandt.com",
+  "capturedAt": "2025-06-14T09:32:11Z",
+  "flags": [
+    "--no-sandbox",
+    "--dtcg",
+    "--design-md",
+    "--save-output",
+    "--html"
+  ],
+  "summary": {
+    "colors": 9,
+    "colorVariables": 24,
+    "textStyles": 45,
+    "breakpoints": 1,
+    "primaryColor": "#38BDF8"
+  },
+  "colors": [
+    {
+      "name": "sky-400",
+      "value": "#38BDF8",
+      "usage": 0.34,
+      "role": "primary"
+    },
+    {
+      "name": "slate-900",
+      "value": "#0F172A",
+      "usage": 0.21,
+      "role": "text"
+    },
+    {
+      "name": "white",
+      "value": "#FFFFFF",
+      "usage": 0.18,
+      "role": "background"
+    }
+  ],
+  "textStyles": [
+    {
+      "name": "display-1",
+      "fontFamily": "Inter",
+      "fontWeight": 700,
+      "fontSize": "56px",
+      "lineHeight": 1.1,
+      "letterSpacing": "-0.02em"
+    },
+    {
+      "name": "body-lg",
+      "fontFamily": "Inter",
+      "fontWeight": 400,
+      "fontSize": "18px",
+      "lineHeight": 1.6,
+      "letterSpacing": "0em"
+    },
+    {
+      "name": "caption",
+      "fontFamily": "Inter",
+      "fontWeight": 500,
+      "fontSize": "13px",
+      "lineHeight": 1.4,
+      "letterSpacing": "0.01em"
+    }
+  ],
+  "breakpoints": [
+    {
+      "name": "md",
+      "minWidth": 768
+    }
+  ],
+  "frameworks": [
+    {
+      "name": "react",
+      "version": "19.0.0",
+      "confidence": 0.98
+    },
+    {
+      "name": "next",
+      "version": "16.2.9",
+      "confidence": 0.95
+    },
+    {
+      "name": "tailwindcss",
+      "version": "4.0.0",
+      "confidence": 0.91
+    }
+  ],
+  "artifacts": {
+    "tokensDtcg": {
+      "path": "tokens.json",
+      "bytes": 11961
+    },
+    "designMd": {
+      "path": "DESIGN.md",
+      "bytes": 9740
+    },
+    "rawJson": {
+      "path": "output.json",
+      "bytes": 93621
+    },
+    "htmlReport": {
+      "path": "report.html",
+      "bytes": 66569
+    }
+  }
+}

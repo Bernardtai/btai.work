@@ -1,0 +1,1 @@
+invalidated stale bytecode cache: this file intentionally fails the pyc magic check so Python ignores it and recompiles workflow.py from current source
