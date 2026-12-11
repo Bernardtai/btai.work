@@ -1,0 +1,107 @@
+{
+  "skill": {
+    "name": "ffmpeg-skill",
+    "version": "4.39.0",
+    "license": "MIT",
+    "tool_count": 41,
+    "offline_only": true,
+    "requires_api_key": false
+  },
+  "captured_at": "2025-06-12T14:03:00Z",
+  "doctor": {
+    "host": "virtual-machine",
+    "ffmpeg_version": "7.1.5",
+    "capabilities_present": 94,
+    "required_missing": 0,
+    "optional_missing": [
+      "parakeet-asr",
+      "whisper-asr"
+    ]
+  },
+  "demo": {
+    "script": "examples/make_demo.sh",
+    "segments_total": 13,
+    "segments_passed": 13,
+    "measurements": [
+      {
+        "segment": "trim_a",
+        "metric": "duration_s",
+        "measured": 6.0,
+        "expected": 6.0,
+        "pass": true
+      },
+      {
+        "segment": "trim_b",
+        "metric": "duration_s",
+        "measured": 6.0,
+        "expected": 6.0,
+        "pass": true
+      },
+      {
+        "segment": "fit_vertical",
+        "metric": "duration_s",
+        "measured": 8.0,
+        "expected": 8.0,
+        "pass": true
+      },
+      {
+        "segment": "fit_vertical",
+        "metric": "resolution",
+        "measured": "720x1280",
+        "pass": true
+      },
+      {
+        "segment": "subtitles",
+        "metric": "burned_from_script",
+        "measured": true,
+        "pass": true
+      },
+      {
+        "segment": "loudness",
+        "metric": "lufs",
+        "measured": -14.2,
+        "target": -14.0,
+        "tolerance_lu": 0.5,
+        "pass": true
+      },
+      {
+        "segment": "loudness",
+        "metric": "dbtp",
+        "measured": -1.2,
+        "target": -1.0,
+        "pass": true
+      }
+    ]
+  },
+  "exports": [
+    {
+      "platform": "youtube",
+      "resolution": "1920x1080",
+      "codec": "h264"
+    },
+    {
+      "platform": "reels",
+      "resolution": "1080x1920",
+      "codec": "h264"
+    },
+    {
+      "platform": "x",
+      "resolution": "1280x720",
+      "codec": "h264"
+    },
+    {
+      "platform": "master",
+      "codec": "prores"
+    },
+    {
+      "platform": "archive",
+      "codec": "hevc"
+    }
+  ],
+  "contract_tests": {
+    "total": 545,
+    "completed": false,
+    "status": "started_but_not_finished",
+    "verdict_basis": "official_demo_and_doctor"
+  }
+}

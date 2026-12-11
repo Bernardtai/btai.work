@@ -1,0 +1,39 @@
+{
+  "format": "btai-theme/1",
+  "theme_id": "futurist-deck",
+  "title": "Futurist deck",
+  "name": "Futurist deck",
+  "description": "Dark sci-fi slide theme for owner deck samples.",
+  "slide": {
+    "width": 1280,
+    "height": 720,
+    "background": "#0B1020",
+    "padding": 56
+  },
+  "colors": {
+    "background": "#0B1020",
+    "text": "#E2E8F0",
+    "muted": "#94A3B8",
+    "accent": "#22D3EE",
+    "border": "#334155",
+    "table_header_bg": "#172554",
+    "table_row_alt_bg": "#111827"
+  },
+  "typography": {
+    "font_family": "Noto Sans TC, Noto Sans, sans-serif",
+    "title_size": 40,
+    "subtitle_size": 26,
+    "body_size": 20,
+    "bullet_size": 19,
+    "table_size": 17,
+    "line_height": 1.35
+  },
+  "layout": {
+    "title_align": "left",
+    "body_align": "left",
+    "bullet_indent": 24,
+    "table_cell_padding": 8,
+    "table_border_width": 1,
+    "slide_gap": 20
+  }
+}
