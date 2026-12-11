@@ -1,0 +1,16 @@
+[project]
+name = "btai-reuse-spdx-header-report"
+version = "0.1.0"
+description = "\u8b80 `file_list.json`\uff08\u9650\u6587\u5b57\u985e\u526f\u6a94\u540d\u6a94\u540d\u53c3\u6578\uff09\uff0c\u6aa2\u67e5\u6a94\u9996\u662f\u5426\u542b `SPDX-FileCopyrightText` \u8207 `SPDX-License-Identifier`\uff08\u6216 adjacent `.license`\uff09\uff0c\u4ea4\u4ed8 spdx_header_report.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
