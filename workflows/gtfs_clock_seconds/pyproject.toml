@@ -1,0 +1,16 @@
+[project]
+name = "btai-gtfs-clock-seconds"
+version = "0.1.0"
+description = "Reads one CSV, converts a clock time column (e.g. arrival_time) to seconds, and writes result.json plus a human-readable summary.md. No network, no directory scanning, input content is not rewritten."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
