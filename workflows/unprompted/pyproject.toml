@@ -1,0 +1,16 @@
+[project]
+name = "btai-unprompted"
+version = "0.1.0"
+description = "The agent needs workflow unprompted: Normalize a captured design-gate audit report into canonical JSON"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

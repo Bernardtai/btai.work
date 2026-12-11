@@ -1,0 +1,63 @@
+{
+  "tool": "unprompted",
+  "version": "3.0.0",
+  "license": "MIT",
+  "archetypes": [
+    "atelier",
+    "ledger",
+    "press",
+    "instrument",
+    "nordic",
+    "brutalist"
+  ],
+  "craft_rule_count": 40,
+  "linter_rule_count": 25,
+  "mcp_tool_count": 5,
+  "token_formats": [
+    "tailwind-v4",
+    "shadcn"
+  ],
+  "test_suite": {
+    "environment": "virtual-computer",
+    "total": 13,
+    "passed": 13,
+    "failed": 0
+  },
+  "audits": [
+    {
+      "file": "bad-ai-slop.tsx",
+      "score": 0,
+      "max_score": 100,
+      "grade": "F",
+      "status": "FAIL",
+      "source": "official"
+    },
+    {
+      "file": "clean-crafted-ui.tsx",
+      "score": 100,
+      "max_score": 100,
+      "grade": "A",
+      "status": "PASS",
+      "source": "official"
+    }
+  ],
+  "init_run": {
+    "command": "init-design --archetype ledger --format tailwind",
+    "status": "success",
+    "artifacts": [
+      "DESIGN.md",
+      "tailwind-theme.css"
+    ]
+  },
+  "doctor": {
+    "design_md_present": true,
+    "wcag_level": "AA",
+    "archetype": "ledger",
+    "primary_contrast_ratio": 16.68,
+    "contrast_pass": [
+      "AA",
+      "AAA"
+    ]
+  },
+  "captured_at": "2025-01-15T09:30:00Z"
+}
