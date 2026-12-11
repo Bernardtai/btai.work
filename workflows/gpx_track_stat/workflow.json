@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "gpx_track_stat",
+  "title": "讀取單一 GPX track，輸出 point_count、climb 或 bounding_box 統計",
+  "package_name": "btai-gpx-track-stat",
+  "input": {
+    "format": "json/1",
+    "profile": "path"
+  },
+  "output_kind": "json",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}
