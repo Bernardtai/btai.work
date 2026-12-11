@@ -1,0 +1,7 @@
+192.168.1.10 - - [26/Nov/2025:10:00:01 +0000] "GET /fast HTTP/1.1" 200 512 12
+192.168.1.11 - - [26/Nov/2025:10:00:02 +0000] "POST /upload HTTP/1.1" 201 0 1842
+192.168.1.12 - - [26/Nov/2025:10:00:03 +0000] "GET /missing HTTP/1.1" 404 128 8
+trace id=abc status=500 latency=2500 ms GET /boom
+# not a request line
+not parseable noise
+192.168.1.13 - - [26/Nov/2025:10:00:04 +0000] "GET /slow HTTP/1.1" 200 1024 920
