@@ -1,0 +1,16 @@
+[project]
+name = "btai-markdown-wikilink-graph"
+version = "0.1.0"
+description = "\u81ea `file_list.json` \u8b80\u53d6\u5404 `.md`\uff0c\u64f7\u53d6 wikilink \u76ee\u6a19\uff08\u542b\u5225\u540d `[[x\\\uff0c\u4ea4\u4ed8 file_list.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
