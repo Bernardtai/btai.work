@@ -1,0 +1,16 @@
+[project]
+name = "btai-text-metrics"
+version = "0.1.0"
+description = "\u6587\u5b57\u7d71\u8a08\u8207\u95b1\u8b80\u6642\u9593\uff0c\u4ea4\u4ed8 metrics.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
