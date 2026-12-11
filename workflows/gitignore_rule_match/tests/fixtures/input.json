@@ -1,0 +1,6 @@
+{
+  "rules": [
+    "*.log"
+  ],
+  "paths": "a.log"
+}
