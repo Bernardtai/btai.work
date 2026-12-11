@@ -1,0 +1,12 @@
+{
+  "theme_id": "report-ops",
+  "source": "templates/btai-tool/themes/report-ops.json",
+  "required_pdf_style": {
+    "heading_hierarchy": true,
+    "body_font_size": "theme-defined",
+    "table_font_size": "theme-defined",
+    "paragraph_spacing": "theme-defined",
+    "theme_colors": ["#0284C7", "#0C4A6E"]
+  },
+  "notes": "Do not inline a separate theme; load the repository theme JSON. This file is a planning contract spec only."
+}
