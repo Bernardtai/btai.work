@@ -1,0 +1,16 @@
+[project]
+name = "btai-icon-svg-root-element"
+version = "0.1.0"
+description = "The agent needs workflow icon_svg_root_element: Read viewBox and width from the root element. Reject the file when viewBox is absent. Use the Python standard library."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

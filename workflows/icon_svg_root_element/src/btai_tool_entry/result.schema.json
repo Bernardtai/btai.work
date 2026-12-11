@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "icon_svg_root_element result",
+  "type": "object",
+  "required": ["viewBox"],
+  "properties": {
+    "viewBox": {
+      "type": "string"
+    },
+    "width": {
+      "type": ["string", "null"]
+    }
+  },
+  "additionalProperties": false
+}
