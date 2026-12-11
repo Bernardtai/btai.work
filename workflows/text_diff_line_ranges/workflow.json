@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "text_diff_line_ranges",
+  "title": "Text Diff Line Ranges",
+  "package_name": "btai-text-diff-line-ranges",
+  "input": {
+    "format": "path-bytes/1",
+    "profile": "path"
+  },
+  "output_kind": "bin",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}

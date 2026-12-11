@@ -1,0 +1,5 @@
+{
+  "schema": "text_diff_line_ranges/1",
+  "before": "alpha\nbeta\ngamma\n",
+  "after": "alpha\nbeta prime\ngamma\ndelta\n"
+}

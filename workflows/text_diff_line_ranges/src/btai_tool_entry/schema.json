@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "text_diff_line_ranges input",
+  "type": "object",
+  "required": ["before_text", "after_text"],
+  "properties": {
+    "before_text": {"type": "string", "description": "UTF-8 baseline content."},
+    "after_text": {"type": "string", "description": "UTF-8 revised content."},
+    "before_label": {"type": "string", "description": "Optional traceability label for before input."},
+    "after_label": {"type": "string", "description": "Optional traceability label for after input."},
+    "error_language": {"type": "string", "description": "Optional language tag for human-readable errors."},
+    "output_path": {"type": "string", "description": "Optional auxiliary result.json path."}
+  },
+  "additionalProperties": true
+}
