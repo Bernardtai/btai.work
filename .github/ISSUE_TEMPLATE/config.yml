@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Propose a new workflow
+    url: https://btai.work/ideas
+    about: Workflow ideas that are not in the catalog yet belong on the web form (or POST /v1/ideas), not in git.
+  - name: Security, privacy, or training-data concern
+    url: https://github.com/bernardtai/btai.work/blob/main/SECURITY.md
+    about: See SECURITY.md. Report sensitive issues to info@btai.work, not in a public issue.
