@@ -1,0 +1,22 @@
+[project]
+name = "btai-md-to-docx"
+version = "0.1.0"
+description = "\u5c07\u4f7f\u7528\u8005 Agent \u9001\u4f86\u7684 Markdown \u8f49\u6210\u53ef\u5728 Word \u7b49\u7de8\u8f2f\u5668\u4fee\u6539\u7684 DOCX\uff0c\u4fdd\u7559\u6a19\u984c\u5c64\u7d1a\u3001\u6bb5\u843d\u8207\u8868\u683c\u7d50\u69cb\uff0c\u4e26\u652f\u63f4\u591a\u8a9e\u5b57\u5f62\u3002"
+requires-python = ">=3.12"
+dependencies = [
+    "jsonschema==4.23.0",
+    "markdown-it-py==3.0.0",
+    "pypdf==5.1.0",
+    "pyyaml==6.0.2",
+    "referencing==0.35.1",
+]
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

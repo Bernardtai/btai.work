@@ -1,0 +1,32 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "create_docx",
+  "title": "Markdown 到可編輯的 DOCX",
+  "package_name": "btai-md-to-docx",
+  "input": {
+    "format": "btai-doc/1",
+    "profile": "report"
+  },
+  "output_kind": "docx",
+  "default_theme": "chart-doc",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000,
+    "max_slides": 80,
+    "max_report_pages": 100,
+    "max_charts": 8,
+    "max_images": 8,
+    "max_table_rows": 50,
+    "max_table_cols": 10
+  }
+}
