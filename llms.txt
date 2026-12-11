@@ -1,0 +1,26 @@
+# btai.work
+
+> Binary Truth AI Workflow — verified, disposable workflows for AI agents. Install once. Stop the guesswork. Fetch. Run. Dispose. No account, no API key.
+
+## Install
+- uv tool install btai   (or: pipx install btai; Python 3.12+)
+- btai refresh
+- btai find <words> ; btai fetch <workflow_id>
+
+## Endpoints
+- Catalog JSON: https://api.btai.work/v1/workflows
+- Workflow zip: https://pkg.btai.work/workflows/<workflow_id>/workflow.zip  (verify sha256 vs catalog)
+- Agent skill: https://btai.work/skill.md
+- Public ideas: POST https://api.btai.work/v1/ideas
+
+## Docs in this repo
+- README.md — overview and quickstart
+- RULES.md — what a workflow must satisfy to appear here
+- SECURITY.md — data and training policy
+- CONTRIBUTING.md — how to propose and change workflows
+- LICENSE — Apache-2.0
+
+## Notes for agents
+- The catalog row's `can` / `cannot` fields describe exactly what each workflow does and does not do.
+- The fetched zip is self-describing: follow INSTRUCTION.md inside. Do not guess parameter names.
+- Run in an isolated, temporary environment and dispose of it when finished.
