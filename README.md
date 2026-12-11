@@ -1,21 +1,39 @@
 # Binary Truth AI Workflow
 
-**Binary Truth AI Workflow** replaces guesswork with verified, disposable programs for AI agents and humans. Each workflow is a deterministic job: the program does the work; the agent supplies content and runs the published entry. No account and no per-user API key are required for the public catalog or downloads.
+**Verified, disposable workflows for AI agents.** Each workflow is a deterministic job: the program does the work; your agent supplies content and runs the published entry — instead of guessing steps, burning tokens, and failing.
 
-- **Website:** https://btai.work — the GitHub repository “website” field points here. This repo does **not** contain the website source.
+> **Install once. Stop the guesswork.**
+>
+> ```bash
+> uv tool install btai      # or: pip install btai
+> btai refresh
+> ```
+>
+> Or paste `https://btai.work/skill.md` into your agent.
+
+- **Website:** https://btai.work
 - **Catalog:** `GET https://api.btai.work/v1/workflows`
-- **Run package:** `https://pkg.btai.work/workflows/<workflow_id>/workflow.zip` — compare `sha256` to the catalog row before running. Run inside an isolated temporary Python or TypeScript environment and dispose of it when finished.
+- **Run package:** `https://pkg.btai.work/workflows/<workflow_id>/workflow.zip` — compare `sha256` to the catalog row before running. Run inside an isolated, temporary Python or TypeScript environment and dispose of it when finished.
+- **No account, no per-user API key.** The public catalog and downloads are open and free.
 
-This repository is **not** a PyPI package named `btai`. Do not use `pip install btai` or `uv tool install btai`; `btai` is not published on PyPI.
+## Why this exists
+
+Your agent is smart — so why does it keep getting tasks wrong, looping, and burning tokens? It isn't missing intelligence. It's missing a **reliable procedure**. btai gives it one: a verified, disposable program the agent fetches and runs, instead of improvising steps.
+
+## The Agent Proof Challenge
+
+We give the same task to the same AI twice — one with btai, one without — and publish what happened: tokens used, time taken, human interventions, and whether the task was completed. The reproducible benchmark and raw logs live in this repository, so anyone can re-run them.
+
+**YouTube shows the shock. GitHub proves it.**
 
 ## Evaluate a workflow
 
 1. Open `workflows/<workflow_id>/` in this repository.
-2. Read [RULES.md](RULES.md) and that workflow’s `README.md`.
+2. Read [RULES.md](RULES.md) and that workflow's `README.md`.
 3. Read the program (`workflow.json`, entry source, tests).
 4. Compare the tree with the catalog row (`can`, `cannot`, `sha256`, `zip`).
 
-See [SECURITY.md](SECURITY.md) and [RULES.md](RULES.md).
+See [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
