@@ -1,0 +1,16 @@
+[project]
+name = "btai-date-arithmetic"
+version = "0.1.0"
+description = "\u65e5\u671f\u6642\u9593\u52a0\u7b97\u8207\u6a21\u7cca\u6a19\u8a18\uff0c\u4ea4\u4ed8 result.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
