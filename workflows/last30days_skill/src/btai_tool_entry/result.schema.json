@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "last30days_skill result.json",
+  "type": "object",
+  "required": ["ok", "capture_version", "run_id", "query", "window", "evidence_ranked", "source_diagnostics", "warnings", "counts"],
+  "properties": {
+    "ok": { "type": "boolean" },
+    "capture_version": { "type": "string" },
+    "run_id": { "type": "string" },
+    "query": { "type": "string" },
+    "window": {
+      "type": "object",
+      "required": ["window_days", "started_at", "ended_at", "start_epoch", "end_epoch"],
+      "properties": {
+        "window_days": { "type": "integer" },
+        "started_at": { "type": "string" },
+        "ended_at": { "type": "string" },
+        "start_epoch": { "type": "number" },
+        "end_epoch": { "type": "number" }
+      }
+    },
+    "evidence_ranked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rank", "evidence_id", "source_id", "score", "published_at"],
+        "properties": {
+          "rank": { "type": "integer", "minimum": 1 },
+          "evidence_id": { "type": "string" },
+          "source_id": { "type": "string" },
+          "title": { "type": ["string", "null"] },
+          "url": { "type": ["string", "null"] },
+          "score": { "type": "number" },
+          "published_at": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "source_diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source_id", "status", "ok", "error_count", "errors", "hit_count", "contributed_ranks", "truncated"],
+        "properties": {
+          "source_id": { "type": "string" },
+          "status": { "type": "string" },
+          "ok": { "type": "boolean" },
+          "error_count": { "type": "integer" },
+          "errors": { "type": "array", "items": { "type": "string" } },
+          "hit_count": { "type": "integer" },
+          "contributed_ranks": { "type": "array", "items": { "type": "integer" } },
+          "truncated": { "type": "boolean" }
+        }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "counts": {
+      "type": "object",
+      "required": ["evidence", "sources", "warnings"],
+      "properties": {
+        "evidence": { "type": "integer" },
+        "sources": { "type": "integer" },
+        "warnings": { "type": "integer" }
+      }
+    }
+  }
+}

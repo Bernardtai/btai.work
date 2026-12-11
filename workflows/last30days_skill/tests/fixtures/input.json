@@ -1,0 +1,82 @@
+{
+  "tool": "last30days",
+  "version": "4.8.1",
+  "license": "MIT",
+  "invocation": "--mock --quick --search hn,reddit",
+  "mode": "mock",
+  "topic": "AI coding agents",
+  "window_days": 30,
+  "run_date": "2025-11-07",
+  "requested_sources": [
+    "hackernews",
+    "reddit"
+  ],
+  "available_sources": [
+    "reddit",
+    "hackernews",
+    "polymarket",
+    "github"
+  ],
+  "preflight": {
+    "status": "Ready",
+    "browser_cookies_enabled": false
+  },
+  "degraded": true,
+  "warnings": [
+    {
+      "code": "PLANNING_SKIPPED",
+      "detail": "planning step skipped in --quick mode as designed"
+    }
+  ],
+  "evidence": [
+    {
+      "rank": 1,
+      "source": "hackernews",
+      "title": "Show HN: open-source framework for terminal coding agents",
+      "url": "https://news.ycombinator.com/item?id=41204561",
+      "points": 512,
+      "comments": 213,
+      "captured_at": "2025-11-02T14:12:00Z"
+    },
+    {
+      "rank": 2,
+      "source": "reddit",
+      "subreddit": "r/LocalLLaMA",
+      "title": "Which open coding agents actually finish refactor tasks?",
+      "url": "https://www.reddit.com/r/LocalLLaMA/comments/1kf2s9p/",
+      "score": 947,
+      "comments": 138,
+      "captured_at": "2025-11-04T09:47:00Z"
+    },
+    {
+      "rank": 3,
+      "source": "hackernews",
+      "title": "Benchmarks miss agentic refactor quality",
+      "url": "https://news.ycombinator.com/item?id=41231007",
+      "points": 286,
+      "comments": 174,
+      "captured_at": "2025-11-06T18:05:00Z"
+    }
+  ],
+  "briefing": {
+    "format": "markdown",
+    "path": "runs/2025-11-07/ai-coding-agents/briefing.md",
+    "sections": [
+      "Summary",
+      "Ranked evidence",
+      "Citations",
+      "Degradations"
+    ]
+  },
+  "verification": {
+    "pytest_command": "uv run pytest",
+    "suites": [
+      "plugin_contract",
+      "preflight",
+      "briefing_privacy"
+    ],
+    "passed": 56,
+    "failed": 0,
+    "live_search_performed": false
+  }
+}
