@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "tcx_lap_total",
+  "title": "Sum a chosen per-lap field across all <Lap> elements of one TCX activity file.",
+  "package_name": "btai-tcx-lap-total",
+  "input": {
+    "format": "path-bytes/1",
+    "profile": "path"
+  },
+  "output_kind": "bin",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}
