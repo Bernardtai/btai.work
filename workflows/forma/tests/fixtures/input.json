@@ -1,0 +1,60 @@
+{
+  "capture_id": "forma-flange-vpc-run01",
+  "tool": "forma-3d",
+  "version": "0.4.4",
+  "engine": "wasm",
+  "license": "GPL-3.0-or-later",
+  "environment": "virtual-pc",
+  "command": "npx -y forma-3d@0.4.4 eval --strict --out flange.glb --render flange.png --draw flange.svg",
+  "script": "flange.fp",
+  "elapsed_ms": 54.11,
+  "artifacts": [
+    {
+      "path": "flange.glb",
+      "format": "glb",
+      "bytes": 36696
+    },
+    {
+      "path": "flange.png",
+      "format": "png",
+      "bytes": 21289
+    },
+    {
+      "path": "flange.svg",
+      "format": "svg",
+      "bytes": 77089
+    }
+  ],
+  "checks": {
+    "watertight": true,
+    "volume": 2.576,
+    "bbox": [
+      4.0,
+      2.0,
+      0.4
+    ]
+  },
+  "variant_runs": [
+    {
+      "label": "baseline",
+      "thickness": 0.4,
+      "volume": 2.576,
+      "bbox_z": 0.4
+    },
+    {
+      "label": "half-thickness",
+      "thickness": 0.2,
+      "volume": 1.288,
+      "bbox_z": 0.2
+    }
+  ],
+  "missing_flags": [
+    "lint",
+    "--critique"
+  ],
+  "not_tested": [
+    "mcp-chat",
+    "step-export",
+    "heldout-part"
+  ]
+}
