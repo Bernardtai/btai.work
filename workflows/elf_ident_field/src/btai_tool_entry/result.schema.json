@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "elf_ident_field result.json",
+  "type": "object",
+  "required": ["ok", "field", "index", "raw", "value"],
+  "properties": {
+    "ok": {"type": "boolean", "description": "true only after magic + length validation passed"},
+    "field": {"type": "string", "description": "canonical EI_* name, or the raw field_name argument on failure"},
+    "index": {"type": ["integer", "null"], "minimum": 0, "maximum": 15, "description": "index inside the 16-byte e_ident block"},
+    "raw": {"type": ["integer", "null"], "minimum": 0, "maximum": 255, "description": "byte read at that index"},
+    "value": {"type": ["string", "null"], "description": "ABI label for raw; null when the spec has no named decode"},
+    "error": {"type": "string", "description": "present only when ok is false"}
+  }
+}
