@@ -1,0 +1,79 @@
+{
+  "note_id": "cap-20260107-sy-style-100",
+  "captured_at": "2026-01-07T09:42:00Z",
+  "source": {
+    "short_title": "不用视频模型，AI直接出20种画风",
+    "creator": "qingqing wang",
+    "matched_repo": "sy-style-100"
+  },
+  "repo": {
+    "name": "sy-style-100",
+    "version": "1.0.0",
+    "license": "MIT",
+    "commit": "e41dee3",
+    "cloned_in_virtual_machine": true
+  },
+  "environment": {
+    "runner": "virtual machine",
+    "browser": "playwright-chromium",
+    "node_version": "v22.11.0",
+    "offline": true
+  },
+  "style_catalog": [
+    {
+      "id": "01",
+      "name": "terminal-glow"
+    },
+    {
+      "id": "02",
+      "name": "ink-wash-drift"
+    },
+    {
+      "id": "03",
+      "name": "raymarch-canyon"
+    },
+    {
+      "id": "20",
+      "name": "signal-bloom"
+    }
+  ],
+  "checks": [
+    {
+      "command": "node make.js list",
+      "expectation": "prints style ids 01-20",
+      "pass": true
+    },
+    {
+      "command": "node make.js still 03 3",
+      "output": {
+        "path": "out/still-03-t3.jpg",
+        "width": 1920,
+        "height": 1080,
+        "bytes": 82314,
+        "sha256": "9f2c41a7be88d3f1c0a55b6e2d94f70318ca6b52e7d1f8943a0c25d6b8e7f413"
+      },
+      "pass": true
+    },
+    {
+      "command": "node make.js still 03 3",
+      "purpose": "determinism re-run",
+      "bytes_identical": true,
+      "pixels_identical": true,
+      "pass": true
+    },
+    {
+      "command": "node make.js still 03 6",
+      "output": {
+        "path": "out/still-03-t6.jpg",
+        "bytes": 195222,
+        "pixels_diff_pct_vs_t3": 99.997
+      },
+      "pass": true
+    }
+  ],
+  "not_attempted": [
+    "10-second full render",
+    "soundtrack mix"
+  ],
+  "notes": "short caption had no usable subtitles; title matches the 20-style code-render series, so the official CLI repo was tested directly"
+}
