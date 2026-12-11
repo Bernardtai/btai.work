@@ -1,0 +1,5 @@
+{
+  "app": "btai",
+  "port": 3000,
+  "debug": true
+}

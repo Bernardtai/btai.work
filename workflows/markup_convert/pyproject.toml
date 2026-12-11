@@ -1,0 +1,19 @@
+[project]
+name = "btai-markup-convert"
+version = "0.1.0"
+description = "\u5728 JSON/YAML/TOML \u9593\u8f49\u63db\u55ae\u6a94\uff0c\u53c3\u6578 to \u6307\u5b9a\u8f38\u51fa\uff0c\u4ea4\u4ed8 \u4f9d to \u4e4b\u6a19\u8a18\u6a94\u3002"
+requires-python = ">=3.12"
+dependencies = [
+    "tomli-w>=1.0.0",
+    "PyYAML>=6.0.2",
+]
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
