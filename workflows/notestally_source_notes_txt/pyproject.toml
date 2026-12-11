@@ -1,0 +1,16 @@
+[project]
+name = "btai-notestally-source-notes-txt"
+version = "0.1.0"
+description = "Reads exactly one source_notes.txt (or --input file) and writes result.json with ok, source, total_lines, nonempty_lines; reject.json with exit code 2 on invalid UTF-8 or embedded NUL. Standard librar"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
