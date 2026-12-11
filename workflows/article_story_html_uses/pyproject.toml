@@ -1,0 +1,16 @@
+[project]
+name = "btai-article-story-html-uses"
+version = "0.1.0"
+description = "The agent needs workflow article_story_html_uses: List heading tag and text in source order. Ignore headings inside script elements. Use the Python standard library."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
