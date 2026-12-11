@@ -1,0 +1,16 @@
+[project]
+name = "btai-pdf-acroform-inventory"
+version = "0.1.0"
+description = "\u4ee5 pypdf \u76e4\u9ede\u55ae\u4e00 PDF \u7684 AcroForm \u6b04\u4f4d\u4e26\u8f38\u51fa fields.json \u8207 field_summary.json\uff0c\u4ea4\u4ed8 fields.json \u8207 field_summary.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
