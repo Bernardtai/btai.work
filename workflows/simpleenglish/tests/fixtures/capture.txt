@@ -1,0 +1,6 @@
+Verification ID: STE-VR-2024-0312
+Candidate: Jonas Weber (EMP-5520)
+Date: 3 June 2024
+Standard: ASD-STE100 Issue 8
+Result: FAIL
+Valid until: 14 June 2025

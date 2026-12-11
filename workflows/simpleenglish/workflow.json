@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "simpleenglish",
+  "title": "simpleenglish",
+  "package_name": "btai-simpleenglish",
+  "input": {
+    "format": "path-bytes/1",
+    "profile": "path"
+  },
+  "output_kind": "result.json on success (normalized record) or reject.json with ok:false and the missing/unparsable labels.",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}
