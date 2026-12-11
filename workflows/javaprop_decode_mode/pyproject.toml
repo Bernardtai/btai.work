@@ -1,0 +1,16 @@
+[project]
+name = "btai-javaprop-decode-mode"
+version = "0.1.0"
+description = "Reads a single properties file; mode is keys, decoded, or duplicates, outputting the key list, decoded values, or duplicate keys as result.json. One input file only; no network, no batch, no login or "
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "javaprop_decode_mode",
+  "title": "讀取單一 properties 檔，依 mode 輸出鍵清單、還原值或重複鍵",
+  "package_name": "btai-javaprop-decode-mode",
+  "input": {
+    "format": "path-bytes/1",
+    "profile": "path"
+  },
+  "output_kind": "json",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}
