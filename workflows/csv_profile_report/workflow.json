@@ -1,0 +1,24 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "csv_profile_report",
+  "title": "Tabular CSV profile report",
+  "package_name": "btai-csv-profile-report",
+  "input": {
+    "format": "tabular-csv/1",
+    "profile": "path"
+  },
+  "output_kind": "html",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {}
+}

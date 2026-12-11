@@ -1,0 +1,72 @@
+{
+  "format": "btai-theme/1",
+  "theme_id": "noto",
+  "name": "Noto",
+  "fonts": {
+    "latin": "Noto Sans",
+    "east_asian": "Noto Sans TC",
+    "mono": "Noto Sans Mono"
+  },
+  "font_sizes_pt": {
+    "slide_deck_title": 40,
+    "slide_title": 32,
+    "slide_subheading": 22,
+    "slide_body": 18,
+    "slide_caption": 14,
+    "slide_code": 12,
+    "slide_table": 14,
+    "report_title": 28,
+    "report_heading": 20,
+    "report_subheading": 16,
+    "report_body": 12,
+    "report_caption": 10,
+    "report_code": 10,
+    "report_table": 10
+  },
+  "colors": {
+    "background": "#FFFFFF",
+    "text": "#1A1A1A",
+    "heading": "#0F3D5E",
+    "accent": "#C43200",
+    "muted": "#5C6770",
+    "table_header_bg": "#E8EEF2",
+    "table_header_text": "#0F3D5E",
+    "code_bg": "#F4F4F5",
+    "cover_bg": "#0F3D5E",
+    "cover_text": "#FFFFFF",
+    "rule": "#C43200",
+    "table_stripe_bg": "#F3F6F8",
+    "link": "#0F3D5E",
+    "chart_series": [
+      "#0F3D5E",
+      "#C43200",
+      "#0A7E3E",
+      "#5B2C83",
+      "#8B4513",
+      "#006D77",
+      "#9B2226",
+      "#3D405B"
+    ]
+  },
+  "report": {
+    "cover": "band",
+    "toc": "auto",
+    "heading_style": "rule",
+    "table_style": "zebra",
+    "numbered_sections": false,
+    "header_footer": "full",
+    "corner_radius_pt": 3
+  },
+  "geometry": {
+    "slide": {
+      "width_mm": 338.667,
+      "height_mm": 190.5,
+      "margin_mm": 12
+    },
+    "page": {
+      "width_mm": 210,
+      "height_mm": 297,
+      "margin_mm": 20
+    }
+  }
+}

@@ -1,0 +1,19 @@
+[project]
+name = "btai-csv-profile-report"
+version = "0.1.0"
+description = "CSV profile report workflow package"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/btai_tool_entry/assets/echarts.min.js" = "btai_tool_entry/assets/echarts.min.js"

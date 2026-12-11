@@ -1,0 +1,12 @@
+[
+  {
+    "id": "orders-smoke",
+    "input": "tests/fixtures/orders.csv",
+    "theme": "none",
+    "expect": {
+      "exit_code": 0,
+      "error_codes": [],
+      "assertions": []
+    }
+  }
+]
