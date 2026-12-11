@@ -1,0 +1,16 @@
+[project]
+name = "btai-jpeg-sof-size"
+version = "0.1.0"
+description = "Reads one input.json with sof_marker and jpeg_base64, locates the named SOF marker, and writes result.json with frame size; reject.json (exit 2) when validation fails or the marker is absent. No netwo"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

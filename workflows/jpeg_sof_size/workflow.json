@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "jpeg_sof_size",
+  "title": "由 base64 JPEG 找指定 SOF marker 並回報尺寸",
+  "package_name": "btai-jpeg-sof-size",
+  "input": {
+    "format": "json/1",
+    "profile": "path"
+  },
+  "output_kind": "json",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}
