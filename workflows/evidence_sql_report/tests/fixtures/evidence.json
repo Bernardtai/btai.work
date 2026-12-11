@@ -1,0 +1,8 @@
+{
+  "query_hash": "sha256:fixture_agg_v1",
+  "rows": [
+    {"category": "alpha", "row_count": 2},
+    {"category": "beta", "row_count": 1}
+  ],
+  "source": "offline_fixture"
+}
