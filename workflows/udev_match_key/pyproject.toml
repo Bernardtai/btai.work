@@ -1,0 +1,16 @@
+[project]
+name = "btai-udev-match-key"
+version = "0.1.0"
+description = "The agent needs workflow udev_match_key: Extract the match key named by the parameter from one udev rules file and write JSON."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
