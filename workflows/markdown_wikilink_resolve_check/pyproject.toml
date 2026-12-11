@@ -1,0 +1,16 @@
+[project]
+name = "btai-markdown-wikilink-resolve-check"
+version = "0.1.0"
+description = "\u53c3\u6578 `link_extension`\uff08\u9810\u8a2d `.md`\uff09\u3001`case_sensitive`\uff1b\u6bd4\u5c0d `file_list.json` \u5167\u53ef\u89e3\u6790\u76ee\u6a19\uff0c\u4ea4\u4ed8 wikilink_resolve_report.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

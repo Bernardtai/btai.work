@@ -1,0 +1,3 @@
+# Wiki
+
+Resolvable wikilink target.
