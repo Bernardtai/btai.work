@@ -1,0 +1,28 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate workflow tree
+        run: |
+          set -euo pipefail
+          fail=0
+          count=0
+          for d in workflows/*/; do
+            [ -d "$d" ] || continue
+            count=$((count+1))
+            for f in workflow.json README.md params.schema.json; do
+              if [ ! -f "$d$f" ]; then echo "MISSING: $d$f"; fail=1; fi
+            done
+          done
+          echo "checked $count workflows"
+          if [ "$fail" -ne 0 ]; then echo "structure check FAILED"; exit 1; fi
+          echo "structure check OK"
