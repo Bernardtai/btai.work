@@ -1,0 +1,16 @@
+[project]
+name = "btai-object-inspect"
+version = "0.1.0"
+description = "\u4ee5 llvm-readobj \u5256\u6790\u55ae\u4e00\u4e8c\u9032\u4f4d\u6a94\u4e26\u6620\u5c04\u70ba object_inspect.json\uff0c\u4ea4\u4ed8 object_inspect.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
