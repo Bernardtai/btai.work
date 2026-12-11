@@ -1,0 +1,16 @@
+[project]
+name = "btai-notes-links-contains-inline"
+version = "0.1.0"
+description = "The agent needs workflow notes_links_contains_inline: Extract label and target pairs outside fenced code, in source order. Use the Python standard library."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
