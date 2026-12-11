@@ -1,0 +1,16 @@
+[project]
+name = "btai-plan-dag-check"
+version = "0.1.0"
+description = "Checks one local task-and-edge JSON for self loops, unknown edge references, cycles, and a stable topological order. Delivers plan_dag_report.json with cycles, unknown_edge_refs, topological_order, an"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]

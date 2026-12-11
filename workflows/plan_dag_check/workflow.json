@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "plan_dag_check",
+  "title": "Checks one local task-and-edge JSON for self loops, unknown edge references, cycles, and a stable topological order",
+  "package_name": "btai-plan-dag-check",
+  "input": {
+    "format": "json/1",
+    "profile": "path"
+  },
+  "output_kind": "json",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}
