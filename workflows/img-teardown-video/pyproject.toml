@@ -1,0 +1,16 @@
+[project]
+name = "btai-img-teardown-video"
+version = "0.1.0"
+description = "\u8b80\u53d6\u4e00\u5f35\u7522\u54c1\u7167\uff08jpg/jpeg/png\u3001>=2KB\uff09\uff0c\u7d93 model-agent vision \u8fa8\u8b58\u7269\u4ef6\u8207\u96f6\u4ef6\uff0c\u7d44\u6210 Forma \u5834\u666f\u5efa\u51fa model.glb \u8207 preview.png\uff0c\u4ea4\u4ed8 result.json\u3002"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
