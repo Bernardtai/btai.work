@@ -1,0 +1,15 @@
+{
+  "format": "btai-house-building-report/1",
+  "workflow_id": "csv_header_row_caller",
+  "ok": false,
+  "summary": "沒有樣本",
+  "diff_summary": "沒有樣本",
+  "diffs": [
+    "沒有樣本"
+  ],
+  "command": [],
+  "output_paths": [],
+  "sample_input": null,
+  "composer_attempts": 0,
+  "finished_at": "2026-12-03T07:07:13Z"
+}
