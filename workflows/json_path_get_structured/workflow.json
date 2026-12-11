@@ -1,0 +1,26 @@
+{
+  "format": "btai-tool/1",
+  "workflow_id": "json_path_get_structured",
+  "title": "Json Path Get Structured",
+  "package_name": "btai-json-path-get-structured",
+  "input": {
+    "format": "path-bytes/1",
+    "profile": "path"
+  },
+  "output_kind": "bin",
+  "default_theme": "none",
+  "command": {
+    "argv0": "uvx",
+    "subcommand": "render",
+    "placeholders": [
+      "{input}",
+      "{output}",
+      "{theme}"
+    ]
+  },
+  "params_schema": "params.schema.json",
+  "themes_dir": "themes",
+  "limits": {
+    "max_body_chars": 50000
+  }
+}

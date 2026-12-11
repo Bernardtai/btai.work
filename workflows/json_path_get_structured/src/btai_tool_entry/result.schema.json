@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "json_path_get_structured result contract",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["ok", "path", "value"],
+      "properties": {
+        "ok": { "const": true },
+        "path": { "type": "string" },
+        "value": {}
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": ["ok", "error", "path"],
+      "properties": {
+        "ok": { "const": false },
+        "error": { "const": "invalid_path" },
+        "path": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  ]
+}
