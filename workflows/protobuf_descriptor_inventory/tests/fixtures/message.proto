@@ -1,0 +1,17 @@
+syntax = "proto3";
+package demo;
+
+message Contact {
+  string name = 1;
+  int32 age = 2;
+  string email = 3;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_ACTIVE = 1;
+}
+
+service ContactService {
+  rpc GetContact(Contact) returns (Contact);
+}
