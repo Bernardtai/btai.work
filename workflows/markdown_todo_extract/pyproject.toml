@@ -1,0 +1,16 @@
+[project]
+name = "btai-markdown-todo-extract"
+version = "0.1.0"
+description = "The agent needs workflow markdown_todo_extract: Parse Markdown checklist lines; write todos.json with line, text, checked fields."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+render = "btai_tool_entry.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btai_tool_entry"]
