@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pixelfx result",
+  "type": "object",
+  "required": ["ok"],
+  "properties": {
+    "ok": {"type": "boolean"},
+    "schema_version": {"type": "string"},
+    "toolkit": {"type": "string"},
+    "version": {"type": "string"},
+    "run_id": {"type": "string"},
+    "date": {"type": "string"},
+    "checklist": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["effect", "status"],
+        "properties": {
+          "effect": {"type": "string"},
+          "status": {"type": "string"}
+        }
+      }
+    },
+    "error": {
+      "type": "array",
+      "items": {"type": "string"}
+    }
+  }
+}
