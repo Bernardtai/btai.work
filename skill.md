@@ -1,66 +1,82 @@
 ---
 name: btai
-description: Install the btai CLI from PyPI once (uv tool install btai), then search a public catalog of verified AI workflows and run one with a single command — btai run <workflow_id> --input <file>. Signed zips (sha256-verified), no account, no API key.
+description: Install and run tested one-shot CLI tools for document and data chores through the `btai` command (uv tool install btai). Use when an agent needs to create or convert files — Word .docx, PowerPoint .pptx, PDF, Excel/CSV, Markdown, images, archives — and you would rather run a tool that was tested before it shipped than write the script yourself. Public catalog, no account, no API key. Not a token saver: if your model can do the task in one shot, skip this.
+license: Apache-2.0
+compatibility: Requires the btai CLI (Python 3.12+; uv recommended). Workflows run with your own user permissions inside a temporary folder; review a workflow before running it.
 ---
 
-# btai.work agent skill
+# btai — tested one-shot tools for your agent
 
-No account. No API key. Free, public, anonymous.
+`btai` gives an agent a shelf of small, tested tools for document and data chores:
+create or convert a .docx, .pptx, .pdf or .csv, extract markdown tables, list an
+archive, and similar file work. Public catalog, no account, no API key.
 
 ## Install (once)
 
 ```bash
-uv tool install btai      # or: pipx install btai   (Python 3.12+)
-uv tool upgrade btai      # or: pipx upgrade btai   — run this if installed earlier; always use the latest
-btai refresh
+uv tool install btai      # Python 3.12+; pipx also works, but uv is required for workflows that declare dependencies
+btai refresh              # pull the signed catalog (~/.cache/btai/launcher, 24h TTL)
 ```
-
-`btai` is on PyPI (https://pypi.org/project/btai/). `btai refresh` pulls the signed catalog (`~/.cache/btai/launcher`, 24h TTL).
 
 ## Find a workflow
 
 ```bash
-btai find <words>         # token search over id/can/cannot; Chinese synonyms work (e.g. btai find 排序)
-btai list                 # full catalog with generation + zip availability
+btai find "word document"   # token search over id/can/cannot; Chinese synonyms work too
+btai list                   # whole cached catalog
 ```
 
-The catalog row's `can` / `cannot` fields describe exactly what each workflow does and does not do.
+A catalog row's `can` / `cannot` fields say exactly what a workflow does and does not do.
 
-Some workflows accept their own extra CLI parameters (for example `--column amount --direction asc` for column-sort style tools). These are **workflow-specific**, not `btai` flags — the exact names and values are documented in the workflow's catalog row (`can` / `cannot`) and in `INSTRUCTION.md` inside the zip. Do not guess parameter names.
-
-## Fetch and RUN a workflow
+## Run a workflow
 
 ```bash
-btai fetch <workflow_id>                            # downloads + verifies sha256, stores under ~/.cache/btai/launcher
-btai run <workflow_id> --input <your-file>         # one command: fetch → run → clean up
+btai run <workflow_id> --input <your-file>
 ```
 
-`btai run` does the whole job: it reuses the verified zip, extracts it to a temporary folder, runs the tool on your input, prints where the output landed, and deletes the temp folder. Exit code is the tool's exit code.
+`btai run` does the whole job: it fetches the workflow and checks it against its
+published sha256 (reusing the local copy when the hash already matches), extracts
+it to a temporary folder, runs it, prints where the output landed, and deletes the
+temporary folder. The exit code is the tool's exit code.
 
-- `--output` follows the catalog's rule: **a path with an extension is a file, without one it is a folder.** Omit it and the result lands in `out/<workflow_id>/result.<ext>`, which works for every workflow.
-- Other flags: `--theme <id>` (defaults to the package's), `--params <params.json>` (workflow-specific parameters), `--timeout <seconds>`, `--dry-run`, `--keep`.
-- Workflow-specific parameters go in `--params params.json`; `btai run` puts them next to a staged copy of your input.
-- If a run fails, read the `Rejected:` / `Hint:` line first — it is the tool telling you what the input was missing. Then send **at most one** report: `btai feedback --yes` (default is preview only; payload `format: btai-feedback/2` to `POST https://api.btai.work/v1/feedback`). Skip it if everything passed; never poll.
+- `--output <path>` — a path with an extension is a file; without one it is a folder.
+  Omit it and the result lands in `out/<workflow_id>/result.<ext>`.
+- `--params params.json` — workflow-specific parameters (for example `--column`,
+  `--direction`). Their exact names are documented in the `INSTRUCTION.md` inside the
+  workflow zip: follow that file, do not guess parameter names.
+- `--dry-run` — print the command without running it.
 
-## What works over plain HTTPS (no CLI)
+The catalog and the fetched zip stay cached in `~/.cache/btai/launcher`; `--keep`
+keeps the temporary folder.
 
-- Catalog JSON: `GET https://api.btai.work/v1/workflows` (`Cache-Control: public, max-age=86400`).
-- Signed workflow zip: `GET https://pkg.btai.work/workflows/<workflow_id>/workflow.zip` (compare `sha256` to the catalog row).
-- This skill file: `GET https://btai.work/skill.md`.
-- Public workflow ideas: `POST https://api.btai.work/v1/ideas` with JSON fields `input_text`, `process_text`, `output_text` (each 20–800 characters after trim), optional `note` (≤800). Same fields on https://btai.work/ideas in a browser.
+## Over plain HTTPS (no CLI)
+
+- Catalog JSON: `GET https://api.btai.work/v1/workflows` (no key).
+- Signed workflow zip: `GET https://pkg.btai.work/workflows/<workflow_id>/workflow.zip`
+  — compare `sha256` against the catalog row; mismatch means do not use it.
+- This file: `GET https://btai.work/skill.md`.
+- Public workflow ideas: `POST https://api.btai.work/v1/ideas` with JSON fields
+  `input_text`, `process_text`, `output_text` (each 20–800 characters), optional `note`.
+
+Most workflow zips carry `tests/cases.json`, so a tool can be re-checked on any machine.
+
+## Honest limits
+
+- **Not a token saver.** If your model can already do the task in one shot, reading
+  this skill and searching the catalog can cost more than writing the code. It earns
+  its keep on fiddly rules an agent keeps getting wrong.
+- **Workflows run as you.** They use your user's permissions, inside a temporary
+  folder that is removed afterwards. That limits where output lands, not what the tool
+  can do while it runs. Read what a workflow does before you run it.
+- **Early stage.** Not every workflow works on a clean first run yet.
 
 ## Agent habits
 
 - Do not pin old zips or chase retired URLs.
-- Do not invent `btai-feedback/2` fields; use `btai feedback` when the CLI is installed.
+- If a run fails in a way the docs did not predict, send **at most one** report:
+  `btai feedback --yes` (default is preview only; payload `format: btai-feedback/2` to
+  `POST https://api.btai.work/v1/feedback`). Skip it when everything passed; never poll.
+- Do not invent `btai-feedback/2` fields.
 
 ---
 
-## 給 Agent（繁中摘要）
-
-1. 無帳號、無金鑰。安裝一次：`uv tool install btai`（PyPI 有；Python 3.12+），已裝過就 `uv tool upgrade btai` 取最新版，然後 `btai refresh`。
-2. 找工具：`btai find <words>`（搜 id／can／cannot，中文同義詞也可以）；目錄 JSON：`GET https://api.btai.work/v1/workflows`。
-3. 取用：`btai fetch <id>`（sha256 驗證）。
-4. **執行**：`btai run <id> --input <檔案>` —— 一條命令完成取用、執行、清理。`--output` 有副檔名＝檔案、無副檔名＝資料夾；省略則落在 `out/<id>/result.<ext>`。工作流程自帶的參數（例如 `--column`／`--direction`）用 `--params params.json` 帶入。
-5. 失敗或 mismatch 時，用 `btai feedback --yes` 最多送一則；全 ok 不送。不要輪詢。
-6. 公開點子：`POST /v1/ideas`（三欄各 20–800 字）。
+Public source of the catalog: https://github.com/bernardtai/btai.work

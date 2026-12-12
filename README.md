@@ -137,6 +137,30 @@ Changes to an already-published workflow go through **one pull request per `work
 - **PyPI:** [pypi.org/project/btai](https://pypi.org/project/btai/)
 - **X:** [@btaiwork](https://x.com/btaiwork) · **YouTube:** [@btaiwork](https://www.youtube.com/@btaiwork)
 
+## Install as an agent skill
+
+`skills/btai/SKILL.md` (same content as the root `SKILL.md`) makes btai usable inside coding
+agents that read the Agent Skills format.
+
+**Claude Code — plugin marketplace:**
+
+```
+/plugin marketplace add bernardtai/btai.work
+/plugin install btai@btai
+```
+
+**Other agents — copy the skill file:** download `skills/btai/SKILL.md` (or the root
+`SKILL.md`) into the skills directory your agent uses. Check your agent's documentation for
+the expected path.
+
+**No installation at all:** point your agent at <https://btai.work/skill.md>. It is the same
+file, served over plain HTTPS.
+
+The skill requires the `btai` CLI (`uv tool install btai`, Python 3.12+). It teaches the loop
+— `btai refresh`, `btai find`, `btai run` — and it states the limits: no token savings for
+tasks your model can do in one shot, workflows run with your own user permissions, and this
+is an early-stage catalog where not every workflow works on a clean first run yet.
+
 ## License
 
 Workflow sources in this repository are under the **Apache License, Version 2.0** — see [LICENSE](LICENSE). Anyone, including businesses, may use, modify, and embed these files under that license. Unpublished private templates and hosted SLA offerings are not in this repository; they are outside the scope of this license and do not add a fee on the Apache-licensed files here.

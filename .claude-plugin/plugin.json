@@ -1,0 +1,20 @@
+{
+  "name": "btai",
+  "displayName": "btai",
+  "version": "0.1.7",
+  "description": "Tested one-shot tools your AI coding agent fetches and runs — create or convert .docx, .pptx, .pdf and .csv files through the public btai catalog. No account, no API key.",
+  "author": {
+    "name": "Bernard Tai",
+    "url": "https://btai.work"
+  },
+  "homepage": "https://btai.work",
+  "repository": "https://github.com/bernardtai/btai.work",
+  "license": "Apache-2.0",
+  "keywords": [
+    "ai-agents",
+    "coding-agent",
+    "agent-skills",
+    "document",
+    "cli"
+  ]
+}
