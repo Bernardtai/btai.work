@@ -5,7 +5,7 @@
 ## Install
 - uv tool install btai   (or: pipx install btai; Python 3.12+)
 - btai refresh
-- btai find <words> ; btai fetch <workflow_id>
+- btai find <words> ; btai fetch <workflow_id> ; btai run <workflow_id> --input <file>
 
 ## Endpoints
 - Catalog JSON: https://api.btai.work/v1/workflows
@@ -22,5 +22,5 @@
 
 ## Notes for agents
 - The catalog row's `can` / `cannot` fields describe exactly what each workflow does and does not do.
-- The fetched zip is self-describing: follow INSTRUCTION.md inside. Do not guess parameter names.
+- `btai run <workflow_id> --input <file>` is the supported way to execute a workflow: fetch (sha256-verified) → run → clean up. `--output` with an extension is a file, without one it is a folder. Do not guess workflow-specific parameter names.
 - Run in an isolated, temporary environment and dispose of it when finished.

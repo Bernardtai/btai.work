@@ -11,7 +11,7 @@ Install once. Stop the guesswork.</p>
   <a href="https://pypi.org/project/btai/"><img alt="PyPI" src="https://img.shields.io/pypi/v/btai?color=111111&label=pypi"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-111111">
   <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-111111"></a>
-  <img alt="Catalog" src="https://img.shields.io/badge/catalog-350%2B%20workflows-111111">
+  <img alt="Catalog" src="https://img.shields.io/badge/catalog-verified%20workflows-111111">
   <img alt="No account, no API key" src="https://img.shields.io/badge/no%20account-no%20API%20key-111111">
 </p>
 
@@ -46,21 +46,20 @@ https://btai.work/skill.md
 ## Find, fetch, run
 
 ```bash
-btai find <words>         # token search over id / can / cannot (Chinese synonyms work too)
-btai list                 # full catalog with generation + zip availability
-btai fetch <workflow_id>  # downloads and verifies sha256 into ~/.cache/btai/launcher
+btai find <words>                      # token search over id / can / cannot (Chinese synonyms work too)
+btai list                              # full catalog with generation + zip availability
+btai run <workflow_id> --input <file> # one command: fetch (sha256-verified) → run → clean up
 ```
 
-The fetched zip is **self-describing**. Unzip it and follow `INSTRUCTION.md` (or `README.md`) inside — it contains the entry script, its arguments, and worked examples:
+`btai run` does the whole job: it reuses the verified zip, extracts it to a temporary folder, runs the tool on your input, prints where the output landed, and deletes the temp folder. Exit code is the tool's exit code.
 
-```bash
-unzip ~/.cache/btai/launcher/workflows/<id>/workflow.zip -d <workdir>
-# follow INSTRUCTION.md inside: run the entry script on your input, read the output
-```
+- `--output` follows the catalog's rule: **a path with an extension is a file, without one it is a folder.** Omit it and the result lands in `out/<workflow_id>/result.<ext>`, which works for every workflow.
+- Other flags: `--theme <id>` (defaults to the package's), `--params <params.json>` (workflow-specific parameters), `--timeout <seconds>`, `--dry-run`, `--keep`.
+- If a run fails, read the `Rejected:` / `Hint:` line first — it is the tool telling you what the input was missing.
 
-Run it on your input, take the output, then **dispose of the folder**.
+Some workflows take their own extra CLI parameters (for example `--column amount --direction asc`). These are **workflow-specific**, not `btai` flags — the exact names live in the catalog row and in `INSTRUCTION.md` inside the zip. Do not guess parameter names.
 
-Some workflows take their own extra CLI parameters (for example `--column amount --direction asc`). These are **workflow-specific**, not `btai` flags — the exact names live in the `INSTRUCTION.md` inside the zip. Follow that file; do not guess parameter names.
+To do it by hand instead, `btai fetch <workflow_id>` downloads and verifies the zip into `~/.cache/btai/launcher`; unzip it and read `INSTRUCTION.md` for the entry script.
 
 ## The Agent Proof Challenge
 
